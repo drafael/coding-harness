@@ -5,6 +5,8 @@ Reusable agent skills and workflows for everyday development.
 
 Before installing an agent, review the [prerequisites](docs/prerequisites.md) for required CLI tools, terminal setup, and provider access.
 
+For a persistent agent workspace, see the [Herdr guide](https://github.com/drafael/dotfiles/blob/master/share/HERDR.md). It covers the TUI and desktop GUI, agent integrations, Neovim/Gitview, and keybindings; workstation configuration lives in the dotfiles repository.
+
 ## Installation
 
 ### Recommended terminal coding agents
