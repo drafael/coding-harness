@@ -1,4 +1,4 @@
-# Execution-verification skill
+# Verify and Show Evidence skill
 
 Discovers available execution capabilities and runs scoped checks to verify claims that code inspection or existing tests cannot establish. Instead of stopping at “unverified,” it looks for a safe way to obtain evidence—locally first, or through explicitly approved endpoints, CI/CD, and cloud environments.
 
@@ -15,11 +15,11 @@ Ordinary unit tests do not need a new environment. This is not a workstation-set
 
 ## Usage
 
-Load `execution-verification` through your agent's supported skill mechanism, then state the claim and any execution constraints. Include the relevant revision/artifact, target environment, and expected result when known. Do not paste credentials into the request.
+Load `verify-and-show-evidence` through your agent's supported skill mechanism, then state the claim and any execution constraints. Include the relevant revision/artifact, target environment, and expected result when known. Do not paste credentials into the request.
 
 Example requests:
 
-- “Use execution-verification to check this migration against an isolated instance of the project's database engine. Discover available local tools first; do not change my existing database.”
+- “Use verify-and-show-evidence to check this migration against an isolated instance of the project's database engine. Discover available local tools first; do not change my existing database.”
 - “Reproduce the concurrent-update failure and check the proposed fix with controlled transactions in both arrival orders.”
 - “Inspect the provided OpenAPI specification and propose requests that would verify this claim. Do not invoke endpoints yet.”
 - “On the staging API I approved, verify the named lookup operation using the supplied synthetic record. Only the approved read operations are allowed.”

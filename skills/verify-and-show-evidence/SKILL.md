@@ -1,9 +1,9 @@
 ---
-name: execution-verification
+name: verify-and-show-evidence
 description: Discover the OS, available CLI tools, and suitable execution environments to verify material migration, transaction, concurrency, API, service-integration, or runtime claims during planning, implementation, or review. Prefer isolated local verification; support explicitly user-approved endpoint discovery and invocation through OpenAPI/Swagger, CI/CD, and cloud tests. Recommend missing tools with OS-appropriate installation instructions tied to the claim. Own cleanup and report evidence, blockers, and limits. Not a general workstation-setup or deployment skill.
 ---
 
-# Execution Verification
+# Verify and Show Evidence
 
 Before settling for “unverified,” check whether available infrastructure can safely provide meaningful evidence. Prefer the smallest environment that exercises the actual boundary—not necessarily the most production-like environment.
 
