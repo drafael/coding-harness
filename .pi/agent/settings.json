@@ -1,0 +1,8 @@
+{
+  "defaultThinkingLevel": "high",
+  "defaultTools": [
+    "+codemode"
+  ],
+  "theme": "catppuccin-frappe",
+  "editorPaddingX": 1
+}
