@@ -77,6 +77,7 @@ Dark mode: the roles invert with the skin, so only the frame fill changes, to `i
 - Frame left/right inset ≥12px from the outermost participating lifeline centers (so activation bars stay inside the frame).
 - ≥24px between consecutive message y-levels inside a region (4px grid).
 - Guard sits in the first ~20px under the tab; first message in that region is ≥24px below the guard baseline.
+- Draw the frame behind lifelines, but render the operator tab and guard text on opaque paper masks **after** lifelines. A lifeline must not run through `ALT` / `OPT` lettering or a guard; mask only the caption, not a message.
 - Divider y on the 4px grid; ≥16px clear of messages above and below.
 - Nested fragments: **max 1 level**. Prefer two separate diagrams over deep nesting.
 - Default: **one** fragment per diagram. A second only if both stay under the complexity budget.

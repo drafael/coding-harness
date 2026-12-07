@@ -197,6 +197,10 @@ class DiagramParser(HTMLParser):
             data.setdefault(key, value)
         if data.get("id"):
             self.ids[data["id"]] += 1
+        if tag == "a" and "download" in data:
+            target = data.get("href", "").strip().casefold()
+            if target and not target.startswith(("data:", "https://", "http://", "#")):
+                self.unsafe.append("local download is not portable; embed the attachment or use its confirmed HTTPS URL")
         if tag in {"base", "embed", "object", "iframe"}:
             self.unsafe.append(f"<{tag}> is not allowed in a diagram file")
         for key, value in normalized_attrs:
@@ -488,8 +492,8 @@ def reference_error(tag: str, rel: str, value: str) -> str | None:
         return None
     if lowered.startswith("javascript:") or lowered.startswith("data:text/html"):
         return f"executable URL on <{tag}>: {stripped[:80]}"
-    # Navigation links are not resources loaded while rendering the diagram.
-    if tag == "a" and lowered.startswith(("http://", "https://")):
+    # Navigation links and embedded JSON downloads are not rendering resources.
+    if tag == "a" and lowered.startswith(("http://", "https://", "data:application/json;base64,")):
         return None
     remote = lowered.startswith(("http://", "https://", "//")) or (
         ":" in stripped.split("/", 1)[0] and not lowered.startswith("data:")

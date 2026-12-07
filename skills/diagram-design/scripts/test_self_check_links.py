@@ -62,6 +62,23 @@ class EvidenceLinkTests(unittest.TestCase):
         findings = subject.verify(self.document('<a href="https://example.org" onclick="alert(1)">Source</a>'))
         self.assertTrue(any("executable attribute" in finding for finding in findings), findings)
 
+    def test_embedded_json_evidence_download_passes_offline(self):
+        path = self.document(
+            '<a download="evidence.json" '
+            'href="data:application/json;base64,eyJwYXNzZWQiOjI0fQ==">Evidence</a>'
+        )
+        self.assertEqual(subject.verify(path, offline=True), [])
+
+    def test_local_download_dependencies_are_not_portable(self):
+        for url in ('evidence.json', '/tmp/evidence.json', 'file:///tmp/evidence.json'):
+            with self.subTest(url=url):
+                findings = subject.verify(self.document(f'<a download="evidence.json" href="{url}">Evidence</a>'))
+                self.assertTrue(any('local download is not portable' in finding for finding in findings), findings)
+
+    def test_json_data_is_not_a_rendering_resource(self):
+        findings = subject.verify(self.document('<img src="data:application/json;base64,e30=">'))
+        self.assertTrue(any('non-image data URL' in finding for finding in findings), findings)
+
     def test_remote_css_images_remain_rejected(self):
         findings = subject.verify(self.document(head='<style>rect { fill: url(https://example.org/image.svg); }</style>'))
         self.assertIn("non-fragment CSS url() is not allowed", findings)

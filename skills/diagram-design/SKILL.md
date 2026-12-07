@@ -3,7 +3,7 @@ name: diagram-design
 description: Create branded architecture, architecture delta, IT current-state, flowchart, sequence, state machine, ER/data model, steps, timeline, git graph, swimlane, quadrant, radar/spider, polar chart (polar/radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, exploded axonometric, axonometric plan, Venn, pyramid/funnel, treemap and marimekko, unit grid, heatmap, bar and dumbbell, waterfall, line (slopegraph, ridgeline, streamgraph, bump), Gantt and scatter charts (bubble, beeswarm, box plot), high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, service blueprint, deployment, dependency graph (arc diagram), UML class, story map, database schema, SBGN, requirement traceability, event modeling, schedule network, packet structure, or procedure chart diagrams as HTML/SVG/PNG, with .drawio, Mermaid, .excalidraw, and PlantUML import, plus lifecycle phase maps, block decomposition trees, and onboarding guidance.
 license: MIT
 metadata:
-  version: "2.6"
+  version: "2.7"
 ---
 
 # Diagram Design
@@ -141,6 +141,7 @@ The pattern owns semantic primitives and its tighter budget; the type owns layou
 
 Rules of thumb:
 
+- For code-level execution walkthroughs, prefer **Sequence** for current and proposed interactions; keep Architecture for topology, Flowchart for dense local decisions, and tables for mappings. For portable evidence, syntax-highlighted citations, XML transformations, or broker detail, load [engineering-reports.md](references/engineering-reports.md).
 - If a 3-column table communicates the same thing, pick the table.
 - If two types seem useful, pick the dominant axis; a semantic pattern may add behavior-specific primitives, not a second layout grammar.
 - If you're past the complexity budget (§7), split into an overview + detail.
@@ -303,6 +304,8 @@ Run before producing any diagram.
 - [ ] Requirement/source URLs and available commit IDs are actual `<a href>` links in the HTML, including footers and cards, rather than plain or monospace text? Commit IDs link to commit pages; code references prefer HTTPS repository permalinks pinned to the inspected revision and line range when known.
 - [ ] Link targets come from confirmed repository/source metadata? Explain unavailable links and local-only evidence; never invent a repository URL or present older committed content as evidence of uncommitted changes.
 - [ ] If `verify-and-show-evidence` is installed, load its `references/source-evidence.md` portable-link rules. Inspect the emitted anchors and browser DOM before delivery; a screenshot cannot prove link targets or clickability.
+- [ ] Required local evidence is embedded, not merely linked to a sidecar? For single-file reports, copy only the HTML to an isolated directory and test the actual evidence download with networking and JavaScript disabled. Compare the downloaded payload with the intended bytes; follow [engineering-reports.md](references/engineering-reports.md).
+- [ ] When highlighting code, theme CSS and token markup are inline, source text/line numbers remain unchanged, and printed/no-JS evidence is readable?
 
 **Typography:**
 
@@ -375,6 +378,7 @@ Always produce a single self-contained `.html` file:
 - Embedded CSS (no external except Google Fonts)
 - Inline SVG (no external images)
 - Static by default; minimal inline JavaScript only for explicit animation controls/state
+- Required local evidence travels inside the HTML; JSON downloads may use `data:application/json;base64,...` anchors. An optional sidecar is not a substitute. Generate requested syntax highlighting as escaped static markup with inline, scoped theme CSS; see [engineering-reports.md](references/engineering-reports.md).
 
 Renders correctly in any modern browser. Motion-enabled output must render its complete meaning without JavaScript; under `prefers-reduced-motion: reduce` it shows the complete static frame and hides/disables playback controls.
 
