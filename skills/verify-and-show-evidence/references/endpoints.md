@@ -4,7 +4,7 @@ Use a running API to verify a named contract or behavior when source inspection,
 
 ## Establish approval and scope
 
-Local inspection of repository specifications is ordinary discovery. Fetching a served specification, exploring a deployed API, and invoking endpoints require user approval for the relevant target and operations. An existing explicit request can supply that approval; do not ask again when the scope already covers the check.
+Local inspection of repository specifications is ordinary discovery. Fetching a served specification, exploring a deployed API, and invoking endpoints require approval for the relevant target and operations. Required checks against isolated, task-owned local services created under this skill's verification workflow are already covered, including synthetic fixture creation and cleanup; do not ask again for those endpoints. Existing/shared local services and remote deployments still require user-approved target/operation scope. An existing explicit request can supply that approval; do not ask again when it already covers the check.
 
 Identify the approved environment/base URL, discovery locations, methods/paths or operation group, data/tenant scope, authentication method, and any relevant volume/cost limits. Distinguish permission to retrieve documentation from permission to invoke its operations. Explain expected side effects and cleanup before asking to create, modify, or delete data.
 

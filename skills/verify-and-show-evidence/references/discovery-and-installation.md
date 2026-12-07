@@ -1,6 +1,6 @@
 # Environment Discovery and Installation Guidance
 
-Discover what is available before asking the user to install anything or declaring a claim unverified. Keep discovery local, read-only, and relevant to the task unless remote access is already approved.
+Discover what is available before asking the user to install anything or declaring a claim unverified. Keep initial discovery local, read-only, and relevant to the task unless remote access is already approved. Starting an installed local runtime for required verification is then authorized under the workflow below; it does not require another permission question.
 
 ## Establish the execution platform
 
@@ -24,6 +24,18 @@ Do not infer the OS from a path alone, assume a Unix shell, or use the workstati
 Summarize material observations as: capability → detected tool/interface and version → execution target → usable/missing/blocked → claim it can test. Include the concrete reason for a blocked capability. Avoid broad filesystem scans, complete environment dumps, credential-store enumeration, or probing unrelated network services.
 
 Reuse these observations within the task. Recheck when the target/configuration changes or a failed command contradicts them; do not treat an old machine snapshot as current evidence.
+
+## Start an installed local runtime and run the check
+
+When the needed runtime is installed but stopped, do not stop at a missing socket or ask whether to start it. For Colima, Podman, Docker, minikube, or an equivalent local backend:
+
+1. Confirm the actual connection/context/profile and backend location. A Docker CLI can target a remote daemon, and a Kubernetes context can target a shared cluster. Local-runtime startup authorization does not cover either remote target.
+2. Inspect relevant status and supported startup options. Record the prior state; reuse a suitable running local backend. Otherwise start the installed backend using its documented command/application interface, without a permission prompt. Prefer existing suitable configuration; create a task-owned local machine/profile only when needed. Normal startup image downloads and required test-container pulls are covered, not installation/upgrades of runtime tooling or host repairs.
+3. Preserve global default contexts and unrelated workloads. Use explicit per-command targets or task-scoped environment settings. Do not reset, delete, reconfigure or restart an existing runtime as a substitute for diagnosing a startup failure. Privilege escalation or host changes require authorization; never bypass permission controls.
+4. Wait for actual engine/cluster readiness with a bounded check. Then provision isolated task-owned dependencies and run the boundary-specific verification and assertions. A started VM, reachable socket or healthy broker is preparation, not a passing integration check. Do not leave the required verification as instructions when it can now run safely.
+5. Preserve results and clean up exact owned resources. Existing containers, volumes and profiles remain user-owned even if this task started their runtime. Stop/remove a task-owned runtime/profile only when other workloads will not be disrupted; otherwise leave it running and report that state.
+
+If startup fails, capture the concrete error and identify the missing permission, incompatible configuration or unavailable artifact. Reassess after repeated failures rather than retrying unchanged startup commands. Ask for the specific action needed only when it falls outside this local-startup scope.
 
 ## Explain and provide installation instructions
 

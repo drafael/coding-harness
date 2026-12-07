@@ -55,7 +55,7 @@ If the claim is solely about a documented contract or inspected implementation, 
 
 Automatically establish the execution host's OS, version, architecture, and shell/interface from host metadata or safe read-only probes. Do not assume the agent host, a remote runner, and the target service use the same platform. Inspect relevant repository instructions, runtime pins, test harnesses, build wrappers, migration configuration, and CI definitions, then discover CLI tools and services relevant to the claim. Follow the discovery reference; reuse existing capabilities before recommending installation.
 
-Discover capabilities relevant to the claim: isolated processes, temporary service instances, containers, virtual machines, or existing test environments. Establish target location and ownership before connecting, then check reachability and required artifacts within the authorized scope. An installed client alone is not execution capability, and a local-looking target name does not establish that execution is local or private.
+Discover capabilities relevant to the claim: isolated processes, temporary service instances, containers, virtual machines, or existing test environments. Establish target location and ownership before connecting, then check reachability and required artifacts within the authorized scope. An installed client alone is not execution capability, and a local-looking target name does not establish that execution is local or private. A stopped installed local runtime is a startup step, not a verification blocker: start it under §4, wait for readiness, and continue with the actual check.
 
 Select the target explicitly for each operation rather than changing global defaults. Inspect only configuration needed for the task; do not dump credentials, complete environments, or unrelated infrastructure inventories. Reuse repository harnesses when they exercise the required boundary.
 
@@ -63,9 +63,11 @@ Select the target explicitly for each operation rather than changing global defa
 
 Within the authorized task, use available local capabilities and create isolated, task-owned environments without asking redundant setup questions. Prefer the smallest environment that exercises the actual boundary—not necessarily the most production-like environment. Prefer disposable resources over changing a developer's existing database or service.
 
-Ask before installing or upgrading tools, starting or changing shared services, or taking network/cost actions outside existing authorization. When a required capability is missing, recommend the smallest suitable tool, provide OS/shell-appropriate installation steps, and explain exactly which claim it will help test and how. Instructions are not permission to execute an installation.
+When verification needs containers or a local cluster, start an installed local runtime/backend without asking for permission. This includes Colima, Podman machines/services, Docker Engine/Desktop, minikube, and equivalent installed tools. Confirm the target is on the execution host, preserve existing configuration/workloads, and use explicit context/profile/connection selection rather than changing global defaults. Ordinary local startup, a task-owned local VM/profile when needed, and required container/base-image downloads are within this authorization. Announce the action briefly, wait for bounded readiness, then create isolated test resources and execute the required verification; runtime startup alone is not evidence that the claim passed.
 
-Endpoint discovery and invocation require user-approved target and operation scope under the endpoint reference. If local verification is inadequate, propose a specific CI/CD or cloud check and obtain explicit approval under the remote reference. Existing approval may cover the work; possession of credentials alone is not permission.
+Ask before installing or upgrading tools, privilege escalation or host repairs, disruptive restarts/reconfiguration of existing runtimes or shared workloads, and remote/network/cost actions beyond the local verification scope above. Do not bypass host permission controls. When a required capability is genuinely missing or startup is blocked, recommend the smallest suitable action with OS/shell-appropriate instructions and explain which claim it will enable. Instructions are not permission to execute an installation.
+
+Task-owned isolated local service/API checks are covered by this execution scope; do not ask again merely to invoke their verification endpoints. Existing/shared services and remote endpoints still require target/operation approval under the endpoint reference. If local verification is inadequate, propose a specific CI/CD or cloud check and obtain explicit approval under the remote reference. Possession of credentials alone is not permission.
 
 If the boundary cannot be exercised safely or proportionately, report the concrete capability checked, blocker encountered, and remaining uncertainty. Do not invent a passing substitute or repeatedly retry an unchanged failure.
 
@@ -77,6 +79,7 @@ If the boundary cannot be exercised safely or proportionately, report the concre
 - Execute actual changed artifacts where practical. If using a prototype or reduced fixture, state what differs and rerun the relevant check against the final implementation before claiming it is verified.
 - Bound readiness waits and execution according to the experiment. Check execution status and assertions; a ready environment or completed job is not proof of correctness.
 - Preserve diagnostic evidence before teardown. Never broaden cleanup to unrelated resources, perform bulk cleanup of shared environments, or stop an existing service to tidy up an experiment.
+- Record the runtime's prior state and the resources created for this task. Remove owned test resources; stop/remove a task-owned runtime/profile only when that will not disrupt other workloads. Starting a previously stopped runtime does not make its existing containers, volumes or profiles task-owned. If it must remain running to preserve other workloads, report that explicitly.
 
 ### 6. Report evidence, conflicts, and limits
 
