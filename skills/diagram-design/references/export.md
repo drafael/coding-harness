@@ -299,16 +299,16 @@ python3 <skill-dir>/scripts/export_png.py --check
 
 The exporter searches in this order:
 
-1. Python from `DIAGRAM_DESIGN_PYTHON`, the active interpreter, active virtual/Conda environments, project `.venv` or `venv`, then `python3` and `python` on `PATH`.
+1. Python from `DIAGRAM_DESIGN_PYTHON`, the active interpreter, active virtual/Conda environments, project `.venv` or `venv`, the shared `~/.venvs/diagram-design` environment, then `python3` and `python` on `PATH`.
 2. Playwright's managed Chromium.
 3. The executable named by `DIAGRAM_DESIGN_CHROMIUM`.
 4. Chrome, Chromium, or Edge found on `PATH` or in standard macOS, Linux, and Windows install locations.
 
-When Playwright exists in another discovered Python environment, the exporter re-executes itself with that interpreter. If none is found, the PNG CLI tries the JavaScript/TypeScript Playwright library under Node.js: `playwright`, `playwright-core`, then `@playwright/test`. It resolves already-installed packages from the current project, source directory, skill installation, `NODE_PATH`, and the npm global package directory when available. The same browser candidates are passed to this fallback. No TypeScript compiler is needed; the helper uses Playwright's JavaScript API directly.
+When Playwright exists in another discovered Python environment, the exporter re-executes itself with that interpreter. If no usable Python Playwright environment is found, it reports setup guidance and stops rather than invoking another backend.
 
-The exporter reports the chosen Python or Node.js runtime, package (for Node.js), and browser. It never installs packages or downloads browsers. This fallback applies to the PNG CLI and `--check`, not the PDF exporter or MCP server.
+The exporter reports the chosen Python interpreter and browser. It never installs packages or downloads browsers. Automatic interpreter discovery applies to the PNG CLI and `--check`, not the PDF exporter or MCP server; invoke those scripts with the intended environment's Python explicitly.
 
-If neither Python nor Node.js Playwright is available, surface the exporter's diagnostics and stop. If Playwright is installed but no Chromium-family browser launches, surface its browser setup command and the `DIAGRAM_DESIGN_CHROMIUM` override. Do not replace those diagnostics with a generic import check. PNG rendering uses Playwright only; it never falls back to a native image converter.
+If Python Playwright is unavailable, surface the exporter's diagnostics and stop. If Playwright is installed but no Chromium-family browser launches, surface its browser setup command and the `DIAGRAM_DESIGN_CHROMIUM` override. Do not replace those diagnostics with a generic import check. PNG rendering uses Python Playwright only; it never falls back to a native image converter.
 
 ### Rasterize
 

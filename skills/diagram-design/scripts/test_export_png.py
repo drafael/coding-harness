@@ -7,6 +7,7 @@ import argparse
 import importlib.util
 import sys
 import tempfile
+from io import StringIO
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -83,6 +84,21 @@ def main() -> int:
         if candidates.count(path_python) != 1:
             raise AssertionError("PATH Python was not discovered exactly once")
         print("OK: Python discovery prioritizes override, active runtime, and project virtualenv")
+
+        shared_python = touch(root / "home/.venvs/diagram-design/bin/python3")
+        with patch.object(module.Path, "home", return_value=root / "home"):
+            shared_candidates = module.python_candidates(
+                root / "project/diagram.html",
+                environ={},
+                which=which_python,
+                current_executable=str(current),
+                cwd=root / "project",
+            )
+        if not shared_candidates.index(project_python) < shared_candidates.index(shared_python) < shared_candidates.index(path_python):
+            raise AssertionError("shared skill environment must follow project environments and precede PATH")
+        if root / "home/.venvs/diagram-design/Scripts/python.exe" not in shared_candidates:
+            raise AssertionError("shared environment discovery omitted the Windows interpreter")
+        print("OK: shared skill virtualenv is discovered after project environments and before PATH")
 
         venv_link = root / "symlink-venv/python"
         venv_link.parent.mkdir(parents=True)
@@ -265,27 +281,21 @@ def main() -> int:
     print("OK: rasterize preserves static-frame validation, font fallback, sizing, and cleanup")
 
     with patch.object(module, "import_playwright_or_reexec", side_effect=module.DiscoveryError("missing Python Playwright")), patch.object(
-        module, "run_node_fallback", return_value=7
-    ) as fallback:
-        if module.main(["source.html", "output.png", "--scale", "1.25"]) != 7:
-            raise AssertionError("Node.js fallback exit status was lost")
-        fallback.assert_called_once_with(Path("source.html"), Path("output.png"), 1.25, False)
+        module.subprocess, "run"
+    ) as run, patch.object(module.sys, "stderr", new_callable=StringIO) as stderr:
+        if module.main(["source.html", "output.png", "--scale", "1.25"]) != 2:
+            raise AssertionError("missing Python Playwright did not fail")
+        if "missing Python Playwright" not in stderr.getvalue():
+            raise AssertionError("Python setup diagnostics were lost")
+        run.assert_not_called()
 
     with patch.object(module, "import_playwright_or_reexec"), patch.object(
         module, "check_environment", return_value=("Python browser", "123")
-    ), patch.object(module, "run_node_fallback") as fallback:
+    ) as check:
         if module.main(["--check"]) != 0:
             raise AssertionError("Python environment check failed")
-        fallback.assert_not_called()
-
-    with patch.object(module.shutil, "which", side_effect=lambda name: "/test/node" if name == "node" else None), patch.object(
-        module, "system_browser_candidates", return_value=[module.BrowserCandidate("test", Path("/browser with spaces"))]
-    ), patch.object(module.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
-        module.run_node_fallback(Path("source #1.html"), Path("out.png"), 1.25, False)
-        command = run.call_args.args[0]
-        if command[-2:] != ["--browser", "/browser with spaces"] or "source #1.html" not in command:
-            raise AssertionError("Node.js fallback did not preserve literal path arguments")
-    print("OK: Node.js fallback is used only when Python is unavailable and preserves exit status")
+        check.assert_called_once_with()
+    print("OK: Python-only export reports missing runtimes without invoking another backend")
 
     print("All export PNG discovery tests passed")
     return 0

@@ -103,6 +103,15 @@ def python_candidates(
                 )
             )
 
+    shared_environment = Path.home() / ".venvs/diagram-design"
+    candidates.extend(
+        (
+            shared_environment / "bin/python3",
+            shared_environment / "bin/python",
+            shared_environment / "Scripts/python.exe",
+        )
+    )
+
     for command in ("python3", "python"):
         resolved = which(command)
         if resolved:
@@ -160,40 +169,6 @@ def import_playwright_or_reexec(source: Path | None) -> None:
         f"  {sys.executable} -m pip install playwright\n"
         f"  {sys.executable} -m playwright install chromium"
     ) from import_error
-
-
-def run_node_fallback(source: Path | None, output: Path | None, scale: float, check: bool) -> int:
-    node = shutil.which("node")
-    if node is None:
-        raise DiscoveryError("Node.js is not available for the JavaScript Playwright fallback.")
-
-    environment = dict(os.environ)
-    npm = shutil.which("npm")
-    if npm is not None:
-        try:
-            result = subprocess.run(
-                [npm, "root", "-g"], capture_output=True, text=True, check=False, timeout=10
-            )
-            if result.returncode == 0 and result.stdout.strip():
-                roots = [environment.get("NODE_PATH", ""), result.stdout.strip()]
-                environment["NODE_PATH"] = os.pathsep.join(filter(None, roots))
-        except (OSError, subprocess.TimeoutExpired):
-            pass  # Project packages and NODE_PATH can still work without npm.
-
-    command = [node, str(Path(__file__).with_name("export_png_node.cjs")), "--scale", str(scale)]
-    if check:
-        command.append("--check")
-    if source is not None:
-        command.extend(("--source", str(source)))
-    if output is not None:
-        command.extend(("--output", str(output)))
-    for candidate in system_browser_candidates():
-        if candidate.executable is not None:
-            command.extend(("--browser", str(candidate.executable.expanduser())))
-    try:
-        return subprocess.run(command, env=environment, check=False).returncode
-    except OSError as error:
-        raise DiscoveryError(f"Could not start Node.js Playwright fallback: {error}") from error
 
 
 def platform_browser_paths(
@@ -423,12 +398,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     source = arguments.source.expanduser() if arguments.source is not None else None
     try:
-        try:
-            import_playwright_or_reexec(source)
-        except DiscoveryError as error:
-            print(f"{error}\nTrying already-installed Node.js Playwright instead.", file=sys.stderr)
-            scale = arguments.scale_override if arguments.scale_override is not None else arguments.scale
-            return run_node_fallback(source, arguments.output, scale, arguments.check)
+        import_playwright_or_reexec(source)
         if arguments.check:
             browser_description, browser_version = check_environment()
             print(

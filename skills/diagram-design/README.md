@@ -15,7 +15,7 @@ For Mermaid-as-code, themed Mermaid rendering, ASCII output, or batch rendering,
 
 ## Installation scope
 
-This directory vendors the upstream `skills/diagram-design/` subtree plus the local patch documented below. It does not include the upstream Pi prompt templates, so `/export-diagram`, `/import-mermaid`, `/profile`, and `/doctor` are not installed as standalone commands. Invoke `/skill:diagram-design` and request those workflows in natural language instead.
+This directory vendors the upstream `skills/diagram-design/` subtree plus the local patches documented below. It does not include the upstream Pi prompt templates, so `/export-diagram`, `/import-mermaid`, `/profile`, and `/doctor` are not installed as standalone commands. Invoke `/skill:diagram-design` and request those workflows in natural language instead.
 
 Keep the committed vendor snapshot unchanged. Store custom styles in `~/.diagram-design/profiles/` and select a profile from a project-level `.diagram-design` marker as described in [`references/profiles.md`](references/profiles.md).
 
@@ -44,25 +44,45 @@ The status command should produce no output. The project marker then reads the s
 
 The upstream skill is distributed under the MIT License. See [`LICENSE`](LICENSE) for the retained notice and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for bundled asset attribution.
 
-## Local patch
+## Local patches
+
+### Playwright discovery
 
 [`local-patches/playwright-chromium-discovery.patch`](local-patches/playwright-chromium-discovery.patch) extends the upstream PNG exporter with discovery of:
 
-1. Python Playwright in the active interpreter, project virtual environments, or another Python on `PATH`.
+1. Python Playwright in the active interpreter, project virtual environments, the shared `~/.venvs/diagram-design` environment, or another Python on `PATH`.
 2. Playwright-managed Chromium.
 3. A browser named by `DIAGRAM_DESIGN_CHROMIUM`.
 4. Chrome, Chromium, or Edge in standard system locations.
 
-If no Python Playwright environment is found, the CLI tries Node.js Playwright (`playwright`, `playwright-core`, or `@playwright/test`) from the current project, the source directory, the skill installation, `NODE_PATH`, or the npm global package directory. It reuses the same managed/system browser discovery order.
-
-The PNG CLI uses Playwright only. If neither Python nor Node.js Playwright is usable, it reports the failure rather than switching to an image converter. The Node.js fallback does not replace the PDF exporter or MCP server runtime.
+The PNG CLI uses Python Playwright only. If no usable Python Playwright environment is found, it reports setup guidance and stops rather than switching to another backend. Managed and system Chromium-family browser discovery remains available through Python Playwright.
 
 The patch preserves upstream's `rasterize(...)` API, positional scale argument, stalled-webfont fallback, and wide-SVG capture behavior. It also retains the local `--scale` and `--check` options. The exporter never installs packages or downloads browsers. Run its tests with:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_export_png.py
-node --test scripts/test_export_png_node.cjs
+PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_self_check_links.py
 ```
+
+#### Dedicated Python environment
+
+Keep tool dependencies outside projects and the vendored skill. Create the shared environment with a Playwright-supported Python 3.10+ interpreter; this example uses an already-installed `python3.13`:
+
+```bash
+VENV="$HOME/.venvs/diagram-design"
+python3.13 -m venv "$VENV"
+"$VENV/bin/python" -m pip install playwright
+"$VENV/bin/python" -m playwright install chromium
+"$VENV/bin/python" -m pip freeze > "$VENV/requirements.txt"
+```
+
+The PNG exporter discovers this environment after project virtual environments and before other interpreters on `PATH`, so activation or shell-configuration changes are unnecessary. From this skill directory, run `python3 scripts/export_png.py --check` to confirm the selected interpreter and managed browser.
+
+For PDF export and the MCP server, explicitly invoke their scripts with `"$VENV/bin/python"`; PNG's interpreter discovery does not apply to those scripts. Keep the selected Playwright version and its matching managed Chromium together for reproducible rendering. Setup is manual: exporters never install packages or browsers automatically.
+
+### Evidence links
+
+[`local-patches/evidence-links.patch`](local-patches/evidence-links.patch) adds a taste-gate check for clickable requirement/source URLs and commit IDs in generated HTML evidence sections. It prefers confirmed, revision-pinned repository links over local paths and requires an explanation when a link cannot be established. When installed, `verify-and-show-evidence` supplies the detailed link rules. The patch also lets ordinary HTTP(S) navigation links pass `self_check.py` while retaining its restrictions on remote assets and executable URLs; the link tests above cover those boundaries. Check actual anchors and their targets; the PNG preview cannot establish clickability.
 
 ## Update from upstream
 
@@ -105,15 +125,13 @@ rsync -ainc --delete \
   "$tmp/upstream/skills/diagram-design/" \
   "$target/"
 
-git -C "$repo_root" apply --check \
-  "$target/local-patches/playwright-chromium-discovery.patch"
-git -C "$repo_root" apply \
-  "$target/local-patches/playwright-chromium-discovery.patch"
+for patch in "$target"/local-patches/*.patch; do
+  git -C "$repo_root" apply --check "$patch"
+  git -C "$repo_root" apply "$patch"
+done
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$target/scripts/test_export_png.py"
-if command -v node >/dev/null 2>&1; then
-  node --test "$target/scripts/test_export_png_node.cjs"
-fi
+PYTHONDONTWRITEBYTECODE=1 python3 "$target/scripts/test_self_check_links.py"
 python3 "$target/scripts/self_check.py" \
   "$target/assets/example-flowchart.html"
 printf '%s\n' 'flowchart LR' '    A[Start] --> B[End]' \
@@ -124,7 +142,7 @@ python3 "$target/scripts/drawio_extract.py" --help >/dev/null
 git -C "$tmp/upstream" rev-parse HEAD
 ```
 
-The checksum-mode `rsync` command should produce no output, the local patch must apply cleanly, and the discovery tests and smoke checks should pass. If `git apply --check` fails, restore the committed snapshot and rebase the local patch against the new upstream commit; do not force-apply it.
+The checksum-mode `rsync` command should produce no output, all local patches must apply cleanly, and the discovery tests and smoke checks should pass. If `git apply --check` fails, restore the committed snapshot and rebase the affected local patch against the new upstream commit; do not force-apply it.
 
 Replace the vendored commit in this README with the printed commit hash, then inspect the update:
 

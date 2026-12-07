@@ -18,7 +18,7 @@ For every material factual claim in the findings, preserve:
 | Field | Record |
 |---|---|
 | Claim | The specific assertion, including relevant conditions and qualifications |
-| Source URL | Direct URL to the passage, specification section, or commit-pinned file and line range |
+| Source URL | Clickable link to the passage, specification section, or commit-pinned file and line range |
 | Document name | Document title and section, or repository and file path with relevant symbol |
 | Relevant excerpt | A short exact quotation or code excerpt with enough context to support or refute the claim |
 | Publication/update date | The source's stated date and its meaning; use `unknown` when unavailable |
@@ -28,6 +28,18 @@ For every material factual claim in the findings, preserve:
 For code, record the commit hash and commit date separately from a release date. Use a permalink to the inspected revision and line range, not only a moving branch URL. If only a branch view is accessible, identify it as mutable and report that the revision could not be pinned. Do not infer a document's publication date from a copyright year or access date.
 
 Keep source text distinct from your interpretation. Do not put paraphrases in quotation marks, fabricate line numbers, or stretch a passage beyond its stated conditions. A citation that discusses the topic but does not support the assertion is not sufficient evidence.
+
+## Portable, clickable links
+
+- Prefer the repository's HTTPS file/line permalink to a workstation path when it represents the inspected evidence. Use the inspected commit and actual line range, not a moving branch or a different version of the file. Repository-relative file paths make useful link labels.
+- Format source URLs as clickable Markdown links or native clickable citations. Do not leave citation URLs inside inline code or fenced blocks. In generated HTML reports, diagrams, and other artifacts, create actual anchor elements with `href` attributes in requirement-source and implementation-evidence sections. A visible raw URL or link-like styling is not enough.
+- Link each commit ID in findings, tables, summaries, handoffs, and generated artifacts to its repository commit page when a valid URL is available. Use a short hash as the visible label if useful, with the full hash in the URL; do not leave a linkable commit ID as bare text or code. Monospace formatting may be retained inside the link, but cannot replace it.
+- Establish the repository web URL from confirmed project metadata or remotes and use that host's permalink format. Do not assume every host is GitHub, include remote credentials in a URL, or manufacture links for unavailable revisions.
+- If the evidence exists only locally, identify it as local-only and give a repository-relative path where possible. Explain why a portable link is unavailable. An unpublished commit or edited working-tree file must not be represented by a link to different committed content; a base-commit link is context, not proof of those edits.
+
+Before delivery, inspect the emitted Markdown or HTML: source URLs and linkable commit IDs must have actual link targets, and those targets must identify the inspected repository, file/line range, or commit. Do not mistake a file link for a commit-page link or an absolute local-file link for a portable repository URL.
+
+These presentation rules do not authorize pushing commits, uploading artifacts, making repositories public, or sending private information to external services. Preserve access restrictions and evidence qualifications when carrying links through synthesis.
 
 ## Inspect public source code in context
 

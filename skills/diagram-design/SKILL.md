@@ -298,6 +298,12 @@ Run before producing any diagram.
 - [ ] Node origins, dimensions, gaps, padding on the 4px grid; type sizes on the role ramp?
 - [ ] If animated, does the complete static/no-JS frame work, does reduced motion hide/disable playback, and is the controller copied verbatim from `assets/template-motion.html`? From a repository checkout, also run `python3 <repo-root>/scripts/verify-motion.py path/to/generated.html` plus the skin linter; from an installed skill, manually check print and static-query states on top of the self-check.
 
+**Evidence links (when present):**
+
+- [ ] Requirement/source URLs and available commit IDs are actual `<a href>` links in the HTML, including footers and cards, rather than plain or monospace text? Commit IDs link to commit pages; code references prefer HTTPS repository permalinks pinned to the inspected revision and line range when known.
+- [ ] Link targets come from confirmed repository/source metadata? Explain unavailable links and local-only evidence; never invent a repository URL or present older committed content as evidence of uncommitted changes.
+- [ ] If `verify-and-show-evidence` is installed, load its `references/source-evidence.md` portable-link rules. Inspect the emitted anchors and browser DOM before delivery; a screenshot cannot prove link targets or clickability.
+
 **Typography:**
 
 - [ ] Names in Geist sans; ports, commands, and URLs in Geist Mono; page title in Instrument Serif; annotation callouts in *italic* Instrument Serif ([primitive-annotation.md](references/primitive-annotation.md)); no JetBrains Mono anywhere?

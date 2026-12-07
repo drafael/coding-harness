@@ -42,8 +42,8 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
 
 2. Playwright availability for PNG export
 - Resolve `scripts/export_png.py` from the installed skill root and run it with the selected Python interpreter and `--check`.
-- The exporter discovers Python Playwright environments, falls back to an already-installed Node.js Playwright package if Python Playwright is unavailable, and probes Playwright-managed or system Chromium-family browsers, including headless-shell-only installations. Do not duplicate that logic with an active-interpreter import check or browser-cache heuristic.
-- If the command passes, report the selected Python or Node.js runtime, package path when reported, browser, and browser version from its output.
+- The exporter discovers Python Playwright environments and probes Playwright-managed or system Chromium-family browsers, including headless-shell-only installations. Do not duplicate that logic with an active-interpreter import check or browser-cache heuristic.
+- If the command passes, report the selected Python interpreter, browser, and browser version from its output.
 - If it fails, mark `warn` and preserve its interpreter-specific install commands or `DIAGRAM_DESIGN_CHROMIUM` override guidance in the fix.
 - Never auto-install dependencies or download a browser.
 

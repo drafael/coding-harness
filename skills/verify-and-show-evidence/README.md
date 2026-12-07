@@ -65,6 +65,8 @@ Reading documentation does not authorize its operations; test approval does not 
 
 For source-based findings, expect each material claim and its conclusion, linked to the source URL, document/file name, supporting excerpt, publication/update or commit date, applicable version/revision, and access date. Missing dates are marked unknown, not guessed. Conflicts retain both findings and their attribution; established and contested findings remain distinct.
 
+Results prefer portable HTTPS repository permalinks over local paths when they identify the same evidence. Source URLs and commit IDs are clickable links, including in summaries and generated HTML evidence sections. HTML artifacts use actual anchors rather than plain or monospace URLs and hashes. Code links point to the inspected revision and line range when available. For uncommitted changes or local-only evidence without a valid remote link, results explain the limitation and use repository-relative paths where possible; a link to older committed content does not stand in for those changes.
+
 For execution, also expect the tested revision/artifact, actual environment and settings, executed checks and results, sanitized evidence, cleanup outcome, and remaining limits. Tables, structured lists, or prose are selected to fit the findings rather than forcing every result into one template.
 
 Documentation does not prove deployed behavior. Local results do not prove production behavior, and remote tests establish only the artifacts they actually exercised. A concrete blocker is a valid outcome; unsupported success claims are not.

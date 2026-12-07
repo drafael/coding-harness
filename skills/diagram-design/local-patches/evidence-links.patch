@@ -1,0 +1,122 @@
+diff --git a/skills/diagram-design/SKILL.md b/skills/diagram-design/SKILL.md
+index aa44a9e..6078afe 100644
+--- a/skills/diagram-design/SKILL.md
++++ b/skills/diagram-design/SKILL.md
+@@ -298,6 +298,12 @@ Run before producing any diagram.
+ - [ ] Node origins, dimensions, gaps, padding on the 4px grid; type sizes on the role ramp?
+ - [ ] If animated, does the complete static/no-JS frame work, does reduced motion hide/disable playback, and is the controller copied verbatim from `assets/template-motion.html`? From a repository checkout, also run `python3 <repo-root>/scripts/verify-motion.py path/to/generated.html` plus the skin linter; from an installed skill, manually check print and static-query states on top of the self-check.
+
++**Evidence links (when present):**
++
++- [ ] Requirement/source URLs and available commit IDs are actual `<a href>` links in the HTML, including footers and cards, rather than plain or monospace text? Commit IDs link to commit pages; code references prefer HTTPS repository permalinks pinned to the inspected revision and line range when known.
++- [ ] Link targets come from confirmed repository/source metadata? Explain unavailable links and local-only evidence; never invent a repository URL or present older committed content as evidence of uncommitted changes.
++- [ ] If `verify-and-show-evidence` is installed, load its `references/source-evidence.md` portable-link rules. Inspect the emitted anchors and browser DOM before delivery; a screenshot cannot prove link targets or clickability.
++
+ **Typography:**
+
+ - [ ] Names in Geist sans; ports, commands, and URLs in Geist Mono; page title in Instrument Serif; annotation callouts in *italic* Instrument Serif ([primitive-annotation.md](references/primitive-annotation.md)); no JetBrains Mono anywhere?
+diff --git a/skills/diagram-design/scripts/self_check.py b/skills/diagram-design/scripts/self_check.py
+index a5062c8..bcdb083 100644
+--- a/skills/diagram-design/scripts/self_check.py
++++ b/skills/diagram-design/scripts/self_check.py
+@@ -488,6 +488,9 @@ def reference_error(tag: str, rel: str, value: str) -> str | None:
+         return None
+     if lowered.startswith("javascript:") or lowered.startswith("data:text/html"):
+         return f"executable URL on <{tag}>: {stripped[:80]}"
++    # Navigation links are not resources loaded while rendering the diagram.
++    if tag == "a" and lowered.startswith(("http://", "https://")):
++        return None
+     remote = lowered.startswith(("http://", "https://", "//")) or (
+         ":" in stripped.split("/", 1)[0] and not lowered.startswith("data:")
+     )
+@@ -1185,7 +1188,7 @@ def verify(path: Path, offline: bool = False) -> list[str]:
+         finding = reference_error(tag, rel, value)
+         if finding:
+             errors.append(finding)
+-        elif offline and is_approved_google_fonts_stylesheet(value.strip()):
++        elif offline and tag == "link" and is_approved_google_fonts_stylesheet(value.strip()):
+             errors.append(
+                 "offline: file loads Google Fonts; remove the font <link> to use system fonts"
+             )
+diff --git a/skills/diagram-design/scripts/test_self_check_links.py b/skills/diagram-design/scripts/test_self_check_links.py
+new file mode 100644
+index 0000000..ec98019
+--- /dev/null
++++ b/skills/diagram-design/scripts/test_self_check_links.py
+@@ -0,0 +1,76 @@
++#!/usr/bin/env python3
++"""Check that citation navigation does not weaken single-file resource checks."""
++
++from __future__ import annotations
++
++import tempfile
++import unittest
++from pathlib import Path
++
++import self_check as subject
++
++
++class EvidenceLinkTests(unittest.TestCase):
++    def setUp(self):
++        directory = tempfile.TemporaryDirectory(prefix="diagram-link-test-")
++        self.addCleanup(directory.cleanup)
++        self.path = Path(directory.name) / "links.html"
++
++    def document(self, footer="", head="", svg=""):
++        self.path.write_text(
++            '<!doctype html><html lang="en"><head><meta charset="UTF-8">'
++            '<title>Evidence</title>' + head + '</head><body><h1>Evidence</h1>'
++            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" '
++            'role="img" aria-labelledby="links-title links-desc">'
++            '<title id="links-title">Evidence</title>'
++            '<desc id="links-desc">A diagram with source evidence.</desc>'
++            '<rect width="100" height="60" fill="white"/>' + svg + '</svg>'
++            '<footer>' + footer + '</footer></body></html>',
++            encoding="utf-8",
++        )
++        return self.path
++
++    def test_http_and_https_citations_pass_including_offline_mode(self):
++        path = self.document(
++            '<a href="https://example.org/repo/-/commit/123">Commit</a>'
++            '<a href="http://example.org/docs">Documentation</a>'
++        )
++        self.assertEqual(subject.verify(path), [])
++        self.assertEqual(subject.verify(path, offline=True), [])
++
++    def test_citing_google_fonts_is_not_the_same_as_loading_it(self):
++        path = self.document('<a href="https://fonts.googleapis.com/css2?family=Geist">Font source</a>')
++        self.assertEqual(subject.verify(path, offline=True), [])
++
++    def test_remote_images_scripts_and_stylesheets_remain_rejected(self):
++        for markup in (
++            '<img src="https://example.org/image.png">',
++            '<script src="https://example.org/script.js"></script>',
++            '<link rel="stylesheet" href="https://example.org/style.css">',
++        ):
++            with self.subTest(markup=markup):
++                findings = subject.verify(self.document(footer=markup))
++                self.assertTrue(any("remote" in finding for finding in findings), findings)
++        findings = subject.verify(self.document(svg='<image href="https://example.org/image.svg"/>'))
++        self.assertTrue(any("remote reference on <image>" in finding for finding in findings), findings)
++
++    def test_executable_links_and_attributes_remain_rejected(self):
++        for url in ("javascript:alert(1)", "data:text/html,executable"):
++            with self.subTest(url=url):
++                findings = subject.verify(self.document(f'<a href="{url}">Source</a>'))
++                self.assertTrue(any("executable URL" in finding for finding in findings), findings)
++        findings = subject.verify(self.document('<a href="https://example.org" onclick="alert(1)">Source</a>'))
++        self.assertTrue(any("executable attribute" in finding for finding in findings), findings)
++
++    def test_remote_css_images_remain_rejected(self):
++        findings = subject.verify(self.document(head='<style>rect { fill: url(https://example.org/image.svg); }</style>'))
++        self.assertIn("non-fragment CSS url() is not allowed", findings)
++
++    def test_offline_mode_still_rejects_google_fonts_stylesheet(self):
++        path = self.document(head='<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist">')
++        self.assertEqual(subject.verify(path), [])
++        self.assertTrue(any("offline: file loads Google Fonts" in finding for finding in subject.verify(path, offline=True)))
++
++
++if __name__ == "__main__":
++    unittest.main()

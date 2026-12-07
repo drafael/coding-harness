@@ -488,6 +488,9 @@ def reference_error(tag: str, rel: str, value: str) -> str | None:
         return None
     if lowered.startswith("javascript:") or lowered.startswith("data:text/html"):
         return f"executable URL on <{tag}>: {stripped[:80]}"
+    # Navigation links are not resources loaded while rendering the diagram.
+    if tag == "a" and lowered.startswith(("http://", "https://")):
+        return None
     remote = lowered.startswith(("http://", "https://", "//")) or (
         ":" in stripped.split("/", 1)[0] and not lowered.startswith("data:")
     )
@@ -1185,7 +1188,7 @@ def verify(path: Path, offline: bool = False) -> list[str]:
         finding = reference_error(tag, rel, value)
         if finding:
             errors.append(finding)
-        elif offline and is_approved_google_fonts_stylesheet(value.strip()):
+        elif offline and tag == "link" and is_approved_google_fonts_stylesheet(value.strip()):
             errors.append(
                 "offline: file loads Google Fonts; remove the font <link> to use system fonts"
             )
