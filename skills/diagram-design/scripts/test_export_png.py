@@ -8,6 +8,8 @@ import importlib.util
 import sys
 import tempfile
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 SCRIPT = Path(__file__).with_name("export_png.py")
 
@@ -152,7 +154,7 @@ def main() -> int:
         missing_managed = root / "missing/chrome"
         fallback_chromium = FakeChromium(
             missing_managed,
-            [RuntimeError("broken override"), FakeBrowser()],
+            [RuntimeError("missing managed browser"), RuntimeError("broken override"), FakeBrowser()],
         )
         first = module.BrowserCandidate("override", browser_override)
         second = module.BrowserCandidate("PATH Chromium", path_browser)
@@ -163,6 +165,7 @@ def main() -> int:
         if not isinstance(browser, FakeBrowser):
             raise AssertionError("system browser fallback did not return a browser")
         if fallback_chromium.launches != [
+            {},
             {"executable_path": str(browser_override)},
             {"executable_path": str(path_browser)},
         ]:
@@ -171,7 +174,13 @@ def main() -> int:
             raise AssertionError(f"fallback description missing: {description}")
         print("OK: failed browser candidates fall through to the next installed browser")
 
-        no_browser = FakeChromium(missing_managed, [])
+        headless_chromium = FakeChromium(missing_managed, [FakeBrowser()])
+        module.launch_browser(FakePlaywright(headless_chromium), [])
+        if headless_chromium.launches != [{}]:
+            raise AssertionError("headless-shell-only installation was not tried")
+        print("OK: default launch supports a headless-shell-only installation")
+
+        no_browser = FakeChromium(missing_managed, [RuntimeError("missing browser")])
         try:
             module.launch_browser(FakePlaywright(no_browser), [])
         except module.DiscoveryError as error:
@@ -191,44 +200,92 @@ def main() -> int:
         raise AssertionError(f"invalid scale accepted: {value}")
     print("OK: export scale accepts the documented 1 through 4 range")
 
-    if module.viewbox_dimensions("0 0 1000 600") != (1000.0, 600.0):
-        raise AssertionError("valid whitespace-separated viewBox was not parsed")
-    if module.viewbox_dimensions("0,0,1280,720") != (1280.0, 720.0):
-        raise AssertionError("valid comma-separated viewBox was not parsed")
-    for value in (None, "0 0 1000", "0 0 -1 600", "0 0 nan 600", "invalid"):
-        try:
-            module.viewbox_dimensions(value)
-        except module.DiscoveryError:
-            continue
-        raise AssertionError(f"invalid viewBox accepted: {value}")
-    print("OK: SVG viewBox dimensions are validated before rasterization")
+    for args, expected in (
+        (["in.html", "out.png"], 2.0),
+        (["in.html", "out.png", "1.25"], 1.25),
+        (["in.html", "out.png", "--scale", "3"], 3.0),
+    ):
+        parsed = module.parser().parse_args(args)
+        actual = parsed.scale_override if parsed.scale_override is not None else parsed.scale
+        if actual != expected:
+            raise AssertionError(f"scale argument mismatch: {args}")
+    print("OK: upstream positional scale and local --scale remain supported")
 
-    class FakePage:
-        viewport: dict[str, int] | None = None
+    with tempfile.TemporaryDirectory(prefix="export-png-render-test-") as temp_dir:
+        source = Path(temp_dir) / "diagram #1%.html"
+        source.write_text('<svg viewBox="0 0 1280 720"></svg>', encoding="utf-8")
+        output = Path(temp_dir) / "out.png"
 
-        def set_viewport_size(self, size: dict[str, int]) -> None:
-            self.viewport = size
+        for stalled, static in ((False, True), (True, True), (False, False)):
+            page = MagicMock()
+            motion = MagicMock()
+            motion.evaluate_all.return_value = static
+            diagram = MagicMock()
+            page.locator.side_effect = lambda selector: motion if selector == "[data-motion-root]" else SimpleNamespace(first=diagram)
+            if stalled:
+                page.wait_for_load_state.side_effect = TimeoutError("stalled font")
+            browser = MagicMock()
+            browser.version = "123.0"
+            browser.new_page.return_value = page
+            context = MagicMock()
+            api = SimpleNamespace(
+                sync_playwright=lambda: context,
+                TimeoutError=TimeoutError,
+            )
+            with patch.dict(sys.modules, {"playwright.sync_api": api}), patch.object(
+                module, "launch_browser", return_value=(browser, "test browser")
+            ):
+                if static:
+                    result = module.rasterize(source, output, 1.25)
+                    if result != ("test browser", "123.0"):
+                        raise AssertionError("browser diagnostics were lost")
+                    diagram.screenshot.assert_called_once_with(path=output.resolve(), omit_background=True)
+                else:
+                    try:
+                        module.rasterize(source, output)
+                    except RuntimeError:
+                        pass
+                    else:
+                        raise AssertionError("incomplete static frame was accepted")
+                    diagram.screenshot.assert_not_called()
+            browser.close.assert_called_once()
+            page.goto.assert_called_once_with(
+                source.resolve().as_uri() + "?motion=static",
+                wait_until="domcontentloaded",
+            )
+            if stalled:
+                page.evaluate.assert_any_call("window.stop()")
+                page.wait_for_timeout.assert_called_once_with(module.FALLBACK_SETTLE_MS)
+            if static:
+                expressions = [call.args[0] for call in diagram.evaluate.call_args_list]
+                if not any("min-" in expression and "max-" in expression for expression in expressions):
+                    raise AssertionError("upstream exact viewBox sizing was lost")
+                if not any("overflow" in expression for expression in expressions):
+                    raise AssertionError("upstream clipping release was lost")
+    print("OK: rasterize preserves static-frame validation, font fallback, sizing, and cleanup")
 
-    class FakeDiagram:
-        evaluation: tuple[str, dict[str, float]] | None = None
+    with patch.object(module, "import_playwright_or_reexec", side_effect=module.DiscoveryError("missing Python Playwright")), patch.object(
+        module, "run_node_fallback", return_value=7
+    ) as fallback:
+        if module.main(["source.html", "output.png", "--scale", "1.25"]) != 7:
+            raise AssertionError("Node.js fallback exit status was lost")
+        fallback.assert_called_once_with(Path("source.html"), Path("output.png"), 1.25, False)
 
-        def get_attribute(self, name: str) -> str | None:
-            return "0 0 1000 600" if name == "viewBox" else None
+    with patch.object(module, "import_playwright_or_reexec"), patch.object(
+        module, "check_environment", return_value=("Python browser", "123")
+    ), patch.object(module, "run_node_fallback") as fallback:
+        if module.main(["--check"]) != 0:
+            raise AssertionError("Python environment check failed")
+        fallback.assert_not_called()
 
-        def evaluate(self, expression: str, argument: dict[str, float]) -> None:
-            self.evaluation = (expression, argument)
-
-    fake_page = FakePage()
-    fake_diagram = FakeDiagram()
-    dimensions = module.size_svg_for_export(fake_page, fake_diagram)
-    if dimensions != (1000.0, 600.0) or fake_page.viewport != {
-        "width": 1000,
-        "height": 600,
-    }:
-        raise AssertionError("SVG export viewport did not follow the viewBox")
-    if fake_diagram.evaluation is None or "replaceChildren" not in fake_diagram.evaluation[0]:
-        raise AssertionError("SVG was not isolated from page layout before capture")
-    print("OK: SVG capture is isolated and sized to its viewBox")
+    with patch.object(module.shutil, "which", side_effect=lambda name: "/test/node" if name == "node" else None), patch.object(
+        module, "system_browser_candidates", return_value=[module.BrowserCandidate("test", Path("/browser with spaces"))]
+    ), patch.object(module.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run:
+        module.run_node_fallback(Path("source #1.html"), Path("out.png"), 1.25, False)
+        command = run.call_args.args[0]
+        if command[-2:] != ["--browser", "/browser with spaces"] or "source #1.html" not in command:
+            raise AssertionError("Node.js fallback did not preserve literal path arguments")
+    print("OK: Node.js fallback is used only when Python is unavailable and preserves exit status")
 
     print("All export PNG discovery tests passed")
     return 0

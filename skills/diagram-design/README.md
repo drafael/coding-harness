@@ -33,7 +33,7 @@ The status command should produce no output. The project marker then reads the s
 - Upstream skill: [`skills/diagram-design/`](https://github.com/cathrynlavery/diagram-design/tree/main/skills/diagram-design)
 - Upstream repository: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)
 - Live gallery: [cathrynlavery.github.io/diagram-design](https://cathrynlavery.github.io/diagram-design/)
-- Vendored upstream commit: [`648c2a597839301e06df1e7434a08bde9f42eed3`](https://github.com/cathrynlavery/diagram-design/commit/648c2a597839301e06df1e7434a08bde9f42eed3)
+- Vendored upstream commit: [`bba73a8115d619bf7b48256b1bf81d5351f26463`](https://github.com/cathrynlavery/diagram-design/commit/bba73a8115d619bf7b48256b1bf81d5351f26463)
 
 ## Credits
 
@@ -46,17 +46,22 @@ The upstream skill is distributed under the MIT License. See [`LICENSE`](LICENSE
 
 ## Local patch
 
-[`local-patches/playwright-chromium-discovery.patch`](local-patches/playwright-chromium-discovery.patch) adds a packaged PNG exporter that discovers:
+[`local-patches/playwright-chromium-discovery.patch`](local-patches/playwright-chromium-discovery.patch) extends the upstream PNG exporter with discovery of:
 
 1. Python Playwright in the active interpreter, project virtual environments, or another Python on `PATH`.
 2. Playwright-managed Chromium.
 3. A browser named by `DIAGRAM_DESIGN_CHROMIUM`.
 4. Chrome, Chromium, or Edge in standard system locations.
 
-The exporter never installs packages or downloads browsers. Run its unit tests with:
+If no Python Playwright environment is found, the CLI tries Node.js Playwright (`playwright`, `playwright-core`, or `@playwright/test`) from the current project, the source directory, the skill installation, `NODE_PATH`, or the npm global package directory. It reuses the same managed/system browser discovery order.
+
+The PNG CLI uses Playwright only. If neither Python nor Node.js Playwright is usable, it reports the failure rather than switching to an image converter. The Node.js fallback does not replace the PDF exporter or MCP server runtime.
+
+The patch preserves upstream's `rasterize(...)` API, positional scale argument, stalled-webfont fallback, and wide-SVG capture behavior. It also retains the local `--scale` and `--check` options. The exporter never installs packages or downloads browsers. Run its tests with:
 
 ```bash
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_export_png.py
+node --test scripts/test_export_png_node.cjs
 ```
 
 ## Update from upstream
@@ -106,6 +111,9 @@ git -C "$repo_root" apply \
   "$target/local-patches/playwright-chromium-discovery.patch"
 
 PYTHONDONTWRITEBYTECODE=1 python3 "$target/scripts/test_export_png.py"
+if command -v node >/dev/null 2>&1; then
+  node --test "$target/scripts/test_export_png_node.cjs"
+fi
 python3 "$target/scripts/self_check.py" \
   "$target/assets/example-flowchart.html"
 printf '%s\n' 'flowchart LR' '    A[Start] --> B[End]' \

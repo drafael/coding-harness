@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import math
 import os
 import shutil
 import subprocess
@@ -16,6 +15,8 @@ from typing import Callable, Iterable, Mapping, Sequence
 PYTHON_OVERRIDE = "DIAGRAM_DESIGN_PYTHON"
 BROWSER_OVERRIDE = "DIAGRAM_DESIGN_CHROMIUM"
 REEXEC_MARKER = "DIAGRAM_DESIGN_PLAYWRIGHT_REEXEC"
+NETWORK_IDLE_TIMEOUT_MS = 15_000
+FALLBACK_SETTLE_MS = 4_000
 PLAYWRIGHT_PROBE = (
     "import sys; from playwright.sync_api import sync_playwright; "
     "raise SystemExit(0 if sys.version_info >= (3, 10) else 2)"
@@ -161,6 +162,40 @@ def import_playwright_or_reexec(source: Path | None) -> None:
     ) from import_error
 
 
+def run_node_fallback(source: Path | None, output: Path | None, scale: float, check: bool) -> int:
+    node = shutil.which("node")
+    if node is None:
+        raise DiscoveryError("Node.js is not available for the JavaScript Playwright fallback.")
+
+    environment = dict(os.environ)
+    npm = shutil.which("npm")
+    if npm is not None:
+        try:
+            result = subprocess.run(
+                [npm, "root", "-g"], capture_output=True, text=True, check=False, timeout=10
+            )
+            if result.returncode == 0 and result.stdout.strip():
+                roots = [environment.get("NODE_PATH", ""), result.stdout.strip()]
+                environment["NODE_PATH"] = os.pathsep.join(filter(None, roots))
+        except (OSError, subprocess.TimeoutExpired):
+            pass  # Project packages and NODE_PATH can still work without npm.
+
+    command = [node, str(Path(__file__).with_name("export_png_node.cjs")), "--scale", str(scale)]
+    if check:
+        command.append("--check")
+    if source is not None:
+        command.extend(("--source", str(source)))
+    if output is not None:
+        command.extend(("--output", str(output)))
+    for candidate in system_browser_candidates():
+        if candidate.executable is not None:
+            command.extend(("--browser", str(candidate.executable.expanduser())))
+    try:
+        return subprocess.run(command, env=environment, check=False).returncode
+    except OSError as error:
+        raise DiscoveryError(f"Could not start Node.js Playwright fallback: {error}") from error
+
+
 def platform_browser_paths(
     *,
     platform_name: str = sys.platform,
@@ -248,13 +283,10 @@ def launch_browser(playwright, candidates: Sequence[BrowserCandidate] | None = N
     """Launch managed Chromium, then explicit and discovered system browsers."""
     attempts: list[str] = []
     managed_path = Path(playwright.chromium.executable_path)
-    if managed_path.is_file():
-        try:
-            return playwright.chromium.launch(), f"Playwright Chromium ({managed_path})"
-        except Exception as error:  # Playwright exposes runtime-specific subclasses.
-            attempts.append(f"Playwright Chromium: {error}")
-    else:
-        attempts.append(f"Playwright Chromium not found at {managed_path}")
+    try:
+        return playwright.chromium.launch(), f"Playwright Chromium ({managed_path})"
+    except Exception as error:  # The default may use a headless-shell-only install.
+        attempts.append(f"Playwright Chromium: {error}")
 
     resolved_candidates = (
         list(candidates) if candidates is not None else system_browser_candidates()
@@ -289,80 +321,66 @@ def scale_value(value: str) -> float:
     return scale
 
 
-def viewbox_dimensions(value: str | None) -> tuple[float, float]:
-    if value is None:
-        raise DiscoveryError("SVG diagram has no viewBox; refusing to guess export dimensions.")
-    try:
-        parts = [float(part) for part in value.replace(",", " ").split()]
-    except ValueError as error:
-        raise DiscoveryError(f"SVG diagram has an invalid viewBox: {value}") from error
-    if len(parts) != 4:
-        raise DiscoveryError(f"SVG diagram has an invalid viewBox: {value}")
-    width, height = parts[2], parts[3]
-    if not math.isfinite(width) or not math.isfinite(height) or width <= 0 or height <= 0:
-        raise DiscoveryError(f"SVG diagram has an invalid viewBox: {value}")
-    return width, height
+def rasterize(
+    src: Path,
+    out: Path,
+    scale: float = 2,
+    *,
+    network_idle_timeout_ms: int = NETWORK_IDLE_TIMEOUT_MS,
+    fallback_settle_ms: int = FALLBACK_SETTLE_MS,
+) -> tuple[str, str]:
+    from playwright.sync_api import TimeoutError as PlaywrightTimeoutError, sync_playwright
 
-
-def size_svg_for_export(page, diagram) -> tuple[float, float]:
-    width, height = viewbox_dimensions(diagram.get_attribute("viewBox"))
-    diagram.evaluate(
-        """(svg, size) => {
-            document.body.replaceChildren(svg);
-            document.documentElement.style.cssText = 'margin:0;padding:0;overflow:hidden';
-            document.body.style.cssText = 'margin:0;padding:0;overflow:hidden';
-            svg.style.setProperty('display', 'block', 'important');
-            svg.style.setProperty('width', `${size.width}px`, 'important');
-            svg.style.setProperty('height', `${size.height}px`, 'important');
-            svg.style.setProperty('min-width', '0', 'important');
-            svg.style.setProperty('max-width', 'none', 'important');
-        }""",
-        {"width": width, "height": height},
-    )
-    page.set_viewport_size({"width": math.ceil(width), "height": math.ceil(height)})
-    return width, height
-
-
-def render_png(source: Path, output: Path, scale: float) -> tuple[str, str]:
-    from playwright.sync_api import sync_playwright
-
-    source = source.expanduser().resolve()
-    output = output.expanduser().resolve()
-    if not source.is_file():
-        raise DiscoveryError(f"Source HTML file not found: {source}")
-    if source.name == "index.html" and source.parent.name == "assets":
+    src = src.expanduser().resolve()
+    out = out.expanduser().resolve()
+    if not src.is_file():
+        raise DiscoveryError(f"Source HTML file not found: {src}")
+    if src.name == "index.html" and src.parent.name == "assets":
         raise DiscoveryError("Refusing to export the multi-diagram assets/index.html gallery.")
-
-    output.parent.mkdir(parents=True, exist_ok=True)
+    out.parent.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as playwright:
         browser, browser_description = launch_browser(playwright)
         try:
             page = browser.new_page(device_scale_factor=scale)
-            page.goto(f"{source.as_uri()}?motion=static", wait_until="networkidle")
-            page.evaluate("document.fonts.ready")
-
-            motion_root = page.locator("[data-motion-root]").first
-            if motion_root.count() and motion_root.get_attribute("data-frame") != "static":
-                raise DiscoveryError("Motion diagram did not resolve to its static export frame.")
-
-            diagram = page.locator("svg").first
-            if not diagram.count():
-                raise DiscoveryError(f"No SVG diagram found in {source}")
-            width, height = size_svg_for_export(page, diagram)
-            bounding_box = diagram.bounding_box()
-            if bounding_box is None:
-                raise DiscoveryError("SVG diagram has no rendered bounding box.")
-            if abs(bounding_box["width"] - width) > 0.01 or abs(
-                bounding_box["height"] - height
-            ) > 0.01:
-                raise DiscoveryError(
-                    "SVG diagram did not resolve to its viewBox dimensions before capture."
-                )
-            page.screenshot(
-                path=str(output),
-                omit_background=True,
-                clip={"x": 0, "y": 0, "width": width, "height": height},
+            page.goto(
+                src.resolve().as_uri() + "?motion=static",
+                wait_until="domcontentloaded",
             )
+            try:
+                page.wait_for_load_state("networkidle", timeout=network_idle_timeout_ms)
+            except PlaywrightTimeoutError:
+                # Proxied networks may stall webfont subrequests past any deadline.
+                # Cancel the outstanding load so capture cannot block on it again.
+                page.evaluate("window.stop()")
+                page.wait_for_timeout(fallback_settle_ms)
+                print(
+                    "warning: webfont request stalled - captured with fallback "
+                    "typography; the PNG may not match the intended fonts",
+                    file=sys.stderr,
+                )
+            page.evaluate("document.fonts.ready")
+            if not page.locator("[data-motion-root]").evaluate_all(
+                "roots => roots.every(root => root.dataset.frame === 'static')"
+            ):
+                raise RuntimeError("motion export requires a complete static frame")
+            svg = page.locator("svg").first
+            # Capture at one CSS pixel per viewBox unit before applying the multiplier.
+            svg.evaluate(
+                """el => {
+                    const box = el.viewBox.baseVal;
+                    if (![box.width, box.height].every(n => Number.isFinite(n) && n > 0))
+                        throw new Error('PNG export requires a nonzero finite viewBox');
+                    for (const [axis, size] of [['width', box.width], ['height', box.height]])
+                        for (const prefix of ['', 'min-', 'max-'])
+                            el.style.setProperty(prefix + axis, size + 'px', 'important');
+                }"""
+            )
+            # Release every clipping ancestor so a wide SVG is captured whole.
+            svg.evaluate(
+                "el => { for (let a = el.parentElement; a; a = a.parentElement) "
+                "a.style.setProperty('overflow', 'visible', 'important'); }"
+            )
+            svg.screenshot(path=out, omit_background=True)
             return browser_description, browser.version
         finally:
             browser.close()
@@ -388,7 +406,8 @@ def parser() -> argparse.ArgumentParser:
     )
     argument_parser.add_argument("source", nargs="?", type=Path, help="source diagram HTML")
     argument_parser.add_argument("output", nargs="?", type=Path, help="output PNG path")
-    argument_parser.add_argument("--scale", type=scale_value, default=2.0)
+    argument_parser.add_argument("scale", nargs="?", type=scale_value, default=2.0)
+    argument_parser.add_argument("--scale", dest="scale_override", type=scale_value)
     argument_parser.add_argument(
         "--check",
         action="store_true",
@@ -404,7 +423,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     source = arguments.source.expanduser() if arguments.source is not None else None
     try:
-        import_playwright_or_reexec(source)
+        try:
+            import_playwright_or_reexec(source)
+        except DiscoveryError as error:
+            print(f"{error}\nTrying already-installed Node.js Playwright instead.", file=sys.stderr)
+            scale = arguments.scale_override if arguments.scale_override is not None else arguments.scale
+            return run_node_fallback(source, arguments.output, scale, arguments.check)
         if arguments.check:
             browser_description, browser_version = check_environment()
             print(
@@ -415,16 +439,16 @@ def main(argv: Sequence[str] | None = None) -> int:
 
         assert source is not None
         output = arguments.output or source.with_suffix(".png")
-        browser_description, browser_version = render_png(source, output, arguments.scale)
+        scale = arguments.scale_override if arguments.scale_override is not None else arguments.scale
+        browser_description, browser_version = rasterize(source, output, scale)
         print(
             f"PNG written to {output.expanduser().resolve()} using "
-            f"{browser_description}; version={browser_version}; scale={arguments.scale:g}"
+            f"{browser_description}; version={browser_version}; scale={scale:g}"
         )
         return 0
     except DiscoveryError as error:
         print(f"export_png: {error}", file=sys.stderr)
         return 2
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
