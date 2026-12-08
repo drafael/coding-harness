@@ -168,14 +168,7 @@ Use [`unslop`](skills/unslop) alone for small style-only edits.
 
 ### Documenting
 
-Choose the diagram skill based on the artifact you need:
-
-- Use [`pretty-mermaid`](skills/pretty-mermaid) for Mermaid-as-code, themed SVG rendering, ASCII output, or batch rendering.
-- Use [`diagram-design`](skills/diagram-design) for editorial standalone HTML/SVG diagrams, branded styling, or redraws of Mermaid and draw.io sources.
-
-```text
-Use the pretty-mermaid skill to create an ASCII terminal-friendly sequence diagram of the endpoint /api/v1/users.
-```
+Use [`diagram-design`](skills/diagram-design) for editorial standalone HTML/SVG diagrams, branded styling, or redraws of Mermaid and draw.io sources.
 
 ```text
 Use the diagram-design skill to create an editorial architecture diagram of this service as standalone HTML.

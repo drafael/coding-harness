@@ -11,8 +11,6 @@ Creates editorial technical and product diagrams as standalone HTML with inline 
 - "Create a branded database schema diagram using my saved client profile."
 - "Turn this draw.io system map into a simplified executive diagram."
 
-For Mermaid-as-code, themed Mermaid rendering, ASCII output, or batch rendering, use [`pretty-mermaid`](../pretty-mermaid/) instead.
-
 ## Installation scope
 
 This directory vendors the upstream `skills/diagram-design/` subtree plus the local patches documented below. It does not include the upstream Pi prompt templates, so `/export-diagram`, `/import-mermaid`, `/profile`, and `/doctor` are not installed as standalone commands. Invoke `/skill:diagram-design` and request those workflows in natural language instead.
