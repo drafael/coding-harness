@@ -290,6 +290,11 @@ Run before producing any diagram.
 - [ ] Legend covers every type used — and nothing extra?
 - [ ] Within the type's complexity budget (§7)?
 
+**Sequence semantics (when applicable):**
+
+- [ ] Every modeled synchronous call/return interval has a visible callee activation bar, with nested/self-call and branch-local spans following [type-sequence.md](references/type-sequence.md)? Calls and returns attach to the bar edges, and each bar closes at its own return or has an explicitly stated unknown/out-of-view completion boundary?
+- [ ] Queue residence, TTL waiting, and unrelated async gaps are not depicted as method execution? Check these semantics manually and in the final render; `self_check.py` does not validate activation coverage.
+
 **Technical:**
 
 - [ ] From the installed skill directory, did `python3 scripts/self_check.py <file>` pass? It covers the accessible-SVG contract (`role="img"`, `aria-labelledby`, `<title>` first, filled and prefixed `<title>` / `<desc>` IDs), single-file safety, document completeness, content inside the viewBox, and motion basics.

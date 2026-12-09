@@ -6,7 +6,8 @@
 - Actors as boxes in a horizontal row at the top.
 - **Lifelines**: dashed vertical lines descending from each actor to the bottom.
 - Messages: horizontal arrows between lifelines; time flows top→down.
-- **Activation bar**: narrow rectangle (`w=8`, muted fill, 0.8 hairline stroke) on a lifeline spanning the interval that actor holds control. Stack for nested calls.
+- Keep sequences free of swimlanes and infrastructure/ownership/transaction grouping boxes. Explain those boundaries in accompanying prose or a separate diagram; `alt` / `opt` / `loop` frames remain for interaction control flow.
+- **Activation bar** (UML execution specification): narrow rectangle (`w=8`, muted fill, 0.8 hairline stroke) on a lifeline. Required for every modeled synchronous call/return interval; follow Activation semantics below.
 - Self-messages: short U-shaped loop returning to the same lifeline; label right of the loop.
 - Return messages: **dashed** stroke + **filled** marker (never open). Prefer muted; optionally match the originating call color when pairing multi-hop stacks. Headline success may use solid coral (see Message kinds).
 - Coral on the primary success response or headline message — one, maybe two. Actor focal strokes do not count toward the coral message budget.
@@ -32,6 +33,15 @@ Define once in `<defs>` and use for fire-and-forget only:
 ```
 
 Dark mode: `muted` inverts with the skin, so the stroke needs no change. Do not fill the open marker — the hollow head is the async signal. Return messages keep the **filled** marker even when dashed.
+
+## Activation semantics
+
+- For each modeled synchronous call with a corresponding return, draw an activation bar on the **callee** from receipt of the call to sending its return. Do not omit it for visual simplicity or because the diagram is reconstructed from code rather than a runtime trace.
+- A caller's activation may remain open while it waits for a nested synchronous call. Give the callee its own bar; offset stacked bars on the same lifeline for recursive/self-calls, and close each at its own return.
+- Keep branch-specific activations inside their `alt` / `opt` region. Separate retries into distinct activations; do not join mutually exclusive executions with one continuous bar.
+- Activation height expresses logical control order, **not measured elapsed time or continuous CPU use**. Queue residence, TTL waiting, and the gap between unrelated asynchronous events are not method executions. Show an async receiver's activation only when its processing boundaries are established.
+- If completion is unknown or outside the diagram, state that boundary beside the figure. Do not invent a return, ACK, or completion time just to close a bar.
+- Draw bars after fragment backgrounds and lifelines, before message arrows. Attach calls and returns to the relevant bar edges, not to empty space or a lifeline hidden behind the bar. Check that the bars remain visible in the final render.
 
 ## Combined fragments (`alt` / `opt` / `loop`)
 
@@ -111,7 +121,9 @@ If you exceed, split: overview (happy path) + detail (failure / refresh path).
 
 ## Anti-patterns
 - Message arrow pointing *upward* (reverses time — never).
-- Activation bars that never close.
+- Missing activation bars on modeled synchronous call/return intervals.
+- Activation bars that never close without an explicitly stated unknown/out-of-view completion boundary.
+- Treating queue residence or TTL waiting as method execution, or spanning mutually exclusive branches with one activation.
 - Labels sitting over another lifeline — shorten or shift y into a gap.
 - Swimlane-style lanes instead of lifelines (different grammar).
 - Drawing `if/else` as two free-floating arrow clusters with **no** fragment frame.

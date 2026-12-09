@@ -82,6 +82,10 @@ For PDF export and the MCP server, explicitly invoke their scripts with `"$VENV/
 
 [`local-patches/evidence-links.patch`](local-patches/evidence-links.patch) adds a taste-gate check for clickable requirement/source URLs and commit IDs in generated HTML evidence sections. It prefers confirmed, revision-pinned repository links over local paths and requires an explanation when a link cannot be established. When installed, `verify-and-show-evidence` supplies the detailed link rules. The patch also lets ordinary HTTP(S) navigation links pass `self_check.py` while retaining its restrictions on remote assets and executable URLs; the link tests above cover those boundaries. Check actual anchors and their targets; the PNG preview cannot establish clickability.
 
+### Sequence activations
+
+[`local-patches/sequence-activations.patch`](local-patches/sequence-activations.patch) requires visible callee activation bars for modeled synchronous call/return intervals, including nested/self-calls and branch-local execution. It adds an explicit taste-gate check and reinforces the rule for engineering reports. Queue residence and TTL waiting are not method execution; unknown completion must be stated rather than invented. This is an instruction-level correction: `self_check.py` still does not validate activation coverage, and the patch does not change import extractors or existing reports.
+
 ## Update from upstream
 
 Updates are manual so each upstream change can be reviewed. From the `coding-harness` repository root, run:

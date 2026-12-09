@@ -1,0 +1,69 @@
+diff --git a/skills/diagram-design/SKILL.md b/skills/diagram-design/SKILL.md
+index 81584c2..c66174a 100644
+--- a/skills/diagram-design/SKILL.md
++++ b/skills/diagram-design/SKILL.md
+@@ -290,6 +290,11 @@ Run before producing any diagram.
+ - [ ] Legend covers every type used — and nothing extra?
+ - [ ] Within the type's complexity budget (§7)?
+ 
++**Sequence semantics (when applicable):**
++
++- [ ] Every modeled synchronous call/return interval has a visible callee activation bar, with nested/self-call and branch-local spans following [type-sequence.md](references/type-sequence.md)? Calls and returns attach to the bar edges, and each bar closes at its own return or has an explicitly stated unknown/out-of-view completion boundary?
++- [ ] Queue residence, TTL waiting, and unrelated async gaps are not depicted as method execution? Check these semantics manually and in the final render; `self_check.py` does not validate activation coverage.
++
+ **Technical:**
+ 
+ - [ ] From the installed skill directory, did `python3 scripts/self_check.py <file>` pass? It covers the accessible-SVG contract (`role="img"`, `aria-labelledby`, `<title>` first, filled and prefixed `<title>` / `<desc>` IDs), single-file safety, document completeness, content inside the viewBox, and motion basics.
+diff --git a/skills/diagram-design/references/engineering-reports.md b/skills/diagram-design/references/engineering-reports.md
+index 66480b9..69efac5 100644
+--- a/skills/diagram-design/references/engineering-reports.md
++++ b/skills/diagram-design/references/engineering-reports.md
+@@ -36,6 +36,7 @@ For an engineering audience asking how current or proposed code runs, start with
+ - Separate **current/source-confirmed** execution from **required/proposed** execution. A sequence reconstructed from code is not a captured runtime trace.
+ - Name actual callers, converters, dispatchers, queues, and external systems. Show the trigger, significant calls, transformations, asynchronous handoffs, and outcome. Put full symbols and source IDs beside the figure when arrow labels would become unreadable.
+ - Use the message kinds, fragments and budgets in `type-sequence.md`: solid filled calls; dashed filled returns; dashed open asynchronous events; explicit `alt`/`opt`/`loop` frames; at most five lifelines and twelve messages.
++- Draw activation bars for modeled synchronous call/return intervals, including HTTP requests and internal method calls. Follow `type-sequence.md` for nested and branch-local activations; queue residence and TTL waiting are not method executions. If completion is untraced, state that boundary rather than inventing it.
+ - Never draw an ACK, commit, HTTP success, publisher confirmation, retry, or completion order just because a framework commonly supplies one. Mark an untraced boundary and say what would verify it.
+ - Split broker routing, XML construction, and HTTP dispatch when one view would exceed the budget. A proposed phase is not a requirement for a new production class.
+ 
+diff --git a/skills/diagram-design/references/type-sequence.md b/skills/diagram-design/references/type-sequence.md
+index 60c6254..723b8d3 100644
+--- a/skills/diagram-design/references/type-sequence.md
++++ b/skills/diagram-design/references/type-sequence.md
+@@ -6,7 +6,8 @@
+ - Actors as boxes in a horizontal row at the top.
+ - **Lifelines**: dashed vertical lines descending from each actor to the bottom.
+ - Messages: horizontal arrows between lifelines; time flows top→down.
+-- **Activation bar**: narrow rectangle (`w=8`, muted fill, 0.8 hairline stroke) on a lifeline spanning the interval that actor holds control. Stack for nested calls.
++- Keep sequences free of swimlanes and infrastructure/ownership/transaction grouping boxes. Explain those boundaries in accompanying prose or a separate diagram; `alt` / `opt` / `loop` frames remain for interaction control flow.
++- **Activation bar** (UML execution specification): narrow rectangle (`w=8`, muted fill, 0.8 hairline stroke) on a lifeline. Required for every modeled synchronous call/return interval; follow Activation semantics below.
+ - Self-messages: short U-shaped loop returning to the same lifeline; label right of the loop.
+ - Return messages: **dashed** stroke + **filled** marker (never open). Prefer muted; optionally match the originating call color when pairing multi-hop stacks. Headline success may use solid coral (see Message kinds).
+ - Coral on the primary success response or headline message — one, maybe two. Actor focal strokes do not count toward the coral message budget.
+@@ -33,6 +34,15 @@ Define once in `<defs>` and use for fire-and-forget only:
+ 
+ Dark mode: `muted` inverts with the skin, so the stroke needs no change. Do not fill the open marker — the hollow head is the async signal. Return messages keep the **filled** marker even when dashed.
+ 
++## Activation semantics
++
++- For each modeled synchronous call with a corresponding return, draw an activation bar on the **callee** from receipt of the call to sending its return. Do not omit it for visual simplicity or because the diagram is reconstructed from code rather than a runtime trace.
++- A caller's activation may remain open while it waits for a nested synchronous call. Give the callee its own bar; offset stacked bars on the same lifeline for recursive/self-calls, and close each at its own return.
++- Keep branch-specific activations inside their `alt` / `opt` region. Separate retries into distinct activations; do not join mutually exclusive executions with one continuous bar.
++- Activation height expresses logical control order, **not measured elapsed time or continuous CPU use**. Queue residence, TTL waiting, and the gap between unrelated asynchronous events are not method executions. Show an async receiver's activation only when its processing boundaries are established.
++- If completion is unknown or outside the diagram, state that boundary beside the figure. Do not invent a return, ACK, or completion time just to close a bar.
++- Draw bars after fragment backgrounds and lifelines, before message arrows. Attach calls and returns to the relevant bar edges, not to empty space or a lifeline hidden behind the bar. Check that the bars remain visible in the final render.
++
+ ## Combined fragments (`alt` / `opt` / `loop`)
+ 
+ Use a rectangular **frame** that spans only the lifelines participating in the branch. Operator label uses the `eyebrow` role, uppercase, in a small tab at the top-left of the frame. Time still flows top→down inside the frame.
+@@ -111,7 +121,9 @@ If you exceed, split: overview (happy path) + detail (failure / refresh path).
+ 
+ ## Anti-patterns
+ - Message arrow pointing *upward* (reverses time — never).
+-- Activation bars that never close.
++- Missing activation bars on modeled synchronous call/return intervals.
++- Activation bars that never close without an explicitly stated unknown/out-of-view completion boundary.
++- Treating queue residence or TTL waiting as method execution, or spanning mutually exclusive branches with one activation.
+ - Labels sitting over another lifeline — shorten or shift y into a gap.
+ - Swimlane-style lanes instead of lifelines (different grammar).
+ - Drawing `if/else` as two free-floating arrow clusters with **no** fragment frame.

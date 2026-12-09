@@ -36,6 +36,7 @@ For an engineering audience asking how current or proposed code runs, start with
 - Separate **current/source-confirmed** execution from **required/proposed** execution. A sequence reconstructed from code is not a captured runtime trace.
 - Name actual callers, converters, dispatchers, queues, and external systems. Show the trigger, significant calls, transformations, asynchronous handoffs, and outcome. Put full symbols and source IDs beside the figure when arrow labels would become unreadable.
 - Use the message kinds, fragments and budgets in `type-sequence.md`: solid filled calls; dashed filled returns; dashed open asynchronous events; explicit `alt`/`opt`/`loop` frames; at most five lifelines and twelve messages.
+- Draw activation bars for modeled synchronous call/return intervals, including HTTP requests and internal method calls. Follow `type-sequence.md` for nested and branch-local activations; queue residence and TTL waiting are not method executions. If completion is untraced, state that boundary rather than inventing it.
 - Never draw an ACK, commit, HTTP success, publisher confirmation, retry, or completion order just because a framework commonly supplies one. Mark an untraced boundary and say what would verify it.
 - Split broker routing, XML construction, and HTTP dispatch when one view would exceed the budget. A proposed phase is not a requirement for a new production class.
 
