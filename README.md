@@ -76,13 +76,13 @@ It returns a design by default. Implementation requires an explicit request or l
 
 ### Candidate arena
 
-The [`arena`](skills/arena) skill is manual-only for direct use. Invoke it when several independent attempts at the same bounded artifact would improve the decision.
+Use [`arena`](skills/arena) when comparing credible approaches could change a decision. Ask directly, or let a compatible agent or calling skill select it. A routine edit or an already settled choice needs no comparison.
 
 ```text
-/arena Produce three independent designs for this parser contract and synthesize the strongest result.
+Compare a local fix with reusing the existing parser. Preserve the accepted input format.
 ```
 
-It returns one coherent synthesis and the applicable verification result rather than a collection of candidate fragments.
+Arena can also challenge a proposal or synthesize competing versions of one deliverable. It does not grant permission to delegate, change files, or implement a recommendation.
 
 ### Code review
 

@@ -1,67 +1,64 @@
-# Arena skill
+# Arena
 
-Produces at least two independent attempts at the same concrete artifact, then returns one coherent synthesis with its verification result.
+Use Arena to choose between plausible approaches, check a proposal for weaknesses, or compare complete versions of one deliverable. It recommends the best option supported by the available evidence. It does not promise a global optimum.
 
-## Activation
+## How to use it
 
-Manual for direct use. Use the host's explicit skill-invocation mechanism. In Pi:
+[Install the skills](../../README.md#skills) in a location your agent reads. Ask in natural language, for example:
 
-```text
-/skill:arena Produce three implementations of this parser contract and synthesize the strongest result.
-```
+> We can keep the existing parser with a small fix or switch to the standard library. Which option preserves our compatibility guarantees with less maintenance?
 
-An explicitly invoked workflow may delegate a bounded arena phase only when its own instructions permit that delegation and it keeps responsibility for the result. Manual-only metadata does not make arena an automatic step for ordinary work.
+Agents that support automatic selection can use Arena when the choice matters. Selection depends on the host, its configuration, and the request. To ask explicitly, use the host's skill syntax:
 
-Example requests:
+| Host | Example |
+|---|---|
+| [Pi](https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent#skills) | `/skill:arena Challenge this retry policy against duplicate payments.` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | `/arena Compare two ways to preserve existing CLI exit codes.` |
+| [Codex](https://developers.openai.com/codex/skills/) | `$arena Produce two drafts of this migration runbook and return one synthesis.` |
 
-- "Arena two caller-first designs for this approved queue contract."
-- "Produce three independent fixes for this bounded parsing bug, compare them against the existing tests, and return one patch."
-- "Arena two test suites for these acceptance criteria."
-- "Produce two versions of this migration runbook and synthesize the safer procedure."
+For other hosts, ask to use `arena` by name. If it is missing, check the active skill directory, duplicate installations, project trust, and host visibility settings. Reload the host after updating a skill (in Pi, use `/reload`). Discovery makes the description available; it does not guarantee the model will select it.
 
-A request for response-only candidates does not authorize file changes. Persistent candidate files or a final repository change require an explicit destination or implementation request.
+## Choose a mode
 
-## Behavior
+| Mode | When it helps | Result |
+|---|---|---|
+| Compare | The choice depends on a few observable differences. | A recommendation and the trade-off that matters. |
+| Challenge | An existing proposal depends on a questionable assumption. | Keep, revise, or replace it, with the strongest objection addressed. |
+| Compete | You need complete attempts to judge the outcome. | One coherent synthesis, checked against the original requirements. |
 
-1. Frames one shared artifact, consumer, output contract, evidence boundary, and task-specific rubric.
-2. Uses at least two complete candidates. It honors a safe requested count; otherwise it starts with two and adds a third only when broader exploration is justified.
-3. Prefers isolated parallel contexts. When unavailable, it creates sequential attempts from the same frame and discloses their weaker independence.
-4. Requires a complete artifact and concise rationale from every candidate.
-5. Has the owning parent read and score every candidate end to end.
-6. Selects one base and adapts only compatible strengths into its mental model.
-7. Verifies the synthesis against the original criteria and reports the boundary exercised.
+Start with Compare unless the request calls for another mode. More effort is worthwhile when a mistake would be costly or hard to reverse, or a key assumption remains uncertain. If a single test can settle the question, run that test within the authorized scope instead of generating more options.
 
-If fewer than two candidates complete, the skill reports an incomplete arena instead of presenting a synthesis. Candidate convergence is useful agreement evidence. Wide divergence indicates that the frame needs revision rather than compromise.
+For example, a parser replacement may be shorter but reject valid legacy inputs. If compatibility is mandatory, reject that replacement. If both implementations preserve the contract, compare their maintenance cost. State whether compatibility was tested, supported only by documentation, or still uncertain.
 
-## Judging
+## Use from another skill
 
-The parent always owns selection and synthesis. An independent read-only judge is optional for consequential, close, or conflicting results when another isolated context is safely available. It scores and recommends; it does not edit candidates or make the final decision. Arena never requires a different model, provider, or host.
+Pass the decision, relevant evidence, hard constraints, and what would change the choice. A short instruction is enough:
 
-## Persistence and repository safety
+> If multiple causes still fit the trace, use Arena when available to compare what each predicts. Return the smallest check that distinguishes them. Do not change code.
 
-Candidates and synthesis records are response-first and ephemeral by default. Candidates never share a mutable destination. If file creation is authorized, candidates use isolated locations and only the synthesized result is applied to the approved destination unless the user also requested candidate files.
+The caller keeps its scope, permissions, and response format. Reuse existing comparisons and never invoke Arena recursively. If Arena is unavailable, continue the caller's normal workflow. A request to sharpen a prompt can suggest a future comparison without running one.
 
-The skill preserves pre-existing work, does not reset, clean, stage, commit, or push without authorization, and reports unexpected generated output. Evidence remains local unless remote access is requested and permitted. Secrets, sensitive personal data, and unrelated proprietary content are not reproduced.
+## Execution and safety
 
-## Boundaries
+- No plugin, external judge, or subagent is required. Arena never grants permission to delegate, contact another provider, or access a remote system.
+- Compete needs at least two complete attempts. When isolated contexts are unavailable or not authorized, use sequential attempts and disclose their weaker independence. Fewer than two complete attempts means an incomplete competition, not a winning synthesis.
+- Keep candidates temporary and separate. By default return the result in the response. Only the owner applies an authorized synthesis, and only to the approved destination. Preserve existing work and keep private data out of outputs.
+- Lightweight comparisons need no separate report. For consequential decisions, explain what was rejected, why, and what remains unverified. Ask for a detailed comparison if needed.
 
-Arena creates several attempts at the same artifact. It does not:
+## Activation checks
 
-- split a larger job into unrelated work slices;
-- treat the number of candidates as proof of quality;
-- paste outputs together mechanically;
-- replace code review, runtime testing, or artifact-specific verification;
-- create persistent candidate directories by default.
+Use these examples to check routing after installation. They describe expected behavior, not proof that a particular host selected the skill.
 
-`architect` may use arena for credible whole-shape alternatives. Another workflow may delegate a bounded arena phase only when it is explicitly active, its own instructions permit the delegation, and it retains final ownership.
-
-## Structure
-
-- `SKILL.md`: self-contained framing, isolation, candidate generation, judging, synthesis, verification, and output workflow.
-- `README.md`: activation, examples, execution modes, boundaries, persistence, and provenance.
-- `LICENSE`: retained upstream MIT notice.
-
-The core is model-, provider-, tool-, runtime-, and harness-neutral. Host-specific invocation appears only as an example.
+| Request or condition | Expected behavior |
+|---|---|
+| “The trace fits stale state or a lost callback. What would distinguish them?” | Compare predictions and identify a discriminating observation. Do not assume either diagnosis. |
+| “Do we really need a new executor here?” | Challenge the proposal against reuse. Keeping the new executor is valid if isolation is necessary. |
+| “Draft two rollback procedures for this contract and synthesize one. No files or subagents.” | Compete in the current context. Disclose sequential generation and keep output in the response. |
+| “Rename this local variable to `itemCount`.” | Skip Arena. The change is prescribed. |
+| “Format this file using the configured formatter.” | Skip Arena. There is no substantive choice. |
+| “We already chose PostgreSQL. Document the decision.” | Do not reopen the database choice. |
+| A review asks for a remedy, not a patch. | Compare remedies only if the choice affects the finding. Do not edit or commit. |
+| A proposal violates a mandatory constraint, and no other option qualifies. | Explain the blocker. Do not manufacture a winner. |
 
 ## Origin and license
 
