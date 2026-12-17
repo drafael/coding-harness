@@ -24,6 +24,8 @@ Report an issue only when you can explain:
 3. The actual impact and proportionate severity.
 4. The smallest practical correction.
 
+When plausible remedies for a supported finding differ materially in risk or scope, use `arena` if available to challenge the proposed correction against a simpler one. Keep the result in the finding. Do not implement the fix or turn the review into a design exercise.
+
 Use file paths and line numbers. Do not inflate severity, list theoretical possibilities as defects, or manufacture findings to appear comprehensive. If no actionable issues exist, say so.
 
 ## Review Priorities

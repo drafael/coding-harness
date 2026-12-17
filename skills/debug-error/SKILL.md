@@ -38,6 +38,7 @@ Follow this comprehensive debugging methodology to resolve: **$ARGUMENTS**
 
 5. **Hypothesis Formation**
    - Based on evidence, form hypotheses about the root cause
+   - If multiple causes fit the evidence, use `arena` when available to compare their predictions. Choose the smallest safe check that distinguishes them; a preferred explanation is not a confirmed diagnosis.
    - Consider common causes:
      - Null pointer/undefined reference
      - Type mismatches
@@ -90,7 +91,7 @@ Follow this comprehensive debugging methodology to resolve: **$ARGUMENTS**
 
 13. **Solution Implementation**
     - Design a fix that addresses the root cause
-    - Consider multiple solution approaches and trade-offs
+    - When credible fixes differ materially in regression risk or scope, use `arena` if available to compare them against the reproduction and existing contracts. Reuse the diagnosis; skip comparison for an obvious fix.
     - Implement the fix with appropriate error handling
     - Add validation and defensive programming where needed
 

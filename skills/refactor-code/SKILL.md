@@ -28,6 +28,7 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
    - Run the smallest relevant existing tests before editing.
    - Add characterization tests only when changed behavior is otherwise unprotected or ambiguous; do not build an exhaustive test framework first.
    - For performance work, require a measurement or an obviously material hot-path problem.
+   - If several simplifications preserve the contract, use `arena` when available to compare their maintenance cost against leaving the code alone. Challenge any extra abstraction against the smallest local change. Keep the same behavior checks for each option.
 
 3. **Refactor incrementally**
    - Make one coherent, reversible change at a time.
