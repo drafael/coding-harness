@@ -119,7 +119,16 @@ The [`teach`](skills/teach) skill is manual-only. Invoke it with the learning re
 /teach Explain how request retries work in this service.
 ```
 
-It explains repository-backed code progressively without modifying the project.
+Choose the skill by the question you want answered:
+
+| Request | Skill |
+|---|---|
+| “Where does the client decide to retry?” | [explain-code](skills/explain-code) traces the current path. |
+| “I set two retries. Why did the client send three requests?” | [clarify](skills/clarify) checks the expectation against the actual behavior. |
+| “Why did we choose two retries originally?” | [clarify](skills/clarify) looks for records of the decision. |
+| “Teach me to predict how many requests the client sends.” | [teach](skills/teach) builds understanding through examples. |
+
+A detailed walkthrough is still an explanation. During a lesson, follow-up questions build on the same example. None of these requests authorizes a code change.
 
 ### Write tests
 

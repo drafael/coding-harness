@@ -1,6 +1,6 @@
 # Explain code skill
 
-Explains current code behavior, structure, control flow, data flow, and component ownership at the depth requested.
+Use `explain-code` to follow a value, understand a component, or compare behavior before and after a change. Ask for the level of detail you need, from a direct answer to a line-by-line walkthrough.
 
 ## Example requests
 
@@ -9,26 +9,22 @@ Explains current code behavior, structure, control flow, data flow, and componen
 - "What happens after this event is published?"
 - "Map the request flow and show where state changes."
 - "Which component owns this data?"
+- "What changed for a request that arrives exactly at the timeout?"
 
 ## Boundaries
 
-- `explain-code` describes current mechanics.
-- `clarify` handles expectation mismatches and historical rationale.
-- `code-review` finds defects and architectural concerns.
-- `refactor-code` changes existing structure.
-- `brainstorm` explores unresolved future behavior, ownership, and substantive alternatives.
-- `architect`, when explicitly invoked and available, turns an understood problem into an implementation-ready structural design; `explain-code` supplies its current-code mechanics and evidence.
-- `teach`, when explicitly invoked and available, owns progressive learning conversations; `explain-code` supplies their current-code mechanics and evidence.
-- `technical-writing`, when available, owns substantial standalone documents; `explain-code` supplies their current-code mechanics and evidence.
+- Use [clarify](../clarify/SKILL.md) for an unexpected result or the history of a design decision.
+- Use [teach](../teach/SKILL.md) for a guided lesson rather than a one-off explanation.
+- Use `code-review` to look for defects and `refactor-code` to change structure while preserving behavior.
+- Use `brainstorm` to explore future options. Invoke `architect` explicitly for an implementation-ready design.
+- Use `technical-writing` for a standalone guide. Reuse the explanation of the existing code rather than tracing it twice.
 
 ## Structure
 
-- `SKILL.md` contains the compact routing, evidence, exploration, and explanation workflow.
-- `references/exploration-playbook.md` covers multi-file and subsystem tracing.
-- `references/explanation-patterns.md` provides adaptive structures for common flows.
-- `references/language-notes.md` covers language semantics when they affect behavior.
-
-`SKILL.md` is self-sufficient for routine explanations. References are intended for on-demand loading when the host supports it. The instructions do not depend on a named model, provider, tool, command syntax, runtime, or agent harness.
+- [Explain code](SKILL.md) covers routine questions and how to choose the depth.
+- [Exploration playbook](references/exploration-playbook.md) covers multi-file and subsystem tracing.
+- The [explanation patterns](references/explanation-patterns.md) suggest ways to present common flows.
+- The [language notes](references/language-notes.md) cover language semantics that affect behavior.
 
 ## Design principles
 

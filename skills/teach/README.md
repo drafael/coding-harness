@@ -1,6 +1,6 @@
 # Teach skill
 
-Teaches repository-backed code and engineering work through a progressive, evidence-grounded conversation. It explains what something is and how it works. When rationale matters, it uses available evidence to explain why it was built that way. It does not change the repository.
+Use `teach` to learn how a project works through examples and follow-up questions. It adapts to what you already understand and leaves the repository unchanged.
 
 ## Activation
 
@@ -21,21 +21,19 @@ Example requests after invocation:
 
 ## Behavior
 
-- Infers the target, purpose, and useful starting depth from the conversation.
-- Establishes mechanics from repository evidence and investigates rationale only when relevant.
-- Separates observed behavior, documented rationale, inference, and unknowns.
-- Starts with the smallest complete explanation and adds depth as the person responds.
-- Uses code excerpts and diagrams only when they materially improve understanding.
-- Remains read-only and routes requests for changes to another workflow.
+- Start with the smallest complete answer and build on it across turns.
+- Use examples from the project. Distinguish a trace through the source from an observed execution.
+- If a step is unclear, try another explanation or contrast two inputs rather than repeating the same description.
+- Keep teaching read-only. A request to understand a change does not authorize another change.
 
-When installed and loadable, `teach` can use `explain-code` for mechanics, `clarify` for rationale, and `unslop` for its final prose pass. These integrations are optional. The core includes local fallbacks and does not fail when companion skills are absent.
+The lesson can use [explain-code](../explain-code/SKILL.md) to trace the implementation and [clarify](../clarify/SKILL.md) to investigate an unexpected result or past decision. If either skill is unavailable, use the relevant project evidence directly.
 
 ## Boundaries
 
-- `explain-code` owns ordinary walkthroughs and current-code mental models.
-- `clarify` owns standalone expectation mismatches and historical-rationale investigations.
-- `code-review` owns defects, risks, and architectural criticism.
-- `brainstorm` owns future designs and alternatives.
+- `explain-code` answers ordinary questions about current behavior.
+- `clarify` investigates discrepancies and the reasons for past decisions.
+- `code-review` identifies defects and risks.
+- `brainstorm` explores future alternatives.
 - `technical-writing` owns substantial standalone documents.
 - `teach` owns explicitly invoked progressive learning about existing repository work.
 

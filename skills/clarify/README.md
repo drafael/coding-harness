@@ -1,8 +1,8 @@
 # Clarify skill
 
-Investigates mismatches between expected and actual behavior, explains current mechanics, and distinguishes intended behavior from configuration, documentation, implementation, and design problems.
+Use `clarify` when a result differs from expectations, when you suspect a defect, or when you want to know why someone made a decision. It separates the cause of the current behavior from the original reason for the design and any reason to keep it today.
 
-It can also investigate historical design rationale when the question asks why a decision, threshold, workaround, or constraint exists. Use `explain-code` for neutral walkthroughs of current mechanics. If the user is rejecting the assistant’s current answer or approach, use `wrong`.
+For a neutral walkthrough, use [explain-code](../explain-code/SKILL.md). For a guided lesson, use [teach](../teach/SKILL.md). If you are rejecting the assistant's proposed solution, use `wrong`.
 
 ## Example requests
 
@@ -14,20 +14,16 @@ It can also investigate historical design rationale when the question asks why a
 
 ## Structure
 
-- `SKILL.md` contains the compact routing, diagnosis, explanation, and assessment workflow.
-- `references/historical-rationale.md` contains the scalable design-archaeology playbook.
-- `references/evidence-and-confidence.md` contains confidence levels, citation discipline, contradiction handling, and gap reporting.
-
-`SKILL.md` is self-sufficient for routine expectation mismatches. Supporting references are intended for on-demand loading when the host supports it. The instructions do not depend on a named model, provider, tool, command syntax, runtime, or agent harness.
+- [Clarify](SKILL.md) covers routine mismatches and explains when to investigate further.
+- [Historical rationale](references/historical-rationale.md) shows how to trace a decision to its sources.
+- [Evidence and confidence](references/evidence-and-confidence.md) explains how to describe conflicting records, inferences, and missing evidence.
 
 ## Design principles
 
-- Treat misunderstanding and defects as competing hypotheses.
-- Separate current mechanics from historical intent.
-- Support claims with evidence and calibrate inferences.
-- Preserve contradictions and admit unknowns.
-- Scale investigation effort to impact and ambiguity.
-- Clarify before changing anything.
+- Check the expectation and the behavior independently.
+- Distinguish what the source implements from what ran.
+- Explain which facts support the conclusion and what remains uncertain.
+- A request for an explanation does not authorize edits.
 
 ## Origins and license
 
