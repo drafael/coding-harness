@@ -69,3 +69,11 @@ Do not automatically:
 - Commit, push, format the whole repository, update snapshots, or regenerate files without an explicit request or applicable repository requirement.
 
 Success means the resulting code is easier to understand and has equal or lower conceptual complexity—not merely more modular files.
+
+## Show what changed
+
+When a visual helps, compare the old and new paths inline. Show which responsibility moved, which dependency disappeared, and what callers should still observe. If the reader remains unsure, follow the same input through both paths. A diagram does not prove equivalence.
+
+When `diagram-design` is available and a complex change would be clearer in a self-contained HTML report, offer one. Wait for an explicit request or confirmation before generating HTML. Neither a refactoring request nor a request for more detail authorizes a report.
+
+For an approved report, follow the skill's profile checks and `references/engineering-reports.md`. Distinguish expected behavior from executed checks, include remaining gaps, omit sensitive data, and check the report offline. If files are not permitted or the skill is unavailable, explain the comparison inline.

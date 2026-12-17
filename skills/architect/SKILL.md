@@ -29,6 +29,14 @@ Inspect local evidence before designing. When a repository is present, record it
 
 Keep the design in the response unless the user requests a destination.
 
+## Show the design when a visual helps
+
+Use an inline sketch for ownership, a sequence for interactions, or a before-and-after comparison for a proposed change. Label current and proposed behavior separately. If the reader is still unsure, trace a single caller through the unclear step rather than redrawing the entire system.
+
+When `diagram-design` is available and a report would help, offer a self-contained HTML walkthrough of the decision, trade-offs, and evidence. Wait for an explicit request or confirmation before generating HTML. Asking for more detail is not consent.
+
+For an approved report, follow the skill's profile checks and `references/engineering-reports.md`. Cite relevant sources, remove sensitive data, and check the report offline. If files are not permitted or the skill is unavailable, keep the explanation inline. Report approval does not authorize implementation.
+
 ## Compose with optional skills
 
 Use only the guidance that helps with the current decision:
