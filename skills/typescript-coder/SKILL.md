@@ -74,9 +74,9 @@ Detailed language and compiler guidance: [`references/language-and-tsconfig.md`]
 
 - Handle an error only where the code can recover, retry, translate, add useful context, or terminate correctly.
 - Preserve the original error with `cause` when wrapping it.
-- Never swallow rejected promises or use an async callback where the caller cannot observe its failure unless explicitly fire-and-forget with owned reporting.
-- Make timeout, retry, and cancellation behavior explicit at I/O boundaries. Do not retry non-idempotent work blindly.
-- Release timers, listeners, streams, subprocesses, sockets, watchers, terminal modes, and native handles on success, failure, cancellation, and shutdown.
+- Await or return promises when the caller handles completion. For callbacks whose return value is ignored, handle rejections explicitly. Writing `void task()` alone does not handle a failure.
+- Propagate the caller's `AbortSignal` to operations that support it. A timeout implemented with `Promise.race` stops waiting, not the losing operation. Cancel that work or guard against late results, and release timeout handles and listeners. Retry only when repetition is safe.
+- Release owned streams, subprocesses, sockets, watchers, terminal modes, and native handles on success, failure, cancellation, and shutdown.
 - Convert internal failures into stable boundary results: HTTP responses, CLI exit codes, UI states, IPC/RPC errors, or deployment failures. Do not leak secrets or internal traces to untrusted callers.
 
 ## Modules, Runtimes, and Packages

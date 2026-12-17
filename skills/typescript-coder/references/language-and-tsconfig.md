@@ -28,7 +28,8 @@
 - Use overloads only when callers receive meaningfully different types. Prefer a union parameter when one implementation contract is enough.
 - Use classes for identity, lifecycle, encapsulated mutable state, or framework contracts—not merely to group unrelated functions.
 - Avoid optional boolean parameters that obscure call sites; use a named options object when behavior needs explanation or growth.
-- Keep callbacks synchronous unless the receiving API awaits them. A promise returned to `forEach`, event emitters, and many framework hooks may be ignored.
+- Check how the receiver handles callback results. For example, `forEach` ignores returned promises. Use `for...of` with `await` for sequential work, or await the group when concurrency is appropriate.
+- For scope-owned resources, use `using` or `await using` only when the compiler, runtime, and resource support the corresponding disposal protocol. Otherwise use `try/finally`. Leave framework-managed cleanup to the owning lifecycle.
 
 ### Nullability and collections
 
