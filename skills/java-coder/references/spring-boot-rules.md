@@ -4,8 +4,8 @@
 - Always use constructor injection — never field injection (`@Autowired` on fields)
 
 **Architecture**
-- Enforce the layered boundary: `Controller → Service → Repository`
-- Never let repositories leak into controllers, or business logic leak into controllers
+- Keep controllers focused on transport concerns. Put business rules in application or domain code and persistence details in the data-access layer.
+- Prefer `Controller → Service → Repository` when those responsibilities are distinct. Preserve established alternatives such as a controller calling a use-case handler. Do not insert a pass-through service just to complete the chain.
 
 **API Design**
 - Follow RESTful conventions for endpoint naming, HTTP methods, and status codes
