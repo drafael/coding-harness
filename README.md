@@ -42,7 +42,6 @@ Ask your coding agent in natural language or use the skill command syntax suppor
 
 These skills are manual-only. Claude Code uses `/<name>`; Pi uses `/skill:<name>`. In OpenCode, ask to use the skill by name; slash commands require the skill's `opencode/slash` metadata to be enabled.
 
-- [`bro`](skills/bro): restate the assistant's last answer in plain language.
 - [`in-your-own-words`](skills/in-your-own-words): restate your goals and the problem to check understanding, without solving it.
 - [`sharpen`](skills/sharpen): deepen a task's methods and evidence without broadening its scope, then rewrite the prompt.
 - [`ketchup`](skills/ketchup): catch up on chat progress and every decision still waiting on you, without starting more work.
