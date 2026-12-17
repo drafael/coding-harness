@@ -45,6 +45,14 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
    - Review the complete diff for behavior changes and remove dead experiments, unnecessary APIs, speculative limits, unused dependencies, duplicate paths, and one-consumer abstractions.
    - Update documentation only where the refactor changed an actual contract or operating procedure.
 
+## When to suggest an architecture decision record
+
+Skip routine cleanups. If a refactoring establishes a lasting rule that the diff alone cannot explain, such as which module owns transaction boundaries, offer an architecture decision record (ADR). Explain why the decision matters. If an existing ADR already covers it, link it instead.
+
+Check project guidance and existing records before proposing a title and path for each independent decision. Follow local naming, numbering, template, and supersession rules. Use the project's ADR directory or suggest `docs/adr/` if none exists.
+
+A refactoring request alone does not authorize writing an ADR. Wait for an explicit request or approval. Record the actual status, context, decision, alternatives considered, and consequences. Use `technical-writing` when available.
+
 ## Prohibited Defaults
 
 Do not automatically:
