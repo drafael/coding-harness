@@ -1,30 +1,28 @@
 ---
 name: write-tests
-description: Write unit, integration, component, and end-to-end tests for code. Use when the user asks to "write tests", "add tests", "add test coverage", or "create test cases" for functions, services, components, CLIs, or user flows.
+description: Write or substantially modify unit, integration, component, and end-to-end tests. Use for requests to add tests or cover missing behavior. Use test-coverage for coverage reports, gap analysis, and tooling.
 allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Write Tests
 
-Write the appropriate unit, integration, component, and end-to-end tests: **$ARGUMENTS**
+Write tests for the requested behavior: **$ARGUMENTS**
+
+Follow the repository's instructions and the applicable language skill. **java-coder** and **typescript-coder** define project, language, and validation rules. This skill guides test design; runner references explain runner APIs. Apply them together without overriding the language rules or reloading guidance already in context.
+
+For coverage analysis or tooling, use **test-coverage** when available. A request to identify gaps alone does not authorize writing tests.
 
 ## Process
 
-Follow these steps in order:
+Choose the test levels that exercise the requested behavior. Skip unrelated steps.
 
 1. **Understand the project's test conventions**
    - Identify the language, runtime, package boundary, and every test runner relevant to the requested tests
    - Inspect dependencies, imports, runner configuration, package scripts, setup files, CI commands, and representative existing tests
-   - Load every matching language and runner reference that exists:
-      - `references/junit.md`
-      - `references/typescript.md`
-      - `references/vitest.md`
-      - `references/jest.md`
-      - `references/node-test.md`
-      - `references/bun-test.md`
-      - `references/playwright.md`
-   - In monorepos and migrations, determine runner ownership per package and test file; do not assume one runner governs the repository
-   - Repository conventions and installed-version behavior override greenfield defaults
+   - For Java, apply **java-coder** and use the [JUnit reference](references/junit.md) for JUnit suites.
+   - For TypeScript or mixed TypeScript projects, apply **typescript-coder** and the [TypeScript testing reference](references/typescript.md). Do not require TypeScript tooling for JavaScript-only projects.
+   - Identify the runner for each affected suite. Load all matching references: [Vitest](references/vitest.md), [Jest](references/jest.md), [Node](references/node-test.md), [Bun](references/bun-test.md), or [Playwright](references/playwright.md). Apply each only to the tests it runs.
+   - Follow repository conventions and the installed runner version over generic examples. If a reference is unavailable, use the existing suite as a guide.
 
 2. **Analyse the code under test**
    - Identify the public interface and critical business logic
@@ -33,7 +31,7 @@ Follow these steps in order:
    - Follow repository coverage thresholds and use coverage to identify consequential gaps rather than gaming a universal percentage
 
 3. **Plan the test strategy**
-   - Decide which levels are needed: unit, integration, end-to-end
+   - Choose the smallest test that can demonstrate the behavior. For example, a mock can verify a call but cannot prove a database query works.
    - List what to mock or stub, and why
    - Prioritise business-critical paths first
 
@@ -56,7 +54,7 @@ Follow these steps in order:
    - Preserve accessibility, isolation, cleanup, and supported runtime/browser coverage
 
 7. **Mocking and test data**
-   - Mock external dependencies to keep unit tests fast and deterministic
+   - Use controlled dependencies or narrow fakes when isolation matters. Do not mock the behavior the test needs to prove.
    - Avoid over-mocking — if a mock replicates production logic, use a real object instead
    - Use factories or builders for complex test data; keep setup out of assertion code
    - Ensure tests are isolated — no shared mutable state between cases
@@ -65,3 +63,8 @@ Follow these steps in order:
    - **Async code**: use the framework's async test utilities; test both resolution and rejection
    - **Security**: cover auth checks, input validation, and access control boundaries
    - **UI**: test rendered output, keyboard navigation, and ARIA semantics where relevant
+
+9. **Validate and report**
+   - Run the focused tests first, then the checks required by the project and language skill. Use the existing wrapper or package scripts.
+   - Do not update snapshots, rewrite tracked artifacts, change dependencies, or contact unapproved services merely to validate.
+   - Report which tests and checks ran, what they verified, and which integrations remain untested.
