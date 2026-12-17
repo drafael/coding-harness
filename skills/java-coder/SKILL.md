@@ -55,7 +55,8 @@ For local Java desktop applications, load [`references/desktop-apps.md`](referen
 
 - Prefer empty-collection factory methods over `List/Map/Set.of()` for empty collections:
   - ✅ `emptyList()`, `emptyMap()`, `emptySet()`
-- Prefer `List.of(array)` over `Arrays.asList(array)`
+- For reference arrays, use `Arrays.asList(array)` for a fixed-size view that supports `set` and reflects changes to the array. Use `List.of(array)` for an unmodifiable snapshot that rejects null elements. Use `new ArrayList<>(Arrays.asList(array))` for an independent, resizable list. Preserve these differences when refactoring.
+- Neither factory boxes the elements of a primitive array: passing an `int[]` produces a one-element `List<int[]>`, not a `List<Integer>`.
 - Never use `Optional` as a method parameter or class field — it is **exclusively a return type**
 
 ---
