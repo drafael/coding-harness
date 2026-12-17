@@ -86,21 +86,13 @@ When credible alternatives differ in ownership, caller impact, or failure behavi
 
 If `arena` is unavailable, compare the options locally. Produce complete competing designs only on request or when sketches cannot resolve a material trade-off. Use the same requirements for each, show the interface, data, and ownership, and disclose when one author produced all candidates sequentially. Comparison does not authorize implementation.
 
-## Pressure-test the shape
+## Check the proposed design
 
-For non-trivial architecture, read [references/design-review.md](references/design-review.md). Revise or reject a shape when evidence shows that it:
+Trace a representative operation from the caller to the result. For a substantial design, use [Design review](references/design-review.md) to check the relevant boundaries.
 
-- exposes more interface than the complexity it hides;
-- leaks internal representation or policy across modules;
-- scatters one invariant across execution stages;
-- adds pass-through layers without policy or adaptation;
-- mismatches dominant data access patterns;
-- duplicates sources of truth;
-- leaves shared state or lifecycle ownership unclear;
-- creates long coordination chains;
-- introduces speculative abstractions without current consumers.
+Choose a realistic change or failure that could disprove the design. For example, if a write can fail, who decides whether a notification still goes out? Trace what the caller sees and which state remains. If a required guarantee depends on an unverified capability, flag it before recommending the design.
 
-These are diagnostic signals, not automatic failures. Preserve legitimate domain complexity, and keep a direct function when it is the clearest sufficient boundary.
+Revise the design when the example exposes a misplaced rule, unclear ownership, or unnecessary coordination. Do not build extension points for hypothetical cases.
 
 ## Return the design
 
