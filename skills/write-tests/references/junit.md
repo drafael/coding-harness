@@ -26,5 +26,7 @@ Use the **java-coder** skill, but the instructions from this file take precedenc
 - Extract expected values into named constants only when they appear in multiple test cases; inline single-use values
 
 **Scope**
-- Only test business logic and services — never write tests for JPA/Hibernate entities, DTOs, `@Configuration` beans, or Spring Data repositories
+- Focus on business logic and application-owned contracts. Skip generated accessors and framework internals. Test entity invariants, DTO serialization, configuration binding, custom queries, and transaction behavior when they carry application-specific risk.
+- Use a focused Spring test slice where it exercises the contract. For dialect-specific queries, constraints, or locking, use the relevant database engine. An H2 test alone cannot prove PostgreSQL behavior.
+- For desktop applications, follow the [Java desktop testing guidance](../../java-coder/references/desktop-apps.md#testing-scope).
 

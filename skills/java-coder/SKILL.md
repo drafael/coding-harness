@@ -178,7 +178,7 @@ Never impose personal formatting preferences. The goal is consistency with what 
 
 ## Testing
 
-Use the **java-coder** and **test-coverage** skills if available
+When writing tests, use **write-tests** and its [JUnit guidance](../write-tests/references/junit.md) when available. Use **test-coverage** for coverage analysis.
 
 **Assertions**
 - Always use AssertJ — never raw JUnit assertions
@@ -194,7 +194,8 @@ Use the **java-coder** and **test-coverage** skills if available
 - Extract expected values into named constants only when they appear in multiple test cases; inline single-use values
 
 **Scope**
-- For Spring/server applications, focus tests on business logic and services — do not test JPA/Hibernate entities, DTOs, `@Configuration` beans, or Spring Data repository implementation details
+- Focus on business logic and application-owned contracts. Skip generated accessors and framework internals. Test entity invariants, DTO serialization, configuration binding, custom queries, and transaction behavior when they carry application-specific risk.
+- Use a focused Spring test slice where it exercises the contract. For dialect-specific queries, constraints, or locking, use the relevant database engine. An H2 test alone cannot prove PostgreSQL behavior.
 - For desktop applications, also test application-owned EDT, lifecycle, persistence, theme, rendering, and fallback behavior as described in [`references/desktop-apps.md`](references/desktop-apps.md); do not duplicate native-library test suites
 
 ## Security
