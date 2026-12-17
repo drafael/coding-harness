@@ -1,51 +1,40 @@
-# Design package
+# Presenting an implementation-ready design
 
-Use this structure for a substantial implementation-ready design. It is a selection guide, not a required template. Omit irrelevant sections, combine short ones, and do not invent alternatives, risks, or open questions to fill headings.
+Choose the parts that affect implementation. Combine short answers and omit empty sections. Do not produce an implementation or a file unless authorized.
 
-## Problem and constraints
+## Recommendation and constraints
 
-State what must change, who needs it, and which observed mechanics, documented contracts, compatibility requirements, or approved decisions constrain the shape. Separate facts from assumptions and unknowns.
+State what should change, which caller benefits, and what must remain true. Cite the sources that constrain the decision. Make the status of each important claim clear in ordinary prose:
 
-## Caller usage
+| Basis | Example wording |
+|---|---|
+| Inspected implementation | “The handler schedules the job after writing the record.” |
+| Documented constraint | “The API contract requires retries to reuse the request ID.” |
+| Executed check | “The integration test returned the same ID on a repeated request with this store.” |
+| Proposal | “Keep the ID on the job so retries can reuse it.” |
+| Assumption | “This relies on the queue preserving the ID during redelivery.” |
+| Unknown | “We have not established whether replayed messages include the ID.” |
 
-Write this before the types. Show realistic imports or dependencies, inputs, calls, results, and failures from the caller's view. Include distinct call patterns that materially affect the design; do not invent consumers.
+These examples illustrate wording, not findings. A proposed interface is not evidence of runtime behavior. For a decisive assumption, state how to test it and what a contrary result would change. Resolve blocking requirements with the user before calling a design ready.
 
-The caller examples and the proposed surface must agree. When they diverge, either revise the shape or explain why the usage assumption was wrong.
+## Caller, interface, and data
 
-## Data and interface shape
+Show the caller first, then the types and signatures it needs. Include a failure case when it changes the interface. Check that the examples agree with the proposed return values, errors, and dependencies. Label pseudocode and incomplete implementations.
 
-Define the core data structures, public types, signatures, and meaningful return or error forms. Trace dominant access patterns through the structures. State which complexity the public surface hides and why it is no larger than current callers need.
+Explain how the main operations use the data structures and what the interface hides. Name the rules that must always hold and where the system enforces them.
 
-Use target-language sketches when useful, but label pseudocode and unimplemented bodies. Do not imply that a sketch compiles or has been executed.
+## Ownership and flow
 
-## Module ownership and flow
+Trace a representative operation from input through state changes and side effects to the result. Identify who owns validation, shared state, resources, and cleanup where relevant. Show the difference from the current path. Name existing contracts that constrain the change.
 
-Map responsibilities to files, modules, components, or processes at the level the implementation needs. Trace one representative operation from input through state changes and side effects to output. Name the owner of shared state, resources, and cleanup.
+## Decision and trade-offs
 
-## Invariants and boundaries
+When alternatives mattered, explain the decisive difference, the cost accepted, and why the closest alternative lost. If the design combines ideas from several candidates, show how their assumptions fit together. Keep one coherent design. Do not generate alternatives to fill this section.
 
-State the load-bearing invariants and where each is encoded or validated. Cover trust boundaries, errors, concurrency, cancellation, idempotency, persistence, compatibility, and lifecycle only when relevant.
+## Implementation and verification
 
-## Synthesis decision
+Order the smallest useful steps by dependency. For each material change, connect the guarantee to an observation that could disprove it.
 
-Include this section only when several candidates were compared. Name the selected base, the criteria that decided it, compatible ideas adapted from other candidates, meaningful rejections, and any convergence or framing failure. Keep one coherent mental model.
+For example, a unit test can show that a job carries a request ID. It cannot show that a broker preserves the ID during redelivery. That requires observing the message after redelivery through the relevant broker configuration. If that check is unavailable, name the gap and keep the recommendation conditional where necessary.
 
-## Trade-offs accepted
-
-Record choices a future implementer might otherwise mistake for oversights. A useful form is: “We accept X in exchange for Y.” Include only material trade-offs supported by the design.
-
-## Alternatives considered
-
-Describe the natural number of credible whole-shape alternatives and why they lost against the established criteria. If constraints leave one viable shape, say so and identify the eliminating constraints. Do not list cosmetic variants.
-
-## Open questions and risks
-
-List only decisions that still require an answer and credible risks that could change implementation or verification. Name the owner or evidence needed when known. Do not convert an unknown into an assertion.
-
-## Implementation sequence
-
-Order the smallest implementation slices by dependency and observable result. Identify behavior that must remain unchanged. Separate required work from optional follow-ups, and avoid scaffolding that exists only to support a test.
-
-## Verification boundary
-
-State what focused checks can establish, which integration or runtime boundaries remain unverified, and what evidence would be needed before broader claims are justified.
+Separate planned checks from results. Include compatibility, rollout, and recovery steps only when callers or stored state require them. Record unresolved decisions, the evidence needed, and who can supply it when known.
