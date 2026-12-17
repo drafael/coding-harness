@@ -1,7 +1,7 @@
 # Test Coverage Skill
 
 ## Description
-Analyzes existing test coverage, identifies gaps, and improves line/branch/function coverage with meaningful test strategy and prioritization.
+Use **test-coverage** to measure coverage, prioritize gaps, and verify improvements. A review reports findings without changing tests or tooling. When the request includes adding tests, use **write-tests** for test design and follow the applicable language skill for project checks. Change coverage configuration or CI only when requested.
 
 ## Usage Examples
 - "Analyze test coverage and show critical gaps."

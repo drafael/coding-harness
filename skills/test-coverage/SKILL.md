@@ -1,158 +1,51 @@
 ---
 name: test-coverage
-description: Analyze and improve test coverage. Use when reviewing coverage gaps, writing missing tests, setting up coverage tooling, or improving branch/line/statement coverage for any language or framework.
+description: Analyze coverage reports, identify meaningful test gaps, measure improvements, or configure coverage tooling when requested. Use write-tests for test authoring. Applies across languages and frameworks. A coverage review alone does not authorize changes.
 allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Test Coverage
 
-Analyze and report test coverage: **$ARGUMENTS**
+Identify which important behaviors lack evidence: **$ARGUMENTS**
 
-## Instructions
+## Match the request
 
-Follow this systematic approach to analyze and improve test coverage:
+- **Analyze or recommend:** inspect existing reports, tests, and source. Run the project's coverage command when appropriate. Report gaps and proposed tests without editing tests, production code, dependencies, CI, thresholds, or exclusions.
+- **Improve coverage:** identify consequential gaps, then use **write-tests** when available to implement the requested tests. Recheck the affected behavior and compare equivalent measurements. Do not refactor production code just to expose a branch.
+- **Configure coverage:** change tooling, reports, or gates only as requested. Preserve existing runners and build conventions. If measurement requires installing a provider or changing configuration outside the request, explain what is missing and ask first.
 
-1. **Coverage Tool Setup**
-   - Identify and configure appropriate coverage tools:
-     - JavaScript/Node.js: Jest, NYC, Istanbul
-     - Python: Coverage.py, pytest-cov
-     - Java: JaCoCo, Cobertura
-     - C#: dotCover, OpenCover
-     - Ruby: SimpleCov
-   - Configure coverage reporting formats (HTML, XML, JSON)
-   - Set up coverage thresholds and quality gates
+Follow repository instructions and the applicable language skill. **java-coder** and **typescript-coder** govern their respective project and validation rules. This skill guides measurement and prioritization, not assertion libraries, mocking, or test structure. If a companion skill is unavailable, follow the project's existing conventions.
 
-2. **Baseline Coverage Analysis**
-   - Run existing tests with coverage reporting
-   - Generate comprehensive coverage reports
-   - Before interpreting results, verify collection, reporting and coverage gates use the intended execution data and matching source/build artifacts. After overriding an output path, check all downstream consumers, including inherited configuration.
-   - Distinguish test failures from coverage-tool/data failures before changing tests or thresholds. Compatible multi-run aggregation is valid; a single fresh file is not universally required.
-   - Document current coverage percentages:
-     - Line coverage
-     - Branch coverage
-     - Function coverage
-     - Statement coverage
-   - Identify uncovered code areas
+## Establish the baseline
 
-3. **Coverage Report Analysis**
-   - Review detailed coverage reports by file and directory
-   - Identify critical uncovered code paths
-   - Analyze branch coverage for conditional logic
-   - Find untested functions and methods
-   - Examine coverage trends over time
+1. Identify the package or module, relevant suites, configured coverage provider, reporting task, and CI gates. Use the project's wrapper or scripts. Check whether a focused run collects the same sources and suites as CI.
+2. Inspect the command before running it. Use ignored or isolated report output. Do not overwrite tracked files, update snapshots, or access unapproved services to collect coverage.
+3. Trace execution data from collection through reporting to each gate. After an output path change, check inherited configuration and downstream consumers. Verify that reports use matching source and build artifacts. Combining compatible runs is valid; stale or mismatched data is not.
+4. Distinguish failing tests from collection, mapping, report, and threshold failures. A missing report is not 0% coverage. If measurement is unavailable, label findings from source inspection as unmeasured.
 
-4. **Critical Path Identification**
-   - Identify business-critical code that lacks coverage
-   - Prioritize high-risk, low-coverage areas
-   - Focus on public APIs and interfaces
-   - Target error handling and edge cases
-   - Examine security-sensitive code paths
+For example:
 
-5. **Test Gap Analysis**
-   - Categorize uncovered code:
-     - Business logic requiring immediate testing
-     - Error handling and exception paths
-     - Configuration and setup code
-     - Utility functions and helpers
-     - Dead or obsolete code to remove
+- **Java:** if the build uses JaCoCo, check which unit and integration tasks collect execution data and which class files the report and verification tasks analyze. Running a report goal alone does not show that the intended tests ran.
+- **TypeScript:** check the configured provider, source maps, project filters, and whether unexecuted files are included. A passing coverage run does not replace the project's compiler-backed type check for changed tests.
 
-6. **Strategic Test Writing**
-   - Write unit tests for uncovered business logic
-   - Add integration tests for uncovered workflows
-   - Create tests for error conditions and edge cases
-   - Test configuration and environment-specific code
-   - Add regression tests for bug-prone areas
+## Prioritize gaps
 
-7. **Branch Coverage Improvement**
-   - Identify uncovered conditional branches
-   - Test both true and false conditions
-   - Cover all switch/case statements
-   - Test exception handling paths
-   - Verify loop conditions and iterations
+Read the assertions alongside the report. A covered line can still lack a meaningful assertion. An uncovered branch may be unreachable under the supported contract.
 
-8. **Edge Case Testing**
-   - Test boundary conditions and limits
-   - Test null, empty, and invalid inputs
-   - Test timeout and network failure scenarios
-   - Test resource exhaustion conditions
-   - Test concurrent access and race conditions
+- Prioritize data integrity, authorization, business rules, lifecycle cleanup, and likely failure paths. Include boundary values, cancellation, or concurrency when the application depends on them.
+- For each significant gap, name the scenario, the expected observable outcome, and the smallest test that could detect a regression. For example, a mocked repository cannot establish that a custom query returns the right rows.
+- For legacy code with unclear behavior, consider a characterization test before a requested change. Distinguish what the code does today from what the contract requires.
+- Skip generated boilerplate and framework internals when choosing tests. Do not silently exclude them from measurement. Flag suspected dead code separately rather than deleting it.
+- Respect existing thresholds. Do not add low-value tests, weaken a gate, or change the denominator to improve a percentage.
 
-9. **Mock and Stub Strategy**
-   - Mock external dependencies for better isolation
-   - Stub complex operations to focus on logic
-   - Use dependency injection for testability
-   - Create test doubles for external services
-   - Implement proper cleanup for test resources
+## Verify and report
 
-10. **Coverage Quality Assessment**
-    - Ensure tests actually verify behavior, not just execution
-    - Check for meaningful assertions in tests
-    - Avoid testing implementation details
-    - Focus on testing contracts and interfaces
-    - Review test quality alongside coverage metrics
+For test changes, run the focused tests and applicable project checks. Repeat coverage with the same scope and settings when comparing results. If the provider, included sources, or suites changed, explain the difference instead of claiming a direct gain.
 
-11. **Framework-Specific Coverage Enhancement**
+For requested tooling changes, verify collection, report generation, and the configured gate separately. Document any intentional exclusion or threshold change. Add mutation testing or CI automation only when in scope.
 
-    **For Web Applications:**
-    - Test API endpoints and HTTP status codes
-    - Test form validation and user input handling
-    - Test authentication and authorization flows
-    - Test error pages and user feedback
+Report:
 
-    **For Mobile Applications:**
-    - Test device-specific functionality
-    - Test different screen sizes and orientations
-    - Test offline and network connectivity scenarios
-    - Test platform-specific features
-
-    **For Backend Services:**
-    - Test database operations and transactions
-    - Test message queue processing
-    - Test caching and performance optimizations
-    - Test service integrations and API calls
-
-12. **Continuous Coverage Monitoring**
-    - Set up automated coverage reporting in CI/CD
-    - Configure coverage thresholds to prevent regression
-    - Generate coverage badges and reports
-    - Monitor coverage trends and improvements
-    - Alert on significant coverage decreases
-
-13. **Coverage Exclusion Management**
-    - Properly exclude auto-generated code
-    - Exclude third-party libraries and dependencies
-    - Document reasons for coverage exclusions
-    - Regularly review and update exclusion rules
-    - Avoid excluding code that should be tested
-
-14. **Mutation Testing (Advanced)**
-    - Implement mutation testing to validate test quality
-    - Identify tests that don't catch actual bugs
-    - Improve test assertions and edge case coverage
-    - Use mutation testing tools specific to your language
-    - Balance mutation testing cost with quality benefits
-
-15. **Legacy Code Coverage Strategy**
-    - Prioritize high-risk legacy code for testing
-    - Use characterization tests for complex legacy systems
-    - Refactor for testability where possible
-    - Add tests before making changes to legacy code
-    - Document known limitations and technical debt
-
-**Sample Coverage Commands:**
-
-```bash
-# JavaScript with Jest
-npm test -- --coverage --coverage-reporters=html,text,lcov
-
-# Python with pytest
-pytest --cov=src --cov-report=html --cov-report=term
-
-# Java with Maven
-mvn clean test jacoco:report
-
-# .NET Core
-dotnet test --collect:"XPlat Code Coverage"
-```
-
-Remember that 100% coverage is not always the goal — focus on meaningful coverage that actually improves code quality and catches bugs.
+- Commands or existing reports used, their scope, and any failures or skipped checks.
+- Available metrics by name, such as lines, branches, statements, functions, or methods. Distinguish measured values from estimates and focused runs from repository totals.
+- The highest-risk remaining gaps, tests added or recommended, and what the evidence does not prove.
