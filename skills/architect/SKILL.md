@@ -65,7 +65,9 @@ Start with the caller affected by the change. Trace only what constrains the des
 - data and control flow;
 - state, lifecycle, concurrency, and cleanup;
 - configuration, persistence, and external contracts;
-- tests and documented compatibility constraints.
+- tests and compatibility requirements.
+
+For changes to existing interfaces or persisted data, use [Architecture evolution](references/architecture-evolution.md) to check what must keep working between steps.
 
 Separate what the code does from what the contract requires. Check which callers depend on the current behavior. Do not preserve a structure solely because it exists. For a new system, start from requirements and state which constraints remain assumptions.
 
