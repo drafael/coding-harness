@@ -22,7 +22,7 @@ Supported profiles:
 1. Inspect and preserve repository choices before applying defaults.
 2. Require real type checking; transpilation is not type checking.
 3. Validate runtime data at trust boundaries.
-4. Prefer one package manager, one lockfile, and one formatting authority.
+4. Use one package manager and lockfile per package graph, and one formatter per file set.
 5. Avoid unsolicited tooling, module-system, or framework migrations.
 6. Use progressive disclosure: the core rules stay compact and task-specific details live under `references/`.
 7. Explain consequential tooling operations for developers new to the ecosystem.

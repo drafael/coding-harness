@@ -87,10 +87,10 @@ Adapt commands to the framework, workspace, runtime, and output model. A declara
 
 ## Supply-Chain Safety
 
-- Treat install scripts, ESLint plugins, format plugins, bundler plugins, test environments, and custom loaders as executable code.
+- Treat install scripts, ESLint plugins, format plugins, bundler plugins, test environments, and custom loaders as executable code. Preserve the repository's lifecycle-script approval policy. Review newly required scripts rather than enabling all scripts to fix an installation.
 - Prefer locked, reviewed dependencies and reproducible CI installs.
 - Do not expose registry tokens to untrusted pull-request scripts.
-- Use short-lived publishing credentials and provenance/signing mechanisms when the project's release policy supports them.
+- For authorized npm releases, prefer [trusted publishing via OIDC](https://docs.npmjs.com/trusted-publishers/) when the registry and CI provider support it. Otherwise use scoped, short-lived credentials. Preserve the project's provenance and signing requirements.
 - Audit reports require triage. Do not apply blanket major upgrades or dependency overrides solely to make a scanner green.
 
 ## Sources
