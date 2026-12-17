@@ -1,6 +1,6 @@
 # Architect skill
 
-Produces an implementation-ready, caller-first structural design for a sufficiently understood engineering problem.
+Use `architect` to decide how to implement an understood requirement. Start with the code a caller would write, then define the data, operations, and responsibilities that support it.
 
 ## Activation
 
@@ -20,38 +20,22 @@ The first two requests authorize design only. The third explicitly includes impl
 
 ## Behavior
 
-- Grounds the design in current callers, ownership, flow, contracts, and relevant lifecycle behavior.
-- Writes realistic caller usage before deriving data structures, types, signatures, and module boundaries.
-- Traces dominant access patterns and assigns invariants, state, and cleanup to clear owners.
-- Pressure-tests interface depth, information leakage, temporal decomposition, pass-through layers, duplicated truth, coordination cost, and speculative abstractions.
-- Uses several candidates only when credible structural alternatives or consequential uncertainty justify them.
-- Returns the design in the response unless the user requests a persistent destination.
-- Begins implementation only after explicit authorization and treats repeated same-cause deviations as evidence that the architecture needs revision.
+A small design can be a call, a signature, and an explanation of the rule it enforces. For a larger change, follow one operation through the affected components. Identify who owns the data, errors, and cleanup, and how to check the guarantees callers rely on.
 
-When one design clearly fits, use it. Otherwise compare the differences that affect callers before investing in complete designs. If `arena` is unavailable, compare the alternatives locally.
+For example, when designing a retry scheduler, show how the caller schedules and cancels a retry. Explain who counts attempts and what happens if cancellation races with execution. Do not introduce a new scheduler if an existing component already meets the contract.
+
+The skill compares alternatives when the difference could affect the decision. It returns the design in the conversation unless you request a file. If you also request implementation, it checks the result against the agreed design.
 
 ## Optional composition
 
-When installed and loadable, `architect` can use:
-
-- `explain-code` for current mechanics;
-- `clarify` for expectation mismatches or historical rationale;
-- `brainstorm` for unresolved future behavior or ownership;
-- `arena` to compare structural alternatives or synthesize competing designs;
-- project coding skills for implementation conventions;
-- `technical-writing` for a substantial persistent design artifact;
-- `unslop` for the final prose pass.
-
-These integrations are optional. The core includes local fallbacks and does not require a named model, provider, tool, runtime, or agent harness.
+The skill can reuse findings from `explain-code`, decisions made with `brainstorm`, and comparisons from `arena`. These integrations are optional. Project coding guidance governs implementation.
 
 ## Boundaries
 
-- `brainstorm` explores unresolved future behavior, ownership, and substantive alternatives.
-- `architect` turns an understood problem into an implementation-ready structural design.
-- `arena` evaluates options against the same constraints. The architect remains responsible for the design.
-- `explain-code` describes current mechanics without redesigning them.
-- `code-review` finds defects and risks in existing code or diffs.
-- Project coding skills govern language, framework, build, test, and implementation conventions.
+- Use [brainstorm](../brainstorm/SKILL.md) to resolve what the system should do.
+- Use [explain-code](../explain-code/SKILL.md) to understand the current architecture.
+- Use [refactor-code](../refactor-code/SKILL.md) to simplify existing code without changing behavior.
+- Use [code-review](../code-review/SKILL.md) to find defects and risks in existing code or a diff.
 
 ## Repository and privacy behavior
 
@@ -59,10 +43,10 @@ The skill keeps tracked files unchanged by default, preserves pre-existing work,
 
 ## Structure
 
-- `SKILL.md`: self-contained grounding, caller-first design, proportional exploration, review, output, and implementation-follow-up workflow.
-- `references/design-review.md`: diagnostic review of interfaces, ownership, data, state, and speculative structure.
-- `references/design-package.md`: adaptable shape for a substantial implementation-ready design.
-- `LICENSE`: retained upstream MIT notice.
+- [Architect](SKILL.md) describes the workflow, approval boundaries, and implementation checks.
+- [Design review](references/design-review.md) helps evaluate an interface, data model, or responsibility.
+- [Design package](references/design-package.md) shows how to present a substantial design.
+- [License](LICENSE) retains the upstream MIT notice.
 
 ## Origin and license
 

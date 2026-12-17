@@ -1,13 +1,25 @@
-# Refactor Code Skill
+# Refactor code
 
-## Description
-Guides safe, incremental refactoring with test-backed changes to improve readability and maintainability without changing external behavior. Use `explain-code` instead when no code change is requested.
+Use `refactor-code` to improve existing code without changing what callers observe. Identify the maintenance problem and the behavior that matters. You do not need to prescribe a pattern or a new architecture.
 
-## Usage Examples
-- "Refactor this class to reduce complexity without changing behavior."
-- "Clean up this module and remove duplication safely."
-- "Improve this code structure with incremental, test-backed changes."
-- "Restructure this component for better separation of concerns."
+## Example requests
+
+- “Simplify the nested checks in this handler. Keep the order of validation errors.”
+- “Remove duplicate rounding logic from checkout and invoicing. Verify both callers.”
+- “Extract the parsing step from this function without changing how it handles missing fields.”
+
+## What to expect
+
+The skill looks for the smallest useful change, checks existing behavior, and validates the result. It may recommend leaving the code alone when an extraction would add more indirection than it removes. A refactoring request does not authorize an unrelated bug fix or redesign.
+
+## Related requests
+
+- [Explain code](../explain-code/SKILL.md) walks through the current structure without changing it.
+- [Code review](../code-review/SKILL.md) identifies risks and suggests improvements without editing.
+- [Clarify](../clarify/SKILL.md) investigates an unexpected result.
+- [Architect](../architect/SKILL.md) proposes a new structure when a local change is not enough and you request a design.
+
+See the [refactoring workflow](SKILL.md) for the steps and scope limits.
 
 ## Origin (Custom Command Conversion)
 This local skill was created by converting a custom slash command from the upstream repository.
