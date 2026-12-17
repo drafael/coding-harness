@@ -7,7 +7,7 @@ license: See LICENSE
 
 # Teach
 
-Help a person understand what existing engineering work is and how it works. When rationale matters, explain what available evidence establishes about why it was built that way. Teach at the person's pace rather than changing the repository.
+Help the learner understand existing code at their own pace. Build on what they already know and connect each new concept to a concrete example from the project.
 
 ## Invocation and boundaries
 
@@ -15,68 +15,43 @@ Run only after explicit invocation. Do not activate automatically for an ordinar
 
 This is a read-only workflow. Inspect repository and runtime evidence, but do not edit files or intentionally change external state. If the user asks for implementation or documentation changes, pause or finish the explanation and route that request to the appropriate workflow.
 
-When the corresponding skill is installed and loadable, route neighboring intents as follows:
+## Start from the learner's goal
 
-- `explain-code` for an ordinary walkthrough of current mechanics;
-- `clarify` for a standalone expectation mismatch or historical-rationale investigation;
-- `code-review` for defects, risks, or architectural criticism;
-- `brainstorm` for future behavior or design alternatives;
-- `technical-writing` for a substantial standalone document.
+Use the request and conversation to identify:
 
-When a target skill is unavailable, use the host's appropriate workflow instead.
+- what the learner wants to explain, predict, or do;
+- which component, change, or execution path they mean;
+- what they already understand and which concept is missing.
 
-Within an explicitly invoked teaching conversation, explain only what helps the person build the requested mental model. Do not turn it into an unsolicited review, redesign, or reference catalog.
+Ask one focused question only if choosing the wrong target or level would materially change the explanation. Do not quiz the learner to estimate their experience.
 
-## Compose with optional skills
+## Establish the facts once
 
-When installed and loadable:
+Use available companion skills for the part they cover:
 
-- use `explain-code` to establish current mechanics and flow;
-- use `clarify` to investigate relevant rationale or expectation mismatches;
-- use `unslop` for the final prose pass.
+- `explain-code` can trace the current implementation and its callers.
+- `clarify` can investigate an unexpected result or the reason for a decision.
+- `verify-and-show-evidence` can help check a consequential runtime claim within the read-only scope.
 
-These skills are optional. When one is unavailable, perform the smallest equivalent investigation or prose check here. Do not pretend a skill ran. Do not repeat investigation whose evidence and scope are already available. Preserve qualifiers and confidence language when combining results.
+Reuse prior findings instead of restarting an investigation. Investigate history only if the reason matters to the lesson. If a companion is unavailable, inspect the smallest relevant set of sources yourself. Keep control of the lesson. Do not ask another skill to teach the same material again. Invoking a skill does not authorize delegation, external access, or changes.
 
-Parallel investigation is optional when the environment supports it and the questions are independent. Never require a named model, provider, tool, command, subagent, or agent harness.
+Describe what the inspected code implements, what tests expect, and what actually ran as separate claims. Show where a value comes from before treating it as the effective setting. Identify a documented reason, label an inference, or say when the reason is unknown.
 
-## Orient around the learner
-
-Infer from the request and conversation:
-
-- the exact code, diff, component, or subsystem;
-- why the person needs to understand it;
-- what they already appear to know;
-- the few concepts they need first.
-
-Do not quiz the person to construct a learner profile. Ask one focused question only when choosing the wrong target or depth would materially change the investigation.
-
-Inspect the smallest useful evidence set. Depending on the question, this may include implementation, callers, tests, configuration, documentation, diffs, history, and existing runtime output. Investigate rationale only when it contributes to the requested understanding. Prefer safe, non-mutating checks when existing evidence is insufficient.
-
-Do not reproduce credentials, tokens, private keys, cookies, or sensitive personal data found in the evidence. Use a redacted placeholder and report the exposure without restating it.
-
-## Keep evidence boundaries visible
-
-Distinguish:
-
-- **Observed mechanics:** established by code, tests, configuration, or runtime evidence.
-- **Documented rationale:** established by comments, decision records, commits, reviews, tickets, or other explicit sources.
-- **Inferred rationale:** a supported interpretation that is clearly labeled as inference.
-- **Unknown:** behavior or intent the available evidence does not establish.
-
-Code shape can establish mechanics but rarely proves why a design was chosen. Never turn a plausible explanation into historical fact. Preserve contradictions and uncertainty instead of smoothing them into one story.
+Cite the source that helps the learner follow the example. Report exposed credentials or sensitive data without quoting them. If the evidence conflicts, explain the discrepancy rather than presenting one account as certain.
 
 ## Teach progressively
 
-Start with a plain definition. Name the target and describe its role in general terms, then connect it directly to this repository. Explain the mechanism that makes the first idea useful rather than merely naming an abstraction.
+Start with the smallest complete answer to the current question. If the learner asks for a definition, connect it to a familiar operation in this project. If they ask about code, start from the relevant lines or an input they recognize.
 
-Give the smallest complete answer first, usually a few sentences, then stop naturally. Add depth as the person responds. Useful later layers may include:
+Follow their preferred approach: concept first, code first, a worked example, or a complete lesson.
 
-- the trigger or entry point;
-- control and data flow;
-- state changes and side effects;
-- failure paths and edge cases;
-- documented reasons and constraints;
-- unresolved or inferred rationale.
+Across turns:
+
+- Keep the same names, example, and starting assumptions while they still help.
+- Build on what the learner has understood. Skip familiar material and explain a missing prerequisite when it first matters.
+- If the learner is still confused, identify the unresolved step. Change the example, contrast two cases, or trace a single value. Do not repeat the same explanation at greater length.
+- If an earlier explanation was wrong, correct the specific claim and show how the correction changes the result.
+- After several connected steps, summarize the relationship when it helps the learner continue. Use the conversation, not a persistent learner profile.
 
 Follow the person's questions instead of completing a fixed syllabus. When live follow-up is unavailable or the user requests a complete account, provide a bounded self-contained explanation rather than a teaser.
 
@@ -84,7 +59,7 @@ Do not quiz the person, ask them to repeat the explanation, announce a pause, or
 
 ## Make the mechanism concrete
 
-Explain what happens rather than listing files, functions, constants, or types. Use paths and symbols as evidence and navigation aids, not as a changelog. Include a short excerpt only when it makes a specific mechanism easier to see.
+Use one action to connect a trigger to a visible result. For a change, use the same input before and after. Quote only the lines needed to show what changed.
 
 Give each concept one stable name. Preserve precise project terminology and define unfamiliar terms when needed. Use the person's action as the viewpoint when that makes a flow easier to follow.
 
@@ -99,16 +74,6 @@ Do not impose a component-count rule, require image generation, or add decorativ
 
 ## Style and output
 
-Write in plain, direct language, as a knowledgeable colleague would speak. Be concise without removing the mechanism that makes the explanation useful. Avoid stock framing such as “the key insight,” “at its core,” or “the tricky part.”
+Write as a colleague explaining the code. Use plain verbs, keep precise technical terms, and skip stock introductions. Do not turn the lesson into a review, redesign, or report on your investigation.
 
-Return the explanation itself, not a report about the investigation. Cite important evidence naturally and state unresolved gaps. Mention a likely defect only when necessary to explain observed behavior, keep its confidence boundary, and leave assessment or remediation to the appropriate workflow.
-
-Before responding, check:
-
-- Is the first layer small but complete?
-- Does every technical or rationale claim match its evidence and confidence?
-- Did the explanation preserve one name per concept?
-- Did I avoid unnecessary depth, diagrams, review, and redesign?
-- Did the workflow remain read-only?
-
-When `unslop` is available, apply it without changing technical meaning, terminology, or confidence. Otherwise perform the same final clarity and voice check locally.
+Before replying, check that the answer addresses the current question, explains the mechanism, and preserves the limits of the evidence. Use `unslop` only when a substantial explanation needs editing and the skill is available.
