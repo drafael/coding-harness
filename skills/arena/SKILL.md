@@ -1,23 +1,63 @@
 ---
 name: arena
-description: Produce and compare at least two independent attempts at the same concrete artifact, then return one coherent synthesis with its verification result. Manual invocation only for direct use; an explicitly invoked workflow whose instructions permit arena delegation may run a bounded phase while retaining final judgment. Do not use to split a larger task into different work slices.
-disable-model-invocation: true
+description: Compare credible approaches, challenge a proposal, or produce competing versions of one deliverable to find the best-supported solution. Use directly or within another skill when alternatives could materially change the outcome. Skip routine edits, obvious fixes, cosmetic alternatives, and decisions already settled by requirements.
 license: See LICENSE
 ---
 
 # Arena
 
-Generate independent attempts at one artifact, select a coherent base, adapt compatible strengths, and verify the synthesis.
+Help the user or calling workflow make one bounded decision. Recommend the best option the evidence supports, not a guaranteed optimum.
 
-## Invocation and target
+## Decide whether to use Arena
 
-Run only after direct explicit invocation or as a bounded phase delegated by another explicitly invoked workflow whose own instructions permit arena delegation and that owns the result. Manual-only metadata does not authorize automatic use for every non-trivial task.
+Honor an explicit request for a comparison, challenge, or competing artifacts. Otherwise use Arena only when there is a real choice and evaluating it could change the recommendation, reduce a meaningful risk, or avoid unnecessary complexity. A difficult task alone is not a reason to run Arena.
 
-Require one concrete artifact, its intended consumer, applicable constraints, and a shared output contract. An artifact may be a design, code change, test set, technical document, query, migration, or another bounded deliverable. Arena is not a way to divide a larger task into different work slices.
+Skip automatic comparison when the answer is prescribed, the differences are cosmetic, or only one approach fits. If the user requested alternatives but only one is credible, explain why. Do not invent options.
 
-A complete arena needs at least two completed candidates. One attempt may still be useful, but it is not an arena synthesis.
+When another skill calls Arena, use its constraints, evidence, approval requirements, and output format. The caller owns the decision and final response. Reuse any comparison already made. Never invoke Arena recursively, including through a candidate, judge, or another skill. Arena does not split a job into unrelated tasks.
 
-## Preserve access, privacy, and repository state
+## Frame the decision
+
+Identify the goal, who will use the result, what must remain true, and what observation would distinguish the options. Reuse the current context. Ask a focused question only if a missing requirement would change the choice. Leave user-owned decisions to the user.
+
+Consider keeping the current behavior, making a local correction, or reusing an existing capability when these are viable. Require concrete benefits for each extra dependency, abstraction, or operational burden. Keep the same constraints and acceptance criteria across options.
+
+## Choose the lightest useful mode
+
+- **Compare** (default): compare two or three credible approaches to the same problem. Explain the difference that matters without building complete artifacts. For competing diagnoses, identify the observation that separates them and check it when safe. A plausible explanation is not a confirmed cause.
+- **Challenge**: test a proposed solution against its strongest objection and a credible alternative, if one exists. Look for a failing case, a simpler equivalent, and evidence that would change the decision. Recommend keeping, revising, or replacing the proposal. Keeping it unchanged is a valid outcome.
+- **Compete**: produce complete attempts at the same deliverable when the user asks for them or when comparing finished work would resolve uncertainty that sketches cannot. Follow the procedure below.
+
+Scale effort to uncertainty, consequences, reversibility, and the value of more evidence. Prefer a focused check over another candidate when it can settle the question. Escalate from Compare to Compete only within the authorized scope and budget. Stop when further exploration is unlikely to affect the decision, the budget is exhausted, or decisive evidence is unavailable. In the last case, state the gap and the smallest useful next check.
+
+## Compete on one deliverable
+
+1. Specify the artifact, consumer, required output, evidence, constraints, and verification criteria once. Use two complete attempts by default. Respect explicit count and budget limits. Without a requested count, add another attempt only if it could change the result.
+2. Give each attempt the same task. Require a complete artifact, a concise rationale, and verification limits. Do not use an earlier attempt as a draft for the next one.
+3. Prefer parallel, isolated contexts when available and authorized. Do not share drafts between contexts before judging. Otherwise make sequential attempts from the same description and disclose their weaker independence. Never share a writable destination. If separate locations are unavailable, keep drafts in memory.
+4. Count complete attempts, not fragments. A weak but complete candidate can be evaluated and rejected. Replace a missing or partial attempt only when proportionate. Report any shortfall. With fewer than two complete attempts, mark Compete incomplete; do not claim a winning synthesis.
+5. Read each completed artifact in full. An optional, separately authorized read-only judge may assess a close, consequential decision after generation ends. Give it the shared criteria and completed attempts. It may recommend, not edit or decide. No particular provider, model, or agent framework is required.
+
+## Evaluate and verify
+
+First reject options that violate a hard requirement, such as a behavioral contract, security boundary, or compatibility constraint. No advantage elsewhere offsets that violation. If none qualify, report the blocker rather than selecting a winner.
+
+Compare viable options on the criteria that distinguish them: correctness, regression risk, simplicity, reliability, maintenance, performance, compatibility, reversibility, or testability. Prefer the simpler option when outcomes are otherwise comparable. Accept more complexity only when evidence justifies the trade-off. Avoid arbitrary weights and numerical scores.
+
+Distinguish the basis for material claims:
+
+- **Verified:** observed in a relevant check, limited to what it exercised.
+- **Supported:** established by source, an authoritative document, or a contract.
+- **Inferred:** a conclusion from stated assumptions that has not been checked directly.
+- **Unknown:** evidence is missing or conflicting.
+
+Agreement is not proof. If options diverge, distinguish a genuine trade-off from different assumptions. Revisit only the assumptions that affect the choice. For consequential decisions, check the strongest objection to the leading option before recommending it.
+
+For Compete, select one coherent base. Adapt only compatible strengths from other attempts. Do not concatenate results or require every attempt to contribute. Verify the final result against the original criteria, even if the individual candidates passed. Prefer focused, non-mutating checks. If a check fails, isolate the cause before revising the decision or artifact. Do not add production hooks solely to manufacture proof.
+
+## Preserve authority, privacy, and repository state
+
+Invoking Arena grants no new permission to implement, delegate, use subagents or additional providers, access networks, or change files. Follow user and host limits. Without delegation permission, work in the current context.
 
 Keep evidence local by default. Do not send project content to remote sources, new providers, or running environments unless the user requested it and the established privacy boundary permits it. Give each candidate and judge only the minimum relevant context.
 
@@ -32,89 +72,10 @@ When a repository is involved:
 - compare final state with the initial snapshot and report unexpected output;
 - do not commit or push unless separately requested.
 
-Candidate artifacts and synthesis records are response-first and ephemeral by default. If the user authorized a persistent destination, apply only the synthesized result there unless separate candidate files were also requested.
-
-## Frame the shared task
-
-The frame is the contract every candidate receives. Establish:
-
-1. the exact artifact and intended consumer;
-2. relevant evidence and repository instructions;
-3. mutation, access, privacy, and compatibility boundaries;
-4. the required output shape, including a concise rationale;
-5. the strongest safe verification that applies;
-6. observable, task-specific selection criteria.
-
-Use the natural number of criteria. Three to six often fits a consequential artifact, but use fewer when they fully express the decision. Replace vague criteria such as “correct” or “clean” with observable behavior, constraints, or maintenance properties.
-
-Resolve material frame ambiguity before generating candidates. If later candidates diverge because the frame was incomplete, revise it instead of averaging the results.
-
-## Scale and isolate candidates
-
-Honor a safe user-specified candidate count when it is at least two. Without a requested count, use two for bounded work. Add a third only when broader structural exploration is likely to change the result. More attempts need a concrete benefit that justifies their cost and privacy exposure.
-
-Prefer parallel candidates in independent contexts and isolated locations when the environment supports them. Candidates must not read one another or share a mutable destination before judging.
-
-When safe parallel isolation is unavailable, create sequential attempts from the same frame. Keep each attempt complete, avoid referring to earlier candidates while producing later ones, and disclose that parent-only sequential generation has weaker independence. Use response-only candidate artifacts when separate writable locations are unavailable.
-
-If candidates need to create files, give each an isolated location. Only the owning workflow writes the selected synthesis to the user-approved destination.
-
-## Generate complete candidates
-
-Give every candidate the same frame, evidence boundary, criteria, and output contract. Require:
-
-- one complete artifact rather than a list of suggestions;
-- a concise rationale naming load-bearing choices;
-- credible alternatives actually considered and material rejections, if any;
-- stated unknowns and verification limits.
-
-Differences between candidates are useful. Do not instruct later attempts to produce cosmetic variation, converge on a compromise, or improve a previous candidate. Do not expose candidate identities or origins when they are irrelevant to judgment.
-
-## Handle dropouts
-
-A weak but complete result is a candidate. Missing, partial, corrupt, inaccessible, or contract-breaking output is an execution failure.
-
-Replace a failed candidate when another attempt is safe and proportionate. Otherwise report the dropout. If fewer than two complete candidates remain, stop and return an incomplete-arena result; do not pick and synthesize under the arena label.
-
-## Judge proportionally
-
-The owning parent must read every candidate end to end and score every criterion. Record evidence for material score differences instead of relying on familiarity or surface polish.
-
-An independent read-only judge is optional. Use one only when the artifact is consequential, candidates are close or conflicting, and another isolated context is safely available within the privacy boundary. Give it the frame, rubric, and completed candidates only after candidate generation has ended.
-
-The judge may score and recommend, but it may not edit candidates or decide the final result. The parent resolves disagreement and retains responsibility for selection and synthesis. Never require a different model, provider, or host to create independence.
-
-## Pick and synthesize
-
-Select the base that best satisfies the rubric, protects invariants, fits its consumer, and remains maintainable under likely current changes. Prefer a smaller or clearer surface when candidates otherwise tie and the simpler surface still provides the required capability.
-
-Review each losing candidate for compatible strengths. Adapt a useful idea into the base's terminology, ownership, structure, and invariants. Do not concatenate outputs, paste incompatible sections together, or force every candidate to contribute.
-
-Record meaningful adaptations and rejections:
-
-- If candidates converge, record the agreement and keep the coherent consensus; no graft is required.
-- If they diverge widely on fundamentals, treat that as evidence of an ambiguous frame. Revise the frame and rerun rather than averaging incompatible mental models.
-- If a losing idea would break the base's invariants or ownership, reject it even when it scored well in isolation.
-
-## Verify the synthesis
-
-Verify the synthesized artifact against the original criteria with the strongest safe, proportionate checks available for that artifact. Prefer existing focused checks and non-mutating validation before creating custom machinery.
-
-State the exact boundary exercised. A source review does not prove runtime behavior; a unit test does not prove an external integration; a mock proves only the behavior around the mocked boundary. Report unverified integration behavior as unverified.
-
-If verification fails, determine whether the frame omitted a requirement, the wrong base was selected, or synthesis introduced the defect. Return to that phase rather than patching the final artifact blindly. Do not add production hooks solely to manufacture proof.
+Keep drafts temporary. Only the owning workflow applies the synthesis to an authorized destination. Do not save separate candidate files unless requested.
 
 ## Return the result
 
-Return one synthesized artifact and a concise synthesis record containing only applicable items:
+For a lightweight comparison, give the recommendation and decisive reason in the caller's answer. No separate announcement or scorecard is needed. For consequential choices, include the main alternative, trade-off, decisive evidence, and what remains uncertain. Offer a conditional recommendation when the evidence cannot settle the choice.
 
-- parallel or disclosed sequential execution mode;
-- completed candidates and dropouts;
-- criterion-level scores and decisive evidence;
-- selected base and reason;
-- adapted ideas and their sources;
-- meaningful rejections;
-- independent judge input, if used, and how disagreement was resolved;
-- verification performed, result, and remaining gaps.
-
-Keep candidates and the synthesis record in the response unless the user requested persistence. Before finishing, confirm that at least two candidates completed, the parent read them fully, the final artifact follows one coherent model, verification did not exceed its evidence, and repository and privacy boundaries were preserved.
+For Compete, return the synthesis and briefly identify the execution mode, completed attempts, shortfalls, selection rationale, material adaptations or rejections, any judge disagreement, and verification limits. Show the individual artifacts or a full comparison matrix only when requested.
