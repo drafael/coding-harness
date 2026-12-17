@@ -3,9 +3,14 @@ Reusable agent skills and workflows for everyday development.
 
 ## Prerequisites
 
-Before installing an agent, review the [prerequisites](docs/prerequisites.md) for required CLI tools, terminal setup, and provider access.
+Check which [CLI tools](docs/essential-cli-tools.md) your project needs and how your coding agent [connects to a model](docs/prerequisites.md#model-access).
 
-For a persistent agent workspace, see the [Herdr guide](https://github.com/drafael/dotfiles/blob/master/share/HERDR.md). It covers the TUI and desktop GUI, agent integrations, Neovim/Gitview, and keybindings; workstation configuration lives in the dotfiles repository.
+### Agentic terminal multiplexers (optional)
+
+You can run a coding agent in your usual terminal. To manage several sessions and see which agents need your input, try one of these multiplexers:
+
+- [Herdr](https://herdr.dev) organizes agents by project and task. The desktop app and [Herdr TUI](https://herdr.dev/tui/) manage separate sessions. See the [Herdr workstation guide](https://github.com/drafael/dotfiles/blob/master/share/HERDR.md) for configuration and keybindings.
+- [Rex](https://www.superlogical.com/rex) lets you reconnect to local or remote sessions from another device. With the Rex CLI installed, your agent can use the [`rex` skill](skills/rex/SKILL.md) to open panes, run commands, and capture output.
 
 ## Installation
 
