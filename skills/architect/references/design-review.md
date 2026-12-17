@@ -1,6 +1,6 @@
 # Design review
 
-Use this checklist to pressure-test a non-trivial structural design before implementation. A match is a reason to investigate, not an automatic rejection. Keep legitimate domain complexity and prefer a direct function when no deeper boundary is needed.
+Use this guide when the design spans several responsibilities or a choice is hard to reverse. Focus on a real caller and the decisions that affect it. The signals below prompt questions, not automatic rejections.
 
 ## Interface depth
 
@@ -28,7 +28,13 @@ Common signs include:
 
 Parse or adapt external representations at their boundary when the domain can own a stable internal form. Do not hide a detail that callers genuinely need to control.
 
-## Temporal decomposition
+## Cohesion and dependency direction
+
+Identify the decision each component owns and the reasons it might change. Keep rules together when one requirement must change them together. Similar code can serve independent policies.
+
+Trace which component imports, calls, or configures the other. If replacing a storage adapter would force unrelated changes to the domain rule, find the detail that crossed the boundary. Move it back to the adapter before introducing a new interface. Prefer an existing boundary when it already provides that separation.
+
+## Responsibilities split by execution order
 
 Check whether modules are divided by execution order rather than by the knowledge and invariants they own. Separate load, validate, transform, and save stages can scatter one representation and its rules across several boundaries.
 
@@ -38,7 +44,7 @@ Keep operations together when they protect the same domain decision, even if the
 
 Find methods or modules that forward the same arguments and result without adding policy, adaptation, ownership, or a distinct abstraction.
 
-Remove the layer or move responsibility to the component that can complete the operation. Keep a forwarding boundary when it enforces authorization, translation, transaction ownership, compatibility, observability, or another real policy.
+Consider removing the layer or moving responsibility to the component that completes the operation. First check for policy outside the method body. A forwarding method may be the transaction boundary through a framework proxy, or the only supported public entry point. Preserve authorization, translation, compatibility, and observability where required.
 
 ## Data and access patterns
 
@@ -51,6 +57,18 @@ Trace each dominant operation through the proposed structures:
 - persistence and serialization.
 
 If a required index, cache, or parallel structure is deferred without an ownership or consistency story, reconsider the primary shape. Do not optimize an access pattern that is not demonstrated or consequential.
+
+## Data models
+
+Use an actual input and result to test the representation:
+
+- Which combinations of values are invalid? Can a result contain both a value and an error, or neither? Model partial success only if it is a real outcome.
+- Does equality mean the same entity, the same contents, or the same instance? What should an update preserve?
+- Is an absent value different from an empty value or an explicit request to clear it?
+- Who can mutate a collection? Does the caller receive a snapshot or a live view? Are order and duplicates significant?
+- Which state transitions are legal? Where does the system reject an invalid transition, including input from outside the type system?
+
+Keep a simple representation when it expresses the rules. An extra hierarchy is not a substitute for checking incoming data.
 
 ## Sources of truth and invariants
 
@@ -70,11 +88,15 @@ Identify every writer and resource owner. If more than one actor can write, defi
 
 Check creation, cancellation, shutdown, cleanup, and partial failure for stateful or resource-owning components. Separation and merge may be clearer than shared mutation when the domain permits it, but do not force that pattern when the state is inherently shared.
 
-## Reader coordination cost
+## Cost of understanding and changing the design
 
 Trace one representative operation end to end. Reconsider the shape when understanding it requires reconstructing one decision across many files, pass-through calls, or duplicated configuration points.
 
 Short call chains are not a numeric rule. Add a boundary when it hides meaningful complexity; remove one when it only relocates navigation.
+
+Trace a likely change through the affected components. For example, if a supported import format changes a field name, which parsers, callers, and stored records must change? Distinguish a real protocol change from an internal detail that spread unnecessarily.
+
+Check reversibility. A private mapping is usually easy to replace. A published field or persisted identifier may outlive the release that introduced it. Identify the evidence needed before committing to a hard-to-reverse choice.
 
 ## Speculative structure
 
@@ -86,4 +108,4 @@ Challenge:
 - configuration for choices the product does not support;
 - new lifecycle or ownership machinery created only for tests.
 
-Keep an abstraction when several current consumers need it or an established contract requires it. Otherwise prefer the local type, function, or module that solves the demonstrated problem.
+Prefer composition of existing capabilities to a new framework. Share an abstraction when several current consumers need it or an established contract requires it. A private helper may serve one caller when it names a coherent rule or reduces nesting.
