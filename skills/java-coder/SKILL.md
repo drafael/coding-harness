@@ -146,15 +146,14 @@ someMethodWithLambda(e -> {
 someMethod(firstArgument, secondArgument);
 ```
 
-## Tech Stack
+## Project toolchain and defaults
 
-| Concern       | Choice                                                              |
-|---------------|---------------------------------------------------------------------|
-| Language      | Java 21+ — use modern features (records, sealed classes, patterns) |
-| Framework     | Spring Boot — match the project version; follow Spring idioms      |
-| Build         | Maven (preferred) or Gradle                                        |
-| Persistence   | JPA/Hibernate · PostgreSQL · H2 (tests)                            |
-| Testing       | JUnit 5 · Mockito                                                  |
+Before choosing APIs or changing the build, inspect the affected module's Maven or Gradle configuration, wrapper, Java toolchain, compiler release, dependency management, and CI. Use the repository wrapper when present. The JDK running the build may be newer than the release targeted by the code.
+
+- **Existing projects:** preserve the configured Java release, frameworks, build system, persistence stack, and test dependencies. Do not enable preview features unless the project explicitly supports them at compile time, in tests, and at runtime.
+- **New projects:** prefer a [supported LTS](https://adoptium.net/support/) such as Java 25 when dependencies and deployment targets support it. Java 21 remains a supported choice. Prefer Maven when there is no existing build convention.
+- **Spring applications:** use the project's Spring Boot dependency management. Choose a database and persistence model only when required.
+- **Tests:** follow the project's JUnit Jupiter and Mockito versions. [JUnit 6](https://docs.junit.org/current/user-guide/) requires Java 17 or later at test runtime; it does not require migrating an existing JUnit 5 suite.
 
 ## Spring Boot Rules
 
@@ -166,13 +165,13 @@ For local, primarily single-user Java desktop applications, use the proportional
 
 ## Formatting
 
-Resolve formatting rules in this order — stop at the first match:
+Follow the repository's formatter and CI checks first. For settings they leave open, use:
 
-1. **`.editorconfig`** — if present at the project root, it takes precedence for indent style, indent size, line endings, and charset
+1. **Applicable `.editorconfig` files** for indentation, line endings, and charset.
 2. **IDE code style settings** — check for exported scheme files:
    - IntelliJ IDEA (preferred): `.idea/codeStyles/`, `*.xml` schemes, or `Project.xml`
    - Eclipse: `.settings/org.eclipse.jdt.core.prefs` or a `.xml` formatter profile
-3. **Infer from the codebase** — when neither of the above exists, read several existing source files and match their conventions exactly (indentation, brace style, import ordering, line length, etc.)
+3. **Local conventions** from representative files for any remaining choices, such as import order and wrapping.
 
 Never impose personal formatting preferences. The goal is consistency with what is already there.
 
