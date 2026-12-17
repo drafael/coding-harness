@@ -20,5 +20,5 @@
 - Return `Optional<T>` from methods that may produce no result; avoid returning `null`
 
 **Code Style**
-- Prefer streams and functional pipelines over imperative loops, when it reads clearly
+- Use streams for clear transformations. Keep loops when they express control flow or side effects more directly.
 - For Lombok usage (`@RequiredArgsConstructor` on Spring components, `@Slf4j`, `@Builder`, `@NonNull`, etc.), see the **Lombok** section in `SKILL.md`

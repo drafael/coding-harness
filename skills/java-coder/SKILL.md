@@ -80,8 +80,8 @@ For the full guidance — including the `@RequiredArgsConstructor` / `@Builder` 
 
 - Name schema/domain validation limits: reuse an existing named limit or introduce a descriptive local constant without changing accepted values. Do not merge unrelated limits because their values match or replace every numeric literal mechanically.
 - **Always wrap statement bodies in braces**, even for single-line blocks
-- Prefer `String.formatted(...)` over `+` string concatenation
-- Prefer **stream-based functional iteration** over `for`/`while` loops
+- Use `+` for simple string concatenation and `formatted` when a format string makes the result easier to read. Use the logging framework's parameterized API for logs.
+- Use streams for clear transformations and reductions. Prefer a loop for early exits, stateful processing, or complex error handling.
 - Prefer the **ternary operator** or a **`switch` expression** over `if` statements where it improves clarity
 - Prefer **method references** over equivalent lambdas when the lambda only forwards its argument to a single method or constructor:
   - ✅ `.map(String::toLowerCase)` | ❌ `.map(s -> s.toLowerCase())`
@@ -89,7 +89,7 @@ For the full guidance — including the `@RequiredArgsConstructor` / `@Builder` 
   - ✅ `.map(User::new)` | ❌ `.map(dto -> new User(dto))`
   - ✅ `.filter(Objects::nonNull)` | ❌ `.filter(x -> x != null)`
   - Keep the lambda form when it adds logic (extra arguments, transformation, multiple statements) — readability wins over terseness
-- Prefer **functional interface composition** (`Function.andThen` / `compose`, `Consumer.andThen`, `Predicate.and` / `or` / `negate` / `Predicate.not`) over lambdas that only forward inputs through existing `Function`, `Consumer`, or `Predicate` values — see [`references/functional-composition.md`](references/functional-composition.md) for examples and when to keep the lambda.
+- Compose existing functions, consumers, or predicates when the result makes the operation clearer. See [functional composition](references/functional-composition.md) for examples and exceptions.
 
 ---
 
