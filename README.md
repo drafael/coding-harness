@@ -15,7 +15,7 @@ You can run a coding agent in your usual terminal. To manage several sessions an
 ## Installation
 
 ### Recommended terminal coding agents
-- [Claude Code](https://code.claude.com/docs/en/quickstart#step-1%3A-install-claude-code) - Anthropic’s terminal-native coding agent.
+- [Claude Code](https://code.claude.com/docs/en/quickstart#step-1-install-claude-code) - Anthropic’s terminal-native coding agent.
   - [revdiff plugin](https://github.com/umputun/revdiff?tab=readme-ov-file#claude-code-plugin) - Interactive diff review and annotation workflow.
   - [Codex plugin for Claude Code](https://github.com/openai/codex-plugin-cc#codex-plugin-for-claude-code) - Adds OpenAI Codex integration to Claude Code.
 - [Pi Coding Agent](https://pi.dev) - Extensible terminal coding agent with packages, tools, skills, and TUI support.
@@ -26,30 +26,30 @@ You can run a coding agent in your usual terminal. To manage several sessions an
   - [pi-voice-stt package](https://github.com/cgarrot/pi-voice-stt) - Adds multi-provider voice dictation and audio file transcription.
 
 ### Also worth trying
-- [Codex CLI](https://developers.openai.com/codex/quickstart?setup=cli) with [revdiff plugin](https://github.com/umputun/revdiff?tab=readme-ov-file#codex-plugin) or [Codex app](https://developers.openai.com/codex/quickstart?setup=app)
-- [OpenCode](https://opencode.ai/docs/#install)
+- [Codex CLI](https://learn.chatgpt.com/docs/codex/cli#getting-started) with the [revdiff plugin](https://github.com/umputun/revdiff?tab=readme-ov-file#codex-plugin), or Codex in the [ChatGPT desktop app](https://learn.chatgpt.com/docs/app)
+- [OpenCode](https://opencode.ai/docs/#cli)
 - [GitHub Copilot CLI](https://github.com/github/copilot-cli?tab=readme-ov-file#installation)
 
 ## [Skills](https://agentskills.io/)
 
-To use `coding-harness/skills` in your projects, copy or symlink the `skills` folder to:
+Copy or symlink the `skills` directory to a project or user location below. If the destination already exists, add individual skill directories instead of replacing it.
 
-- For [Claude Code](https://code.claude.com/docs/en/skills#extend-claude-with-skills):
+- For [Claude Code](https://code.claude.com/docs/en/skills#where-skills-live):
   - `project-folder/.claude/skills` or `~/.claude/skills`
-- For [Pi Coding Agent](https://github.com/badlogic/pi-mono/tree/main/packages/coding-agent#skills), [OpenCode](https://opencode.ai/docs/skills#place-files), [Codex](https://developers.openai.com/codex/skills#where-to-save-skills), [Copilot](https://docs.github.com/en/copilot/concepts/agents/about-agent-skills):
+- For [Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/skills.md#add-it-to-pi), [OpenCode](https://opencode.ai/docs/skills/#discovery), [Codex](https://learn.chatgpt.com/docs/build-skills#where-to-save-skills), and [GitHub Copilot](https://docs.github.com/en/copilot/concepts/customizations/agent-skills):
   - `project-folder/.agents/skills` or `~/.agents/skills`
 
 ## Usage and workflow
 
-Ask your coding agent in natural language or use the skill command syntax supported by your host. The examples below use portable prompts; direct skill invocations use `/<skill-name>` explicitly.
+Describe the task in plain language or invoke a skill directly. Slash commands below use Claude Code’s `/<name>` syntax. In Pi, use `/skill:<name>`. In OpenCode, ask for the skill by name or define a [custom command](https://opencode.ai/docs/commands/).
 
 ### Check understanding and sharpen a task
 
-These skills are manual-only. Claude Code uses `/<name>`; Pi uses `/skill:<name>`. In OpenCode, ask to use the skill by name; slash commands require the skill's `opencode/slash` metadata to be enabled.
+Invoke these skills explicitly:
 
 - [`in-your-own-words`](skills/in-your-own-words): restate your goals and the problem to check understanding, without solving it.
-- [`sharpen`](skills/sharpen): deepen a task's methods and evidence without broadening its scope, then rewrite the prompt.
-- [`ketchup`](skills/ketchup): catch up on chat progress and every decision still waiting on you, without starting more work.
+- [`sharpen`](skills/sharpen): rewrite a prompt to clarify the approach and evidence needed without expanding the task.
+- [`ketchup`](skills/ketchup): summarize the conversation and flag decisions or actions waiting on you.
 
 ```text
 /sharpen Review this migration plan for correctness, keeping its scope unchanged.
@@ -103,7 +103,7 @@ The [`blast-radius`](skills/blast-radius) skill is manual-only. Invoke it with a
 /blast-radius Analyze HEAD~1..HEAD.
 ```
 
-It traces credible effects beyond the obvious diff and seeks executable proof for decision-critical safety assumptions.
+It traces what the change could break and reports which assumptions it could verify.
 
 ### Session reflection
 
@@ -113,7 +113,7 @@ The [`reflect`](skills/reflect) skill is manual-only. Invoke it after a substant
 /reflect Review this session and propose evidence-backed improvements.
 ```
 
-It proposes evidence-backed improvements to existing skills and waits for individual approval before editing.
+It suggests improvements to existing skills and waits for your approval before each edit.
 
 ### Learn a codebase
 
@@ -136,22 +136,22 @@ A detailed walkthrough is still an explanation. During a lesson, follow-up quest
 
 ### Write tests
 
-Activate the [`write-tests`](skills/write-tests) and [`test-coverage`](skills/test-coverage) skills:
+Use [`write-tests`](skills/write-tests) to add tests and [`test-coverage`](skills/test-coverage) to find gaps:
 ```text
-write tests for new and modified code
+Write tests for the new and modified code.
 ```
 ```text
-add test and branch coverage for UserController
+Which branches in UserController lack test coverage?
 ```
 
 ### Fix a bug
 
-Activate the [`debug-error`](skills/debug-error) and/or [`clarify`](skills/clarify) skills:
+Use [`debug-error`](skills/debug-error) to troubleshoot an error or [`clarify`](skills/clarify) to investigate an unexpected result:
 ```text
-debug this error: """stack trace or errors in logs"""
+Debug this error: <stack trace or log excerpt>
 ```
 ```text
-clarify why the response status is 500 instead of 201
+Why did the endpoint return HTTP 500 instead of 201?
 ```
 
 For an explicit test-first bug fix, invoke [`tdd`](skills/tdd):
@@ -160,7 +160,7 @@ For an explicit test-first bug fix, invoke [`tdd`](skills/tdd):
 /tdd Fix the parser bug and demonstrate a regression test failing before the fix and passing afterward.
 ```
 
-It uses a focused existing test boundary, avoids broad harness setup, and reports missing execution evidence rather than claiming an unobserved result.
+It uses the existing test setup and reports any result it could not verify.
 
 ### Refactoring
 
