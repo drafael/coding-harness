@@ -22,7 +22,7 @@ Do not overwhelm with multiple questions. One question per message. If a topic n
 
 ### Phase 2: Explore Approaches
 
-Once the problem is understood:
+Once the problem is understood, consider `arena` for comparisons that could change the recommendation, if the skill is available. Reuse the user's constraints and any alternatives already explored. Keep the discussion interactive: present the trade-offs below and leave the decision to the user.
 
 1. **Compare 2-3 approaches when several are credible** and explain their trade-offs
 2. **When one approach is clearly supported**, explain why alternatives do not fit instead of inventing options

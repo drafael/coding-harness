@@ -20,4 +20,6 @@ Before rewriting it, give four concrete answers:
 
 Then provide a rewritten prompt that asks for exactly that deeper work. Preserve the original goal, constraints, effort budget, and user-owned choices. Mark necessary unknowns rather than inventing requirements, evidence, access, or acceptance criteria.
 
+If comparing credible methods could change the outcome, you may suggest `arena` as an optional step in the rewritten prompt. Do not run Arena, select a winner, or require the recipient to have the skill.
+
 Do not turn the exercise into brainstorming alternatives, implementation, or an investigation of the subject. Propose the methods; do not run them. Return the four answers followed by the rewritten prompt, then stop.

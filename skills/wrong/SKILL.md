@@ -53,6 +53,8 @@ After two unsuccessful or unverified attempts at the same issue, stop iterating.
 
 Do not force option lists when one correction is clearly supported.
 
+If the replacement still depends on a disputed assumption, use `arena` when available to challenge it against the new evidence. Do not revive a rejected premise, repeat an earlier comparison, or bypass the user's choice of direction.
+
 ### 5. Validate the new direction
 
 Check the evidence that failed previously and the boundary affected by the correction. For code changes, run focused tests or validation proportional to the change. Do not claim the issue is resolved from reasoning alone when an executable or observable check exists.
