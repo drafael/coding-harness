@@ -4,20 +4,19 @@ Teaches repository-backed code and engineering work through a progressive, evide
 
 ## Activation
 
-Manual only. Use the host's explicit skill-invocation mechanism. In Pi, run:
+To start a lesson directly, use your host's skill command. In Pi:
 
 ```text
-/skill:teach
+/skill:teach Show me how a request moves through this service, one step at a time.
 ```
 
-If a host does not enforce manual-invocation metadata, load the skill explicitly before asking it to teach. Ordinary code explanations remain with `explain-code`.
+On hosts that support automatic selection, ask for a lesson in plain language:
 
-Example requests after invocation:
+- “Teach me how request retries work in this service.”
+- “Help me learn this subsystem one concept at a time.”
+- “Give me practice predicting how this state machine responds to events.”
 
-- "Teach me how request retries work in this service."
-- "Help me understand this diff and why the state transition is necessary."
-- "Teach me the event-processing subsystem one layer at a time."
-- "Show me how this component fits into the application architecture."
+An ordinary walkthrough belongs to `explain-code`. A request for more detail alone does not start a lesson. Follow-up questions during a lesson stay in that conversation.
 
 ## Behavior
 
@@ -37,7 +36,7 @@ When installed and loadable, `teach` can use `explain-code` for mechanics, `clar
 - `code-review` owns defects, risks, and architectural criticism.
 - `brainstorm` owns future designs and alternatives.
 - `technical-writing` owns substantial standalone documents.
-- `teach` owns explicitly invoked progressive learning about existing repository work.
+- `teach` guides progressive learning when requested directly or in natural language.
 
 ## Structure
 
