@@ -3,11 +3,11 @@ Reusable agent skills and workflows for everyday development.
 
 ## Prerequisites
 
-Check which [CLI tools](docs/essential-cli-tools.md) your project needs and how your coding agent [connects to a model](docs/prerequisites.md#model-access).
+Install the [CLI tools](docs/essential-cli-tools.md) your project needs. Follow your agent’s setup instructions to sign in, configure an API key, or connect to a supported local model.
 
-### Agentic terminal multiplexers (optional)
+### Recommended agentic terminal multiplexers
 
-You can run a coding agent in your usual terminal. To manage several sessions and see which agents need your input, try one of these multiplexers:
+Use Herdr or Rex to manage multiple coding sessions and see which agents need your input.
 
 - [Herdr](https://herdr.dev) organizes agents by project and task. The desktop app and [Herdr TUI](https://herdr.dev/tui/) manage separate sessions. See the [Herdr workstation guide](https://github.com/drafael/dotfiles/blob/master/share/HERDR.md) for configuration and keybindings.
 - [Rex](https://www.superlogical.com/rex) lets you reconnect to local or remote sessions from another device. With the Rex CLI installed, your agent can use the [`rex` skill](skills/rex/SKILL.md) to open panes, run commands, and capture output.
