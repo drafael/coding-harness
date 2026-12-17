@@ -7,7 +7,7 @@ license: See LICENSE
 
 # Architect
 
-Turn an understood engineering problem into a structural design that an implementer can follow without rediscovering its boundaries.
+Design the smallest structure that meets the agreed requirements. Show how a caller uses it, who owns each decision, and how an implementer can check the result.
 
 ## Invocation and boundary
 
@@ -43,11 +43,22 @@ When installed and loadable:
 
 These skills are optional. When one is unavailable, perform the smallest equivalent local investigation, comparison, or prose check here. Do not claim that an unavailable skill ran, repeat evidence already established, or require a named model, provider, tool, command, or agent harness.
 
-## Ground the system
+## Match the design to the question
 
-Build the smallest accurate model of the systems the design will touch. Naming files is not grounding.
+Match the level of detail to the decision, not the size of the repository:
 
-Trace relevant:
+| Scope | What the implementer needs |
+|---|---|
+| Local | The call, signature, data shape, and rule the function enforces. |
+| Component | Its public interface, responsibilities, dependencies, and failure behavior. |
+| Subsystem | How modules interact, where state lives, and which contracts connect them. |
+| Across systems | How independently deployed components remain compatible, including any migration constraints. |
+
+For a cache key, a function and two examples of keys that must differ may be enough. Do not turn a local decision into a system design.
+
+## Understand the existing implementation
+
+Start with the caller affected by the change. Trace only what constrains the design:
 
 - callers and entry points;
 - current ownership and module boundaries;
@@ -56,31 +67,24 @@ Trace relevant:
 - configuration, persistence, and external contracts;
 - tests and documented compatibility constraints.
 
-Distinguish observed mechanics, documented contracts, historical rationale, and unknowns. Treat existing structure as a constraint only when evidence establishes that it must remain. For genuinely greenfield work, state the available constraints and skip repository tracing that has no target.
+Separate what the code does from what the contract requires. Check which callers depend on the current behavior. Do not preserve a structure solely because it exists. For a new system, start from requirements and state which constraints remain assumptions.
 
 ## Design from caller usage
 
 Write realistic caller usage before defining types. Show what a caller imports or receives, what it supplies, what it invokes, and what returns or fails. Use two or three examples when materially different call patterns exist; do not invent consumers to fill a quota.
 
-Derive the shape from that usage:
+1. Trace the main operations, such as lookup, ordered iteration, update, or merge. Choose data structures that support those operations.
+2. Define the smallest types and signatures that let callers complete their tasks. Keep transport, framework, and storage details private unless callers need to control them.
+3. Name the owner of each rule, authoritative value, and resource. Show where the design prevents invalid states and where runtime checks are still necessary.
+4. Trace the relevant error and cleanup paths. Address cancellation, concurrent writes, retries, partial failure, and persistence only where they affect the contract.
 
-1. Choose core data structures and trace every dominant lookup, update, iteration, and merge through them.
-2. Define the smallest public types and signatures that serve the callers.
-3. Assign each invariant and source of truth to one owning module.
-4. Keep transport, storage, framework, and representation details behind their boundaries unless callers genuinely own them.
-5. Make validation and error behavior explicit at trust and type boundaries.
-6. Address state ownership, concurrent writers, cancellation, idempotency, partial failure, persistence, compatibility, and cleanup only where the problem makes them relevant.
-7. Encode invariants structurally when the target language permits it; use runtime validation when types cannot establish them.
+## Decide whether a new boundary helps
 
-Prefer a small interface that hides meaningful policy and coordination. Do not replace a direct function with a service, framework, extension point, or generic protocol without multiple current consumers or an existing contract that requires it.
+Start with the existing component or a direct function. Before adding a layer, explain which decision it hides, who benefits, and what becomes easier to change or verify. Weigh that benefit against the extra calls and coordination. A shared abstraction needs multiple current consumers or an established contract. A private helper can name a meaningful step for one caller.
 
-## Explore proportionally
+When credible alternatives differ in ownership, caller impact, or failure behavior, use `arena` if available. Compare the same caller examples and constraints. If only one option fits, explain why without inventing alternatives.
 
-When credible designs differ in ownership, caller impact, or failure behavior, use `arena` if available to compare the differences that could change the decision. Start with caller examples. Request competing complete designs only when the user asks or sketches cannot settle a material trade-off. Give each attempt the same constraints and require caller usage, data shape, interfaces, module ownership, and rationale. The result remains a design unless implementation is authorized.
-
-If `arena` is unavailable, compare the viable shapes here. When complete alternatives are needed, draft them separately from the same requirements and disclose the weaker independence of sequential attempts.
-
-When one shape is clearly supported, present it and explain why apparent alternatives do not fit. Do not manufacture alternatives or invoke a multi-candidate workflow to satisfy a quota.
+If `arena` is unavailable, compare the options locally. Produce complete competing designs only on request or when sketches cannot resolve a material trade-off. Use the same requirements for each, show the interface, data, and ownership, and disclose when one author produced all candidates sequentially. Comparison does not authorize implementation.
 
 ## Pressure-test the shape
 
