@@ -60,7 +60,9 @@ Distinguish observed mechanics, documented contracts, historical rationale, and 
 
 ## Design from caller usage
 
-Write realistic caller usage before defining types. Show what a caller imports or receives, what it supplies, what it invokes, and what returns or fails. Use two or three examples when materially different call patterns exist; do not invent consumers to fill a quota.
+Show a realistic call before defining types. Include the dependency the caller receives, its inputs, the result, and how the caller handles a relevant failure. Add another example only if it changes the design. For a new API, label proposed usage rather than inventing an existing consumer.
+
+For examples of deriving a signature, representation, or boundary from a caller's needs, see [Design examples](references/design-examples.md). Use the project's own callers in the answer.
 
 Derive the shape from that usage:
 
