@@ -26,16 +26,15 @@ These are non-negotiable standards. Apply them to every piece of Java or Spring 
 
 These rules are mandatory for implementation, debugging, security, reliability, and review work:
 
-- Start from the concrete failure and change the narrowest responsible boundary.
+- Start from the requested behavior, a reproduced failure, or a specific risk. Change only the code responsible.
 - Do not redesign neighboring subsystems unless the user explicitly approves that expanded scope.
 - Prefer a local method or class change over a new service, framework, protocol, ownership model, or lifecycle abstraction.
-- A new abstraction needs multiple current production consumers or a clear existing contract. A hypothetical future consumer does not count.
+- Share an abstraction only when multiple current consumers need it or an existing contract requires it. A private helper can have one caller when it names a meaningful step or reduces nesting.
 - Before adding more than a few production types or crossing subsystem boundaries, pause and present the simpler alternative and regression risk to the user.
-- A plan is not evidence that every proposed mechanism is necessary. Revalidate each step against what investigation and tests actually demonstrate.
+- Recheck the plan as evidence emerges. Drop steps that the implementation or tests no longer justify.
 - Do not add production APIs or hooks solely to simulate implausible failures in tests.
-- Do not preserve failed approaches as compatibility scaffolding. Revert to the last known-good behavior, isolate the failing boundary, and try the smallest different fix.
-- After two unsuccessful or unverified attempts at the same issue, stop iterating. Reassess the premise, trace the full data/control path, and require boundary-appropriate evidence.
-- Before completion, audit the whole diff and remove speculative limits, dead helpers, duplicate lifecycle paths, unused dependencies, and one-consumer abstractions.
+- Revert failed approaches rather than layering fixes. After two failed or unverified attempts at the same issue, stop editing and trace the complete execution path. Identify what would verify the next change. Report missing verification separately from observed failures.
+- Review the full diff. Remove dead experiments, arbitrary limits, unused dependencies, redundant cleanup paths, and abstractions without a current purpose.
 
 For local Java desktop applications, load [`references/desktop-apps.md`](references/desktop-apps.md) before making security, lifecycle, shutdown, native-view, rendering, or resource-ownership changes.
 
