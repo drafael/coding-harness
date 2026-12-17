@@ -32,7 +32,8 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
 
 3. **Refactor incrementally**
    - Make one coherent, reversible change at a time.
-   - Prefer rename, inline, delete, simplify, or local extraction before new types or architecture.
+   - Prefer a local rename, deletion, inline change, or extraction before introducing new types. Use [Refactoring techniques](references/refactoring-techniques.md) when choosing between transformations or checking how a rewrite might change behavior.
+   - Do not switch styles just because one looks more modern. Compare what callers observe and what the next maintainer must understand.
    - Use existing project primitives and dependencies.
    - Repeat the baseline checks after each meaningful step under comparable conditions. Investigate differences before proceeding. State which behaviors the checks exercised and what remains unverified.
 
