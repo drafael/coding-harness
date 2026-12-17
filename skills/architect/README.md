@@ -28,7 +28,7 @@ The first two requests authorize design only. The third explicitly includes impl
 - Returns the design in the response unless the user requests a persistent destination.
 - Begins implementation only after explicit authorization and treats repeated same-cause deviations as evidence that the architecture needs revision.
 
-For one clearly supported shape, the skill does not invent alternatives. When several candidates are warranted but `arena` is unavailable, it performs a disclosed sequential fallback with weaker independence.
+When one design clearly fits, use it. Otherwise compare the differences that affect callers before investing in complete designs. If `arena` is unavailable, compare the alternatives locally.
 
 ## Optional composition
 
@@ -37,7 +37,7 @@ When installed and loadable, `architect` can use:
 - `explain-code` for current mechanics;
 - `clarify` for expectation mismatches or historical rationale;
 - `brainstorm` for unresolved future behavior or ownership;
-- `arena` for independent whole-shape candidates and coherent synthesis;
+- `arena` to compare structural alternatives or synthesize competing designs;
 - project coding skills for implementation conventions;
 - `technical-writing` for a substantial persistent design artifact;
 - `unslop` for the final prose pass.
@@ -48,7 +48,7 @@ These integrations are optional. The core includes local fallbacks and does not 
 
 - `brainstorm` explores unresolved future behavior, ownership, and substantive alternatives.
 - `architect` turns an understood problem into an implementation-ready structural design.
-- `arena` generates and synthesizes several attempts at the same artifact.
+- `arena` evaluates options against the same constraints. The architect remains responsible for the design.
 - `explain-code` describes current mechanics without redesigning them.
 - `code-review` finds defects and risks in existing code or diffs.
 - Project coding skills govern language, framework, build, test, and implementation conventions.

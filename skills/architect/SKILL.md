@@ -76,9 +76,9 @@ Prefer a small interface that hides meaningful policy and coordination. Do not r
 
 ## Explore proportionally
 
-Use `arena` only when several credible whole shapes exist, an ownership decision is consequential, uncertainty makes the first shape risky, or the user explicitly requests it. Give every candidate the same grounding and require complete caller usage, data shape, interfaces, module ownership, and rationale.
+When credible designs differ in ownership, caller impact, or failure behavior, use `arena` if available to compare the differences that could change the decision. Start with caller examples. Request competing complete designs only when the user asks or sketches cannot settle a material trade-off. Give each attempt the same constraints and require caller usage, data shape, interfaces, module ownership, and rationale. The result remains a design unless implementation is authorized.
 
-When `arena` is unavailable but comparison is warranted, produce at least two structurally independent sketches from the same frame, compare them against explicit criteria, and disclose that sequential parent-only attempts have weaker independence. Do not let one sketch become an incremental edit of the other.
+If `arena` is unavailable, compare the viable shapes here. When complete alternatives are needed, draft them separately from the same requirements and disclose the weaker independence of sequential attempts.
 
 When one shape is clearly supported, present it and explain why apparent alternatives do not fit. Do not manufacture alternatives or invoke a multi-candidate workflow to satisfy a quota.
 
