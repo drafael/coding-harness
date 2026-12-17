@@ -1,118 +1,71 @@
 ---
 name: clarify
-description: Investigate expected-versus-actual behavior, suspected defects, and historical design rationale. Use when someone asks why observed behavior differs from expectations, whether behavior is wrong, or why a design decision exists. Use explain-code for neutral questions about what code does or how it works, and wrong when the user rejects the assistant's current approach.
+description: Investigate unexpected behavior, suspected defects, or why a design decision was made. Use when a result differs from expectations or the user asks whether it is correct. Use explain-code for ordinary walkthroughs and wrong when the user rejects the assistant's approach.
 license: See LICENSE
 ---
 
 # Clarify
 
-Turn confusion into an evidence-backed explanation. Determine what happens, what was expected, why the gap exists, and whether anything should change.
+Explain what caused the result, whether it matches the applicable contract, or why someone made a decision. Start with the question the user actually asked. Do not assume either the user or the software is wrong.
 
-## Core posture
+## Identify the question
 
-Do not assume the person is mistaken or that the system is broken. Treat both as hypotheses.
+The word “why” can mean different things:
 
-Separate these questions:
+| Question | What to establish |
+|---|---|
+| Why did I get `null` instead of a user? | The input, condition, and branch that produce the result. |
+| Shouldn't it throw instead? | What the caller expects and what the relevant contract promises. |
+| Why did we choose `null`? | What the decision record or contemporaneous evidence says. |
+| Do we still need that behavior? | Which callers or constraints still depend on it today. |
 
-- **Mechanics:** What does the system do now, and how?
-- **Expectation:** What did the person expect, and what contract supports that expectation?
-- **Rationale:** Why was the current design chosen or retained?
-- **Assessment:** Is this intended behavior, a configuration or documentation problem, a defect, or still unknown?
+Answer mixed questions separately. A current dependency does not explain the original decision. An original reason may no longer apply.
 
-Code can establish current mechanics. Code shape alone rarely proves historical intent. Comments, tests, commits, reviews, tickets, documents, incidents, and conversations may provide rationale.
+Use the conversation to identify the target. Ask one focused question if the answer depends on a missing detail, such as the deployed version. Do not ask for an expected result when the user only wants the history.
 
-## Load references only when needed
+## Work with other skills
 
-Routine behavior mismatches should use this file alone.
-
-- Read [references/historical-rationale.md](references/historical-rationale.md) for design intent, rejected alternatives, unexplained thresholds, regressions, postmortems, or “why does this code still exist?”
-- Read [references/evidence-and-confidence.md](references/evidence-and-confidence.md) when rationale is indirect, sources conflict, the answer is consequential, or confidence must be calibrated explicitly.
-
-## Route the question
-
-Classify the request before investigating:
-
-1. **Current behavior mismatch:** expected X, observed Y.
-2. **Mechanics needed for diagnosis:** current flow must be established to resolve a mismatch.
-3. **Historical rationale:** asks why a design, constraint, threshold, or workaround exists.
-4. **Potential defect:** observed behavior appears to violate a contract or reasonable expectation.
-5. **Mixed:** requires separate answers about current mechanics and historical motivation.
-
-Route neutral walkthroughs of what code does or how it works to `explain-code`. Route explicit rejection of the assistant's previous answer, plan, implementation, or problem-solving direction to `wrong`. Keep reports that the software, configuration, or documentation is wrong here. In short: “how does this work?” needs explanation, “why does this behave incorrectly?” needs clarification, and “your approach is wrong” needs a reset.
-
-Use conversation context when the target is clear. Ask one focused question only when investigating the wrong target would waste meaningful effort or risk changing the wrong thing.
+- Use `explain-code` for a neutral walkthrough, or to trace the mechanism needed for a diagnosis. Use `wrong` when the user rejects the assistant's answer or approach.
+- If another skill requested an investigation, return the findings to it. Reuse prior evidence, respect the requested scope and format, and do not route the question back to the caller.
+- If a companion skill is unavailable, continue locally. No skill grants additional permission to access systems, delegate work, or change files. Redact secrets and private data from evidence.
 
 ## Investigate current behavior
 
-1. State the expected and observed behavior in concrete terms. Do not invent either side.
-2. Identify the relevant target: files, symbols, configuration, inputs, environment, and version.
-3. Inspect the smallest useful evidence set:
-   - implementation and callers;
-   - configuration and defaults;
-   - tests and documented contracts;
-   - runtime output, logs, or reproduction evidence when available;
-   - recent changes when behavior may have shifted.
-4. Trace the relevant data or control flow when a local reading is insufficient.
-5. Compare implementation, documentation, configuration, and observation. Record contradictions instead of smoothing them over.
+1. Identify the expected and reported results, if known. Distinguish what the user observed from what you reproduced.
+2. Check the relevant input, caller, version, configuration, and environment. Locate the contract that applies there.
+3. Trace the path to the first point where behavior differs from the expectation. Check implementation, defaults, callers, and tests. Inspect history only if the question or evidence warrants it.
+4. When competing explanations would change the next action, use `arena` if available to compare their predictions. Choose the smallest safe check that distinguishes them. A plausible cause is not a confirmed diagnosis.
+5. For consequential runtime claims, use `verify-and-show-evidence` when available and permitted. If you cannot exercise the relevant path, state what remains unverified and which observation would settle it.
 
-Do not guess from framework conventions when repository evidence is available. Do not broaden into historical archaeology unless the question asks for intent or current evidence cannot explain the discrepancy.
+For example, a retry loop in the source does not establish that a production request reached it. Check which version ran, whether retries were enabled, and whether the error qualified.
 
 ## Investigate rationale
 
-For historical-intent questions, load the rationale reference and scale the search to the decision’s impact and ambiguity. Anchor the search in concrete code, then inspect available history and decision records. Treat the user’s proposed explanation as one hypothesis, not the conclusion.
+For questions about original intent, rejected alternatives, or the history of a regression, use [Historical rationale](references/historical-rationale.md). Start from a symbol, threshold, or change and look for a source that explains the decision.
 
-Claims about intent require explicit evidence or calibrated inference. A source search that returns nothing establishes only that the search found nothing, not that no rationale ever existed.
+Separate the reason recorded at the time from later explanations. If no record answers the question, name the gap. A search that finds nothing does not prove nobody documented the decision.
+
+Use [Evidence and confidence](references/evidence-and-confidence.md) for indirect, conflicting, or consequential evidence. Routine mismatches rarely need either reference.
 
 ## Assess the result
 
-Use the narrowest supported outcome:
+Choose the narrowest conclusion the evidence supports:
 
-- **Intended behavior:** implementation matches the relevant contract.
-- **Mental-model mismatch:** the expectation came from a different version, project, concept, or undocumented assumption.
-- **Configuration issue:** supported behavior is disabled or configured differently.
-- **Documentation issue:** behavior is coherent, but the documentation is missing, stale, or misleading.
-- **Implementation defect:** behavior violates the contract or produces an unintended result.
-- **Design concern:** behavior is intentional but the trade-off is no longer acceptable.
-- **Unknown:** available evidence does not resolve the question.
-
-Do not label something “user error.” Explain the specific mismatch and its evidence.
+- **Matches the contract:** name the applicable rule. If the expectation came from another version or a different default, explain the difference without assigning blame.
+- **Configuration issue:** identify the effective setting and its source, or say what you could not verify.
+- **Documentation issue:** show where the description is stale, incomplete, or misleading.
+- **Implementation defect:** identify the violated contract and the affected cases.
+- **Design concern:** distinguish a current trade-off from a defect. Do not assume the user wants a redesign.
+- **Unknown:** name the unresolved question and any conflicting evidence.
 
 ## Explain
 
 Match the response to the complexity of the question. A simple misunderstanding may need only a short paragraph. Use sections only when they improve navigation.
 
-A complete explanation normally covers:
+Lead with the finding. Show the condition that explains the outcome and cite the relevant path, symbol, or lines. For intent, cite the decision record, commit, review, or other source that states the reason. Label inference and keep unresolved contradictions visible.
 
-- what was expected;
-- what actually happens;
-- the evidence that establishes each;
-- why the gap exists, distinguishing documented rationale from inference;
-- the assessment and next action, if any.
+## When a change is warranted
 
-Cite file paths and line ranges for mechanics. Cite commits, reviews, tickets, documents, incidents, or comments for historical intent. Name important gaps and contradictory evidence.
+An explanation request is not permission to edit. If a change would help, say what would change, who could be affected, and how to verify the correction. Compare remedies only when a real trade-off matters.
 
-Keep the tone direct and respectful. Acknowledge that the expectation was understandable when the contract, naming, or documentation reasonably suggests it. Avoid canned reassurance, blame, and unnecessary tutorials.
-
-## Deciding whether to fix
-
-Clarification comes before modification. If the user requested only an explanation, do not silently edit code or documentation.
-
-When evidence confirms a problem:
-
-1. State the problem and its impact.
-2. Describe scope as trivial, localized, moderate, significant, or architectural, with a reason.
-3. Present alternatives only when real trade-offs exist.
-4. Ask for confirmation when the fix expands scope, changes behavior, or was not requested.
-5. Use a planning workflow when the change needs one; otherwise provide or apply the smallest appropriate fix using the host’s available capabilities.
-
-Do not force a formal plan for a trivial correction, and do not implement a consequential change merely because the investigation found one.
-
-## Final check
-
-Before answering, verify:
-
-- Did I distinguish mechanics, expectation, rationale, and assessment?
-- Is every claim supported, clearly inferred, or marked unknown?
-- Did I treat the user’s hypothesis independently?
-- Did I preserve contradictions and evidence gaps?
-- Is the response proportional to the question?
+If the user already requested a fix, use the appropriate debugging or implementation workflow within that scope. Ask before expanding the change or deciding an unresolved requirement. Do not repeat the investigation or require a separate plan for a small, understood correction.
