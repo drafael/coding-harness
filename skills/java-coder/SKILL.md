@@ -8,14 +8,12 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 
 ## Activation Scope
 
-This skill is mandatory for every task in a Java codebase, not only direct Java source edits. Apply it while planning, investigating, debugging, reviewing, testing, changing Maven or Gradle configuration and dependencies, analyzing security or performance, and updating Java-related documentation. Load task-relevant files under `references/` before making decisions or changes.
-
-These are non-negotiable standards. Apply them to every piece of Java or Spring Boot code you write or modify.
+Apply these standards to every task in a Java codebase, including planning, reviews, build changes, and documentation. Load the relevant files under `references/` before making decisions or changes.
 
 ## General
 
-- **Favor readability over cleverness** — write for the next person who reads this code
-- **Comment only complex or non-obvious logic** — never restate what the code already expresses
+- Favor readable code over clever shortcuts.
+- Explain non-obvious constraints and decisions in comments. Do not restate the code.
 - **Choose names that reveal intent** for variables, methods, and classes
   - Exception: catch-block variables should be a single character by default (e.g., `catch (Exception e)`, `catch (Throwable t)`),
     - or `catch (Exception ignored)` for empty catch blocks,

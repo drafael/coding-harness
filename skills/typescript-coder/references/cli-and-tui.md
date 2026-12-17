@@ -87,7 +87,7 @@ On normal exit, error, interrupt, cancellation, or suspension, restore what the 
 - Signal and resize handlers.
 - Framework renderer resources.
 
-Use `try/finally` or the framework lifecycle. Make cleanup idempotent. Test crash/error paths; a beautiful happy path does not excuse leaving the user's terminal broken.
+Use `try/finally` or the framework lifecycle. Make cleanup idempotent. Test that the terminal returns to its previous state after errors and interruptions.
 
 ## Layout, Input, and Accessibility
 

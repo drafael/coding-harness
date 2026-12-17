@@ -9,7 +9,7 @@ The skill activates for TypeScript and mixed TypeScript projects and applies to 
 Supported profiles:
 
 - Node.js and Bun applications
-- Existing Deno projects at preservation depth
+- Existing Deno projects using their own tooling
 - Backend: Express, Fastify, NestJS, Hono, and framework-neutral services
 - Frontend: React/Next.js, Vue/Nuxt, Angular, Svelte/SvelteKit
 - CLI and TUI applications
@@ -48,7 +48,7 @@ It should not activate automatically for a JavaScript-only project with no maint
 
 ## Limitations
 
-- Deno is supported at preservation depth rather than equal depth with Node.js and Bun.
+- The Deno guidance covers maintaining existing projects, not choosing Deno for a new application.
 - React Native, specialized edge runtimes, and dual ESM/CommonJS library publication are not covered deeply in v1.
 - Framework and tool defaults change quickly; installed-version documentation still governs migrations and version-specific APIs.
 - Organization-specific architecture, compliance, deployment, and release policy takes precedence.
