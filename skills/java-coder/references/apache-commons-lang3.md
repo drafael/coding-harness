@@ -56,7 +56,7 @@ If **Apache Commons Lang v3+** is already on the classpath, use it heavily and a
 - The non-deprecated, single-form `StringUtils` methods (`isBlank`, `isEmpty`, `isNotBlank`, `isNotEmpty`, `defaultIfBlank`, `trimToNull`, `trimToEmpty`, `substringBefore`, `capitalize`, etc.) remain on `StringUtils` — keep using them.
 - When migrating an existing file, update **every** deprecated call you touch in that file, not just the one you came for.
 
-**Validation in public APIs** — use `Validate` for argument validation in public methods, **except for non-`String` reference null-checks** (those belong to Lombok's `@NonNull` — see the Lombok section in `SKILL.md`):
+**Public API validation** — check required arguments at the entry point. Use the constraint the API promises: `notBlank` rejects whitespace and empty strings as well as null.
 
 ```java
 Validate.notBlank(strParam, "strParam should not be blank");
@@ -64,7 +64,6 @@ Validate.isTrue(amount > 0, "amount must be positive, got: %d", amount);
 Validate.notEmpty(items, "items must not be empty");
 ```
 
-- Always include a descriptive message identifying the parameter and the violated constraint
-- Use `Validate` at the **entry points of public APIs** — do not pollute internal/private methods with redundant checks already enforced upstream
-- ❌ **Never use `Validate.notNull(param, ...)` on a non-`String` reference parameter when Lombok is on the classpath** — use `@NonNull` on the parameter declaration instead. `Validate.notNull` is reserved for nulls that cannot be expressed at the parameter site (e.g., nested fields, values returned from a call)
-- ✅ **If Lombok is *not* on the classpath**, `Validate.notNull(param, "param must not be null")` becomes the required fallback for non-`String` reference parameter null-checks — apply it consistently at public API entry points
+- Name the parameter and constraint in the message without including sensitive values.
+- Preserve intentional nulls, empty values, validation order, and exception behavior. Avoid repeating checks already enforced upstream.
+- For required references, follow the project's convention, such as `Validate.notNull`, `Objects.requireNonNull`, or [Lombok's parameter check](lombok.md). Use one check, not several.
