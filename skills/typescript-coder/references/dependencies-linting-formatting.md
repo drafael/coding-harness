@@ -30,7 +30,9 @@ Preserve the installed ESLint generation and configuration unless migration is r
 - Ensure config files, tests, generated code, scripts, and package boundaries are either included intentionally or ignored intentionally.
 - Keep CI lint non-writing. `--fix` is an editing operation, not validation.
 
-Type-aware rules are especially valuable for floating promises, unsafe values, promise misuse, and unnecessary conditions. Do not enable every strict/stylistic rule mechanically; some presets are intentionally opinionated and may change across versions.
+Before upgrading, check the [typescript-eslint compatibility ranges](https://typescript-eslint.io/users/dependency-versions/) for Node, ESLint, and TypeScript. Verify the compiler API used by the parser, not just the CLI version. See [compiler upgrades](language-and-tsconfig.md#compiler-upgrades).
+
+For typed linting, consider `no-floating-promises` and `no-misused-promises` for async code, `no-unsafe-assignment` and `no-unsafe-return` for untyped boundaries, and `switch-exhaustiveness-check` for closed unions. Start from the installed preset and add rules for demonstrated gaps. Avoid enabling every strict or stylistic rule mechanically.
 
 ## Formatting Authority
 
