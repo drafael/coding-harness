@@ -88,14 +88,11 @@ Explain what happens rather than listing files, functions, constants, or types. 
 
 Give each concept one stable name. Preserve precise project terminology and define unfamiliar terms when needed. Use the person's action as the viewpoint when that makes a flow easier to follow.
 
-Use a visual only when it teaches a relationship more clearly than prose:
+Use an inline trace, table, or diagram when it explains a difficult step better than prose. Start with one example and add a concept at a time.
 
-- prefer portable text or Mermaid supported by the environment;
-- keep a simple relationship in one diagram;
-- for a crowded relationship, use a short sequence in which each diagram adds one concept;
-- fall back to prose when no suitable visual format is available.
+If `diagram-design` is available and a report would help, make a specific offer: “Would an HTML walkthrough showing the caller, proxy, and transaction boundary help?” A request for more detail alone is not confirmation.
 
-Do not impose a component-count rule, require image generation, or add decorative diagrams.
+Keep the lesson read-only. Wait for an explicit request or confirmation before generating HTML. Treat the report as a separate deliverable. Follow the skill's profile checks and `references/engineering-reports.md`. Make the report self-contained and check it offline. Reuse the lesson's example, distinguish illustrative steps from measured behavior, and omit sensitive data. If files are not permitted or the skill is unavailable, continue inline.
 
 ## Style and output
 
