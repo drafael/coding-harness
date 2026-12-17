@@ -73,7 +73,9 @@ Separate what the code does from what the contract requires. Check which callers
 
 ## Design from caller usage
 
-Write realistic caller usage before defining types. Show what a caller imports or receives, what it supplies, what it invokes, and what returns or fails. Use two or three examples when materially different call patterns exist; do not invent consumers to fill a quota.
+Show a realistic call before defining types. Include the dependency the caller receives, its inputs, the result, and how the caller handles a relevant failure. Add another example only if it changes the design. For a new API, label proposed usage rather than inventing an existing consumer.
+
+For examples of deriving a signature, representation, or boundary from a caller's needs, see [Design examples](references/design-examples.md). Use the project's own callers in the answer.
 
 1. Trace the main operations, such as lookup, ordered iteration, update, or merge. Choose data structures that support those operations.
 2. Define the smallest types and signatures that let callers complete their tasks. Keep transport, framework, and storage details private unless callers need to control them.
