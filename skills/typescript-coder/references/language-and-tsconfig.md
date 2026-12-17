@@ -98,6 +98,14 @@ Preserve `deno.json`/`deno.jsonc`, Deno import conventions, `deno check`, `deno 
 - **`paths`**: affects TypeScript resolution, not necessarily runtime resolution. Configure the actual runtime/bundler or use package imports/exports.
 - **`composite` and references**: useful for independently buildable workspace packages; avoid adding project-reference complexity without a measurable need.
 
+## Compiler upgrades
+
+Keep the installed compiler unless an upgrade is in scope. Check the effective configuration, including inherited options, before accepting a new default.
+
+- [TypeScript 6.0](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-6-0.html) defaults to strict checking, an empty `types` list, and the config directory as `rootDir` for projects with a tsconfig. Check which ambient globals each program needs. If `src/index.ts` now emits to `dist/src/index.js` instead of `dist/index.js`, verify the package entry points and set `rootDir` deliberately.
+- [TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) rejects options deprecated in 6.0, including `baseUrl` and `moduleResolution: "node"` (also called `"node10"`). Rebase affected `paths` entries relative to the configuration file, choose resolution for the executor, and exercise actual runtime imports.
+- The native 7.0 CLI does not ship the previous JavaScript compiler API. Check framework tooling, typed linting, code generators, transformers, and declaration consumers separately. A passing `tsc` run does not prove that tools importing `typescript` still work.
+
 ## Multiple Configs
 
 Use focused configs when environments genuinely differ, for example:
