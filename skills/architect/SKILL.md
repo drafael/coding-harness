@@ -100,47 +100,21 @@ These are diagnostic signals, not automatic failures. Preserve legitimate domain
 
 ## Return the design
 
-For a substantial result, read [references/design-package.md](references/design-package.md). Adapt the package to the task and omit empty sections.
+Lead with the recommendation and the reason it fits. For a local decision, a call, a signature, and a test case may be enough. For a substantial design, use [Design package](references/design-package.md) to select the details an implementer needs.
 
-A useful design normally establishes:
+- Show the caller, data, interface, owners, and relevant failure paths. Explain what changes and what stays compatible.
+- Cite the decisive evidence. Distinguish the inspected implementation, documented requirements, executed checks, and proposed behavior. Label sketches and unimplemented bodies.
+- Explain consequential trade-offs and what would change the recommendation. If an unresolved assumption could invalidate the design, check it within scope or make the recommendation conditional.
+- Order the smallest implementation steps by dependency. State what would verify each important guarantee and which boundaries remain untested.
 
-- the problem and evidence-backed constraints;
-- caller usage;
-- data and interface shape;
-- module ownership and end-to-end flow;
-- relevant invariants, validation, errors, state, and lifecycle behavior;
-- the synthesis decision when multiple candidates were compared;
-- accepted trade-offs and real rejected alternatives;
-- open questions and risks;
-- the smallest dependency-ordered implementation sequence;
-- the verification boundary for implementation.
+## After implementation is authorized
 
-Label pseudocode and unimplemented bodies clearly. Do not present a sketch as compiled or executed code. Keep genuine unknowns visible rather than filling them with a plausible design assumption.
+Follow repository and language guidance. Implement the smallest agreed step and compare the result with the proposed caller usage and acceptance checks. Do not widen the interface silently.
 
-## Follow through after implementation approval
+For an isolated mismatch, check whether the implementation missed a requirement or the design overlooked a case. Correct it locally when the agreed contract still holds.
 
-After explicit implementation approval, follow repository instructions and load applicable project coding guidance when available. Implement the smallest agreed slice, then compare the result with the design.
+Revisit the design when one finding disproves a fundamental assumption **or** repeated workarounds point to the same structural problem. An unsupported transaction boundary can rule out a design immediately. Several callers needing the same internal flag may reveal misplaced ownership.
 
-Treat deviations as evidence. For an isolated mismatch, determine whether a requirement was missed, the design was wrong, or the implementation is overreaching, then make the narrowest correction. Do not silently widen interfaces.
+Stop work that depends on the invalid assumption. Explain the evidence and the smallest revision. Ask before changing an agreed contract or expanding scope. Remove only your own failed experiments, preserve existing work, and repeat the affected checks.
 
-Re-ground and redesign only when repeated deviations share the same cause, for example:
-
-- recurring escape-hatch types, casts, or meaningless optional fields;
-- unrelated edge cases requiring the same special branch;
-- repeated ownership or synchronization workarounds;
-- callers repeatedly learning internal rules;
-- several implementation steps needing the same unplanned parameter or layer.
-
-A hard case or one correction does not condemn the architecture. When the shape is disproven, remove the failed approach instead of preserving compatibility scaffolding for it, incorporate the implementation evidence, subtract unnecessary structure, and design again.
-
-## Final check
-
-Before returning a design or approved implementation, verify:
-
-- real callers can use the proposed surface without learning hidden internals;
-- data structures support the dominant access patterns;
-- every important invariant and mutable state has an owner;
-- complexity is hidden where justified rather than moved into extra layers;
-- trade-offs, unknowns, and evidence limits are explicit;
-- no speculative mechanism or unused extension point remains;
-- persistence, repository, privacy, and implementation-approval boundaries were respected.
+Before finishing, check that the caller examples match the signatures, each important rule has an owner, and the checks cover the behavior you claim to have verified. Report deviations and remaining uncertainty.
