@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Explore unresolved future behavior, architecture, ownership, features, or substantive alternatives through collaborative dialogue before implementation. Use when the user explicitly asks to brainstorm, explore options, or think through a future change, or when another active skill identifies consequential decisions that still need exploration. Use explain-code for neutral current-code walkthroughs, architect when explicitly invoked for implementation-ready structural design, and technical-writing when available to structure an agreed design.
+description: Explore unresolved future behavior, architecture, ownership, features, or substantive alternatives through collaborative dialogue before implementation. Use when the user explicitly asks to brainstorm, explore options, or think through a future change, or when another active skill identifies consequential decisions that still need exploration. Use explain-code for neutral current-code walkthroughs, architect when the user asks for a concrete structural design, and technical-writing when available to structure an agreed design.
 license: See LICENSE
 ---
 
@@ -45,7 +45,7 @@ Do not present entire design at once. Incremental validation catches misundersta
 
 Create an implementation plan only when the user requested one or approves it after the design. When the host can write files and the user wants an artifact, use `YYYY-MM-DD-<topic>.md`; otherwise return the plan in the response.
 
-When `architect` is installed and the user explicitly invokes it, hand off the approved problem and constraints for caller-first types, signatures, data structures, and module boundaries. Do not make this handoff mandatory or reopen approved choices.
+When the user asks for a structural design and `architect` is available, pass along the agreed behavior and constraints. A design request can be in plain language. Do not make this handoff mandatory or reopen approved choices.
 
 When `technical-writing` is installed and loadable, apply it to a substantial plan without reopening approved design decisions.
 

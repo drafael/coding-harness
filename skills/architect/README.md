@@ -4,7 +4,7 @@ Produces an implementation-ready, caller-first structural design for a sufficien
 
 ## Activation
 
-Manual only. Use the host's explicit skill-invocation mechanism. In Pi:
+Ask for a structural design in natural language on hosts that support automatic selection. You can also invoke the skill directly. In Pi:
 
 ```text
 /skill:architect Architect the retry scheduler before implementation.
@@ -17,6 +17,8 @@ Other example requests:
 - "Architect and implement this change, stopping if the agreed shape is disproven."
 
 The first two requests authorize design only. The third explicitly includes implementation. Requesting a design file authorizes that artifact, not production changes.
+
+“Explain the architecture,” “review this service,” and “refactor this class” do not request a new design. Nor does an implementation task qualify merely because it is complex.
 
 ## Behavior
 

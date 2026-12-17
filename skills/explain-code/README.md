@@ -16,7 +16,7 @@ Use `explain-code` to follow a value, understand a component, or compare behavio
 - Use [clarify](../clarify/SKILL.md) for an unexpected result or the history of a design decision.
 - Use [teach](../teach/SKILL.md) for a guided lesson rather than a one-off explanation.
 - Use `code-review` to look for defects and `refactor-code` to change structure while preserving behavior.
-- Use `brainstorm` to explore future options. Invoke `architect` explicitly for an implementation-ready design.
+- Use `brainstorm` to explore future options. Ask `architect` for a concrete structural design in plain language or by direct invocation.
 - Use `technical-writing` for a standalone guide. Reuse the explanation of the existing code rather than tracing it twice.
 
 ## Structure
