@@ -51,6 +51,7 @@ These rules are mandatory for implementation, debugging, security, reliability, 
 - Share an abstraction only when multiple current consumers need it or an existing contract requires it. A private helper can have one caller when it names a meaningful step or reduces nesting.
 - Before adding several production modules, crossing process/package boundaries, or changing architecture, pause and present the simpler alternative and regression risk.
 - Recheck the plan as evidence emerges. Drop steps that the implementation or tests no longer justify.
+- When viable approaches differ materially in runtime compatibility, dependency cost, or the published package contract, use `arena` if available to compare them against the actual executor and consumers. Do not reopen settled tooling choices.
 - Do not add production hooks solely to simulate implausible failures in tests.
 - Revert failed approaches rather than layering fixes. After two failed or unverified attempts at the same issue, stop editing and trace the complete execution path. Identify what would verify the next change. Report missing verification separately from observed failures.
 - Review the full diff. Remove dead experiments, arbitrary limits, unused dependencies, redundant cleanup paths, and abstractions without a current purpose.
