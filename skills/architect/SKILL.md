@@ -12,7 +12,7 @@ Design the smallest structure that meets the agreed requirements. Show how a cal
 
 Use this skill when invoked directly or when the user asks for a structural design in natural language, such as “Propose the module boundaries for this importer.” A request to implement, explain, review, debug, or refactor code does not by itself request a design. Complexity alone is not a trigger.
 
-Accept a problem whose intended behavior and important constraints are sufficiently understood. When consequential requirements, product behavior, ownership, or alternatives are still unresolved, use `brainstorm` if it is installed and loadable. Otherwise ask one focused question at a time and establish those decisions locally before continuing.
+Start from the agreed behavior and constraints. If an unresolved requirement would change the design, use `brainstorm` when available or ask one focused question. Reuse prior decisions. A choice between two implementations of an agreed requirement is usually a design decision, not a reason to restart discovery.
 
 The default deliverable is a design, not production code. Begin implementation only when the original request clearly includes it or the user approves it after reviewing the design. A request for a persistent design artifact authorizes only that artifact, not implementation.
 
@@ -31,16 +31,15 @@ Keep the design in the response unless the user requests a destination.
 
 ## Compose with optional skills
 
-When installed and loadable:
+Use only the guidance that helps with the current decision:
 
-- use `explain-code` to establish current mechanics and flow;
-- use `clarify` for expectation mismatches or historical rationale;
-- use `arena` for credible, consequential structural alternatives;
-- use applicable project coding skills for language, framework, build, test, and implementation conventions;
-- use `technical-writing` for a substantial persistent design artifact;
-- use `unslop` for the final prose pass.
+- Use `explain-code` to trace the current path and `clarify` to investigate a discrepancy or historical decision. Reuse evidence already gathered.
+- Use `arena` for a consequential trade-off, not to fill an alternatives section. The design remains your responsibility.
+- Follow project coding guidance for language, framework, build, and test constraints. Use `verify-and-show-evidence` for a material runtime assumption only within the access and execution scope of this request.
+- If implementation is authorized, use `refactor-code` for steps that preserve behavior. Keep intentional changes to a contract separate. Use `write-tests` for requested or necessary tests within scope.
+- Use `technical-writing` for substantial design documents and `unslop` when the prose needs editing.
 
-These skills are optional. When one is unavailable, perform the smallest equivalent local investigation, comparison, or prose check here. Do not claim that an unavailable skill ran, repeat evidence already established, or require a named model, provider, tool, command, or agent harness.
+If a companion skill is unavailable, work from the applicable contracts and local evidence. Do not repeat a completed investigation, invoke the calling skill again, or treat a handoff as permission to edit, delegate, or access other systems.
 
 ## Match the design to the question
 
