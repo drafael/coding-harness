@@ -50,24 +50,24 @@ Do not assign historical purpose from current structure. Describe observable res
 
 ## 5. Verify contracts and edge cases
 
-Use tests, callers, configuration, and documentation to clarify intended inputs and outputs. Treat tests as evidence only for the behavior they execute. Note contradictions among implementation, tests, and documentation.
+Compare documented behavior with callers, tests, and effective configuration. Test source shows an expectation; a passing run supports only the assertions exercised. If evidence conflicts, check the revision, configuration, and inputs before drawing a conclusion.
 
 Inspect edge cases only when they affect the requested path. Avoid converting explanation into an exhaustive audit.
 
 ## 6. Scale exploration
 
-For a complex subsystem, split work into independent slices when parallel exploration is available and useful. Good slices include:
+For complex subsystems, reuse prior findings and investigate independent questions separately when that helps. Parallel reads do not authorize delegation or additional access. Focus on the relevant parts:
 
 - entry point and request flow;
 - data model and persistence;
 - configuration and state ownership;
 - external boundaries and asynchronous effects.
 
-Give every slice the same target and a distinct boundary. Reconcile overlap against the code. A single direct pass is better when the question is narrow.
+Trace each relevant path to the same stopping point and reconcile overlaps against the code. A single pass is enough for a narrow question.
 
 ## 7. Capture findings
 
-Keep an evidence map while exploring:
+For a complex path, track the details needed to connect the steps:
 
 - components found;
 - flow steps;
@@ -77,8 +77,6 @@ Keep an evidence map while exploring:
 - contradictions;
 - unresolved questions.
 
-An unresolved connection should remain unresolved. Say what was inspected and what evidence was missing.
-
 ## Stop conditions
 
-Stop when you can explain the requested path from trigger to result without hand-waving, the remaining details are outside the requested boundary, or further exploration would only repeat established behavior.
+Stop when you can trace the requested behavior from trigger to result, or when the next step requires unavailable evidence. Name the missing link rather than guessing. Skip unrelated paths and repeated checks.
