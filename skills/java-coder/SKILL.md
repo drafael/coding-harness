@@ -39,6 +39,8 @@ These rules are mandatory for implementation, debugging, security, reliability, 
 
 For local Java desktop applications, load [`references/desktop-apps.md`](references/desktop-apps.md) before making security, lifecycle, shutdown, native-view, rendering, or resource-ownership changes.
 
+For thread selection, blocking work, cancellation, or cleanup, see [Concurrency and resource ownership](references/concurrency-and-resources.md).
+
 ---
 
 ### Imports
