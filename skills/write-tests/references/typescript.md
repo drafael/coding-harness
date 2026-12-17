@@ -1,6 +1,6 @@
 ## TypeScript
 
-Use the **typescript-coder** skill. This reference governs cross-runner TypeScript test authoring; matching runner references govern runner-specific APIs. Repository configuration, installed versions, CI commands, and established tests take precedence.
+Apply **typescript-coder** for project, runtime, and [validation rules](../../typescript-coder/references/testing-and-builds.md). This reference covers test design across runners. Use the installed runner's APIs and the repository's configuration and CI commands.
 
 ### Compose the applicable guidance
 
@@ -48,7 +48,7 @@ A package may use multiple runners, such as Vitest for unit tests and Playwright
 
 ### Async work and resources
 
-- Await the operation under test and every asynchronous assertion. Do not leave floating promises.
+- Await asynchronous work and assertions, or return the promise chain when the runner waits for it. Do not leave floating promises.
 - Cover rejection, timeout, cancellation, stale-result suppression, and cleanup when they are supported behavior.
 - Avoid arbitrary sleeps. Synchronize on observable state, events, or a bounded polling helper.
 - Use fake timers only when time is part of the contract. Flush pending work deliberately and restore real timers after each test.
@@ -83,4 +83,4 @@ Do not duplicate those application rules in runner references.
 
 ### Validation
 
-Run the narrowest relevant runner command first, then the package type check, lint, formatter check, broader tests, and build as warranted. Validation must not update snapshots, rewrite tracked source, regenerate lockfiles, switch runners, or change infrastructure unless the task explicitly authorizes it.
+Run the focused suite first. Use the project's compiler-backed check and confirm it includes the changed tests. Follow the language skill for broader validation, output locations, and any approval required for cloud operations.

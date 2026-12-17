@@ -1,12 +1,12 @@
 ## Bun Test
 
-Load this reference when tests import `bun:test`, scripts use `bun test`, or the package deliberately runs tests under Bun. Also load `typescript.md` for TypeScript-wide rules. Test with the repository's selected Bun version; Bun compatibility and runner behavior evolve independently of Node and Jest.
+Load this reference when tests import `bun:test`, scripts use `bun test`, or the package deliberately runs tests under Bun. For TypeScript or mixed TypeScript projects, also apply the [TypeScript testing reference](typescript.md). Test with the repository's selected Bun version; Bun compatibility and runner behavior evolve independently of Node and Jest.
 
 ### Runtime and configuration
 
 - Import test APIs from `bun:test` unless the repository intentionally enables another supported style.
 - Preserve `bunfig.toml`, preload scripts, environment handling, discovery patterns, timeouts, concurrency, and package scripts.
-- Bun executes TypeScript but does not replace the repository's full type check. Run `tsc --noEmit`, the workspace build, or the established compiler command separately.
+- For TypeScript projects, run the repository's compiler-backed type check separately. Bun's TypeScript execution does not replace it.
 - Passing under Bun proves Bun behavior. It does not prove Node.js compatibility; run Node-owned tests under Node when the package claims both runtimes.
 - Jest-like syntax does not guarantee complete Jest compatibility. Verify APIs against Bun's current compatibility documentation before copying Jest-specific helpers, environments, transformers, or plugins.
 

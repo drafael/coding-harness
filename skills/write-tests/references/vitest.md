@@ -1,6 +1,6 @@
 ## Vitest
 
-Load this reference when the relevant package uses `vitest`, `vitest.config.*`, imports from `vitest`, or Vitest scripts. Also load `typescript.md` for TypeScript-wide rules. Repository configuration and the installed Vitest version take precedence.
+Load this reference when the relevant package uses `vitest`, `vitest.config.*`, imports from `vitest`, or Vitest scripts. For TypeScript or mixed TypeScript projects, also apply the [TypeScript testing reference](typescript.md). Repository configuration and the installed Vitest version take precedence.
 
 ### Configuration and execution
 
@@ -8,7 +8,7 @@ Load this reference when the relevant package uses `vitest`, `vitest.config.*`, 
 - Preserve the established import style. Vitest globals are disabled by default; explicit imports from `vitest` are the portable baseline unless the project enables globals and their types deliberately.
 - The default environment is Node. Use the configured `jsdom`, `happy-dom`, edge environment, or Browser Mode only for tests that require it; do not put all tests in a browser-like environment by habit.
 - Use Vitest projects when packages or environments need distinct configuration. Keep setup files and global state minimal because they run broadly and can couple tests.
-- A normal Vitest run transpiles TypeScript but does not replace the package's compiler check. Run the authoritative type-check command separately.
+- In TypeScript projects, a normal Vitest run transpiles TypeScript but does not replace the compiler check. Run the authoritative type-check command separately.
 
 ### Assertions and type contracts
 

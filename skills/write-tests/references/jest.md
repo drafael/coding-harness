@@ -1,12 +1,12 @@
 ## Jest
 
-Load this reference when the relevant package uses `jest`, Jest configuration, `@jest/globals`, Jest globals, or a Jest transform such as `ts-jest`. Also load `typescript.md` for TypeScript-wide rules. Preserve the installed transformer, module system, and Jest version.
+Load this reference when the relevant package uses `jest`, Jest configuration, `@jest/globals`, Jest globals, or a Jest transform such as `ts-jest`. For TypeScript or mixed TypeScript projects, also apply the [TypeScript testing reference](typescript.md). Preserve the installed transformer, module system, and Jest version.
 
 ### Configuration and TypeScript
 
 - Use the repository's Jest config, setup files, test environment, resolver, and package scripts. Do not create parallel configuration or migrate to Vitest incidentally.
 - Determine how TypeScript is transformed: `ts-jest`, Babel, SWC, another transformer, precompiled output, or native-compatible syntax. These choices have different ESM and type-check behavior.
-- Do not assume a Jest transform performs the repository's full TypeScript check. Run the authoritative compiler/framework command separately.
+- In TypeScript projects, do not assume a Jest transform performs the repository's full type check. Run the authoritative compiler/framework command separately.
 - Preserve the established globals versus explicit `@jest/globals` import style.
 - Keep `setupFiles` and `setupFilesAfterEnv` responsibilities distinct and minimal; broad setup state makes isolation harder.
 

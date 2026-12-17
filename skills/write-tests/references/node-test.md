@@ -1,6 +1,6 @@
 ## Node Test Runner
 
-Load this reference when tests import `node:test`, scripts invoke `node --test`, or the relevant package otherwise uses Node's built-in runner. Also load `typescript.md` for TypeScript-wide rules. Check the selected Node release because runner, mock, timer, snapshot, and coverage APIs evolve with Node.
+Load this reference when tests import `node:test`, scripts invoke `node --test`, or the relevant package otherwise uses Node's built-in runner. For TypeScript or mixed TypeScript projects, also apply the [TypeScript testing reference](typescript.md). Check the selected Node release because runner, mock, timer, snapshot, and coverage APIs evolve with Node.
 
 ### Execution model
 

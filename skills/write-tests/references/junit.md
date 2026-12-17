@@ -1,32 +1,14 @@
-
 ## JUnit
 
-Use the **java-coder** skill, but the instructions from this file take precedence over it for writing tests only
+For Java tests, follow [java-coder's testing rules](../../java-coder/SKILL.md#testing) for naming, assertions, subject construction, fixtures, and test scope. This reference adds JUnit-specific guidance. If the language skill is unavailable, use the module's existing tests and build configuration.
 
-**Assertions**
-- Prefer AssertJ in suites that use it. Follow the established assertion library elsewhere; do not add a dependency just to change assertion style.
+### Test structure
 
-**Imports**
-- Always use **static imports** for static methods, including but not limited to:
-  - `org.assertj.core.api.Assertions.assertThat`, `org.assertj.core.api.Assertions.assertThatThrownBy`
-  - `org.mockito.ArgumentMatchers.any`, `org.mockito.ArgumentMatchers.eq`
-  - `org.mockito.Mockito.mock`, `org.mockito.Mockito.spy`, `org.mockito.Mockito.when`, `org.mockito.Mockito.verify`
-  - `org.mockito.Mockito.doReturn`, `org.mockito.Mockito.doThrow`
+- Keep each case focused on one observable outcome. Use parameterized tests when the action and assertions stay the same across inputs. Split cases when a parameter selects a different action or assertion path.
+- Conditions in cleanup, polling, and synchronization helpers are fine. Do not turn a test into a second implementation of the behavior under test.
+- Use static imports for established test APIs such as AssertJ's `assertThat` and Mockito's `verify`. Qualify ambiguous calls. Do not add AssertJ or Mockito to match an example.
+- Use the module's configured JUnit generation, extensions, and lifecycle. Keep mutable fixtures isolated between tests and release resources the test owns.
 
-**Naming**
-- Test methods: `{methodName}_{precondition}_{expectedOutcome}`
-- `@DisplayName`: human-readable sentence describing the scenario; never echo the method name
-- The instance of the class under test: always `subject`
+### Validation
 
-**Structure**
-- Prefer straight-line test-case bodies: split scenarios when parameters select different actions or assertion paths. Retain parameterization when flow and assertions remain uniform.
-- Conditions needed for cleanup, polling, or synchronization helpers are allowed; this is not a blanket ban on conditional syntax.
-- Construct the subject explicitly when that makes required dependencies or their order clearer. Use `@InjectMocks` when Mockito can inject the intended collaborators unambiguously.
-- Prefer `var` for locals initialized by a constructor or builder call
-- Extract expected values into named constants only when they appear in multiple test cases; inline single-use values
-
-**Scope**
-- Focus on business logic and application-owned contracts. Skip generated accessors and framework internals. Test entity invariants, DTO serialization, configuration binding, custom queries, and transaction behavior when they carry application-specific risk.
-- Use a focused Spring test slice where it exercises the contract. For dialect-specific queries, constraints, or locking, use the relevant database engine. An H2 test alone cannot prove PostgreSQL behavior.
-- For desktop applications, follow the [Java desktop testing guidance](../../java-coder/references/desktop-apps.md#testing-scope).
-
+Use the repository's test command and its Maven or Gradle wrapper when present. Check that the intended tests actually ran, especially when filtering by class, method, or tag. A passing unit-test task does not verify a separate integration suite.

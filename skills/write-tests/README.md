@@ -10,6 +10,10 @@ Creates unit, integration, component, and end-to-end tests that follow project c
 - "Add Playwright tests for the critical browser flow."
 - "Add missing tests to improve coverage for this module."
 
+## Working with other skills
+
+Follow the applicable language skill for project conventions and validation. The [JUnit reference](references/junit.md) supplements **java-coder**. Use **test-coverage** for coverage analysis and tooling; use **write-tests** to implement requested tests.
+
 ## TypeScript runner references
 
 TypeScript guidance is composable: load `references/typescript.md` for cross-runner test-authoring rules, then load every matching runner reference for Vitest, Jest, Node test, Bun test, or Playwright. Repository conventions and installed-version behavior remain authoritative.

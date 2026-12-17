@@ -1,6 +1,6 @@
 ## Playwright Test
 
-Load this reference when the relevant package uses `@playwright/test`, `playwright.config.*`, or Playwright test scripts. Also load `typescript.md` for TypeScript-wide rules. Treat Playwright as browser/system testing unless the repository explicitly uses its component-testing facilities.
+Load this reference when the relevant package uses `@playwright/test`, `playwright.config.*`, or Playwright test scripts. For TypeScript or mixed TypeScript projects, also apply the [TypeScript testing reference](typescript.md). Treat Playwright as browser/system testing unless the repository explicitly uses its component-testing facilities.
 
 ### Scope and configuration
 
@@ -8,7 +8,7 @@ Load this reference when the relevant package uses `@playwright/test`, `playwrig
 - Test user-observable behavior across real browser contexts. Keep lower-level business logic in faster unit/integration tests.
 - Preserve the supported browser/project matrix. Do not silently reduce coverage to the locally installed browser.
 - Keep test data and external dependencies controlled. Do not test third-party sites that the application does not own.
-- Use TypeScript checking separately; Playwright transformation/execution is not the project's complete compiler contract.
+- For TypeScript projects, run the type check separately; Playwright transformation/execution is not the project's complete compiler contract.
 
 ### Isolation and fixtures
 
