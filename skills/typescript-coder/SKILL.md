@@ -7,7 +7,7 @@ description: Mandatory for every task in a TypeScript or mixed TypeScript codeba
 
 ## Activation Scope
 
-Apply this skill to every task in a TypeScript or mixed TypeScript repository, not only edits to `.ts` or `.tsx` files. It also governs JavaScript, configuration, tests, dependencies, build scripts, CI, and documentation that belong to that TypeScript project.
+Apply these standards to every task in a TypeScript or mixed TypeScript repository, including work on JavaScript, tests, tooling, CI, and documentation.
 
 Do not activate automatically for JavaScript-only projects. When project type is uncertain, inspect the markers in [`references/project-detection.md`](references/project-detection.md).
 
@@ -159,6 +159,4 @@ Detailed guidance: [`references/security.md`](references/security.md).
 
 ## Guidance for Developers New to the Ecosystem
 
-Briefly explain consequential choices and commands: the selected runtime and package manager, why a lockfile changed, why a type check is separate from a build, module-resolution implications, new dependency purpose, and any security boundary. Prefer repository scripts over requiring users to memorize tool-specific commands.
-
-Do not hide uncertainty behind jargon. When several tools are reasonable, recommend one, explain the trade-off concisely, and preserve the user's decision.
+Explain the choices that affect the task. For example, say why a dependency changed the lockfile or why a build needs a separate type check. Prefer repository scripts over tool-specific commands. When several options fit, recommend one, explain the trade-off, and leave the decision to the user.
