@@ -55,7 +55,9 @@ Across turns:
 
 Follow the person's questions instead of completing a fixed syllabus. When live follow-up is unavailable or the user requests a complete account, provide a bounded self-contained explanation rather than a teaser.
 
-Do not quiz the person, ask them to repeat the explanation, announce a pause, or use staged phrases about what is important or difficult. When you would pause in conversation, simply end the response.
+Do not require a quiz, a restatement, or permission to continue. If the learner requests practice, offer a short exercise or prediction and explain the result. Stop for an answer only when they want an interactive exercise.
+
+Read [Teaching techniques](references/teaching-techniques.md) when the learner requests practice or a different explanation would help. Choose one technique that addresses the difficulty.
 
 ## Make the mechanism concrete
 
