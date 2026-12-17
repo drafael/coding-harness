@@ -1,6 +1,6 @@
 ---
 name: refactor-code
-description: Change existing code through narrow, behavior-preserving, test-backed simplification without speculative architecture or scope growth. Use for requests to refactor, clean up, restructure, or simplify code. Use explain-code instead when the user only wants an explanation of the current structure.
+description: Refactor, clean up, simplify, or restructure existing code for a concrete benefit while preserving observable behavior. Use explain-code for a walkthrough and code-review to identify problems without editing. A refactoring does not authorize a behavior change.
 allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
@@ -10,19 +10,18 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
 
 ## Principles
 
-- Prefer less code, fewer concepts, and clearer control flow over abstraction, extensibility, or pattern use.
-- Keep the change within the requested boundary. Ask before crossing packages, processes, layers, or public APIs.
-- A new abstraction needs multiple current consumers or a clear existing contract. Hypothetical reuse does not count.
-- Small duplication is preferable when sharing would create coupling or obscure behavior.
-- Do not combine refactoring with dependency upgrades, formatting sweeps, security programs, performance rewrites, or unrelated cleanup.
-- Do not change valid behavior, add arbitrary limits, or harden against theoretical threats under the label of refactoring.
+- Prefer clear control flow and fewer concepts. Fewer lines or files alone do not establish an improvement. Leave the code unchanged if the proposed edit only moves complexity or adds risk without a concrete benefit.
+- Respect the requested boundary. Ask before extending the work to another package, process, layer, or public contract.
+- Share an abstraction only when multiple current consumers need it or an existing contract requires it. A private helper can name a meaningful operation or reduce nesting for one caller.
+- Share a rule when its uses must change together. Keep similar code separate when it represents independent decisions.
+- Keep bug fixes, dependency upgrades, performance rewrites, and unrelated cleanup separate. Do not add limits or reject valid inputs as part of a cleanup. Report a suspected defect without silently fixing it. If the user requests both a fix and a refactor, isolate their changes and checks.
 
 ## Workflow
 
 1. **Establish the target**
-   - Identify the concrete readability, duplication, complexity, or maintenance problem.
-   - Read the implementation, callers, tests, and repository conventions.
-   - State the smallest viable change and what behavior must remain unchanged.
+   - Inspect the starting state, including staged, unstaged, and untracked work. Keep the user's edits intact. If your changes would overlap and you cannot separate them safely, ask before editing.
+   - Read the implementation, callers, tests, and relevant conventions. Identify the specific maintenance cost, the smallest useful improvement, and what callers must still observe.
+   - If the request is only for advice, describe the change without editing.
 
 2. **Establish evidence**
    - Run the smallest relevant existing tests before editing.
@@ -36,14 +35,14 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
    - Use existing project primitives and dependencies.
    - Run focused validation after each meaningful step.
 
-4. **Control scope**
-   - If the work requires several new production modules, a generalized framework, a lifecycle/ownership protocol, or subsystem redesign, stop and ask for approval with a simpler alternative and regression risk.
-   - If two attempts fail or remain unverified, revert to the last known-good state and reassess the actual boundary instead of layering more machinery.
+4. **Control scope and recover safely**
+   - Ask before expanding the scope to multiple new production modules, a framework, a new ownership protocol, or a subsystem redesign. Explain the local alternative, its limits, and the regression risk.
+   - After two unsuccessful or unverified attempts at the same problem, stop editing. Trace the complete path and identify the check that would distinguish the next approach. Remove only your own failed changes when safe. Never reset, clean, or restore unrelated work. Ask if you cannot separate the edits.
 
-5. **Finish cleanly**
-   - Run the appropriate broader validation.
-   - Review the complete diff for behavior changes and remove dead experiments, unnecessary APIs, speculative limits, unused dependencies, duplicate paths, and one-consumer abstractions.
-   - Update documentation only where the refactor changed an actual contract or operating procedure.
+5. **Check the result**
+   - Run the applicable broader checks. Compare the final diff with the starting state. Remove experiments, unused dependencies, and unnecessary abstractions introduced by your change.
+   - If a contract changed unexpectedly, investigate it as a potential regression. Do not update documentation or snapshots to legitimize the change.
+   - Report what became simpler, what you checked before and after, any pre-existing failures, and what remains unverified.
 
 ## Prohibited Defaults
 
@@ -54,6 +53,6 @@ Do not automatically:
 - Add resilience, retries, caching, feature flags, monitoring, rollout machinery, or migration compatibility without a current requirement.
 - Rewrite working library behavior with application-owned approximations.
 - Add production hooks solely for tests.
-- Commit, format the whole repository, update snapshots, or change generated files unless requested or required by repository policy.
+- Commit, push, format the whole repository, update snapshots, or regenerate files without an explicit request or applicable repository requirement.
 
 Success means the resulting code is easier to understand and has equal or lower conceptual complexity—not merely more modular files.
