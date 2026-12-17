@@ -4,9 +4,9 @@ Use Lombok where the affected module already relies on it and generated code mak
 
 - Use it to reduce boilerplate, **not** to hide design — keep the intent visible
 - **Constructors** — prefer `@RequiredArgsConstructor` on Spring components and any class with `final` dependencies instead of writing constructors by hand
-- **Builders** — apply `@Builder` for complex object construction (especially test data); add it to any DTO with more than 3 fields
+- **Builders** — use `@Builder` when named arguments clarify construction, especially for optional values or complex test data. A record with four clear, required components can use its canonical constructor. Preserve required fields and defaults.
 - **Logging** — use `@Slf4j` for loggers; `System.out.println()` is never acceptable in production code
-- **JPA entities** — on `@Data` entities, always pair with `@NoArgsConstructor` and `@AllArgsConstructor`
+- **JPA entities** — provide the public or protected no-argument constructor required by JPA. Prefer targeted annotations over blanket `@Data`. Review identity and hash stability across persistence, and keep lazy associations out of generated equality and string representations. Add an all-arguments constructor only when the domain requires it.
 - **Sensitive fields** — add `@ToString.Exclude` to `password`, `ssn`, `apiKey`, `clientSecret`, `secretKey`, and similar to prevent accidental logging
 
 ## Public API null checks
