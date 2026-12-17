@@ -16,6 +16,14 @@ Start from the agreed behavior and constraints. If an unresolved requirement wou
 
 The default deliverable is a design, not production code. Begin implementation only when the original request clearly includes it or the user approves it after reviewing the design. A request for a persistent design artifact authorizes only that artifact, not implementation.
 
+## When to suggest an architecture decision record
+
+Offer an architecture decision record (ADR) when future maintainers will need to know why a lasting choice was made, such as who owns shared data, which compatibility guarantee to keep, or why a migration is hard to reverse. Skip routine implementation choices. Suggest one record per independent decision, not one per component.
+
+Check project guidance and existing records first. Link an ADR that already explains the choice. If the decision changes, follow the project's amendment or supersession process rather than rewriting history. Propose a title and path using the local directory, naming, numbering, and template conventions. If none exist, suggest `docs/adr/`.
+
+Wait for an explicit request or approval before writing an ADR. Use `technical-writing` when available. Record the status, context, decision, alternatives considered, and consequences. Do not mark a proposal as accepted without evidence.
+
 ## Preserve the repository and access boundary
 
 Inspect local evidence before designing. When a repository is present, record its initial state before running commands that may generate files.

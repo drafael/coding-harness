@@ -57,6 +57,14 @@ Reuse earlier findings and the caller's acceptance checks. Do not invoke the cal
    - If a contract changed unexpectedly, investigate it as a potential regression. Do not update documentation or snapshots to legitimize the change.
    - Report what became simpler, what you checked before and after, any pre-existing failures, and what remains unverified.
 
+## When to suggest an architecture decision record
+
+Skip routine cleanups. If a refactoring establishes a lasting rule that the diff alone cannot explain, such as which module owns transaction boundaries, offer an architecture decision record (ADR). Explain why the decision matters. If an existing ADR already covers it, link it instead.
+
+Check project guidance and existing records before proposing a title and path for each independent decision. Follow local naming, numbering, template, and supersession rules. Use the project's ADR directory or suggest `docs/adr/` if none exists.
+
+A refactoring request alone does not authorize writing an ADR. Wait for an explicit request or approval. Record the actual status, context, decision, alternatives considered, and consequences. Use `technical-writing` when available.
+
 ## Prohibited Defaults
 
 Do not automatically:
