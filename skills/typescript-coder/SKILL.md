@@ -86,7 +86,7 @@ Detailed language and compiler guidance: [`references/language-and-tsconfig.md`]
 - Use a supported Node.js LTS release for production; consult the live release schedule rather than hard-coding a major version.
 - Treat Bun as its own runtime. Test Bun applications under Bun and check Node compatibility for used APIs and dependencies.
 - Preserve existing Deno projects and use Deno-native commands/configuration; do not introduce Deno into other projects by default.
-- Transpilation and runtime type stripping are not type checking. Maintain a real non-writing type-check command.
+- Transpilation and runtime type stripping are not type checking. Run a compiler-backed check that covers the changed files and leaves tracked files untouched. Ignored caches and necessary build outputs are acceptable.
 - Use exactly one detected package manager and its normal dependency commands. Commit and respect its lockfile.
 
 See [`references/modules-packages-runtimes.md`](references/modules-packages-runtimes.md) and [`references/dependencies-linting-formatting.md`](references/dependencies-linting-formatting.md).
