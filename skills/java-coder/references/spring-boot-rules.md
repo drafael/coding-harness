@@ -22,3 +22,20 @@
 **Code Style**
 - Prefer streams and functional pipelines over imperative loops, when it reads clearly
 - For Lombok usage (`@RequiredArgsConstructor` on Spring components, `@Slf4j`, `@Builder`, `@NonNull`, etc.), see the **Lombok** section in `SKILL.md`
+
+## Version and configuration checks
+
+- Check the Boot version, managed dependencies, and configured mapper before changing JSON binding. [Boot 4 prefers Jackson 3](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-4.0-Migration-Guide), but Jackson 2 can coexist. Jackson 3 still uses `com.fasterxml.jackson.annotation` for annotations. Do not rewrite package names mechanically.
+- Respect the nullability contracts of the installed APIs, including JSpecify annotations in Boot 4. Check behavior for missing and explicit null fields when changing binding.
+- Group related settings in `@ConfigurationProperties`. Validate required settings at startup using the project's validation mechanism.
+
+## Transactions and persistence
+
+- Place transactions around the operation that must succeed or fail together. Verify rollback rules for the exceptions that can escape it. In [default proxy mode](https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/annotations.html), calling an annotated method on `this` does not apply its transaction advice.
+- Keep slow remote calls outside database transactions where the consistency contract permits. Do not move side effects across a commit without checking failure and retry behavior.
+- Check query counts when traversing associations. Choose a fetch plan for the actual result, preserve deterministic ordering for pagination, and enforce integrity with database constraints. Consider optimistic locking when concurrent edits could overwrite one another.
+
+## API and operational behavior
+
+- Authorize the operation on the requested resource. Preserve the public error schema; use `ProblemDetail` where the API supports it. Keep internal exceptions and sensitive values out of responses.
+- Set outbound timeouts according to the request budget. Retry only transient failures when repetition is safe. Preserve cancellation and log safe diagnostic context, such as a correlation ID, rather than request bodies.
