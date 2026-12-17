@@ -8,18 +8,22 @@ If **Apache Commons Lang v3+** is already on the classpath, use it heavily and a
   - ✅ `StringUtils.isNotEmpty(str)` | ❌ `str != null && !str.isEmpty()`
   - ✅ `StringUtils.isEmpty(str)` | ❌ `str == null || str.isEmpty()`
   - ✅ `StringUtils.defaultIfBlank(str, fallback)`, `StringUtils.trimToNull(str)`, `StringUtils.trimToEmpty(str)` for common transformations
-- Prefer `ObjectUtils`, `CollectionUtils`, and `ArrayUtils` over hand-rolled null/empty checks when the library is available.
+- Use `ObjectUtils` or `ArrayUtils` where they match the contract. `CollectionUtils` belongs to Commons Collections, not Commons Lang.
 - Use `ObjectUtils.isEmpty(collection)` for null-or-empty collection checks:
   - ✅ `if (ObjectUtils.isEmpty(items)) { ... }`
   - ❌ `if (items == null || items.isEmpty()) { ... }`
-- Use `ObjectUtils.firstNonNull(...)` when initializing the same variable from multiple nullable fallback sources — prefer one expression over repeated `if` assignments:
-  - ✅ `Color color = ObjectUtils.firstNonNull(UIManager.getColor("A"), UIManager.getColor("B"), fallback);`
-  - ❌ `Color color = UIManager.getColor("A"); if (color == null) { color = UIManager.getColor("B"); } if (color == null) { color = fallback; }`
-  - ✅ `var endpoint = ObjectUtils.firstNonNull(configuredEndpoint, environmentEndpoint, defaultEndpoint);`
-  - ❌ `var endpoint = configuredEndpoint; if (endpoint == null) { endpoint = environmentEndpoint; } if (endpoint == null) { endpoint = defaultEndpoint; }`
-  - Keep ternary-only fallback expressions unchanged. Do **not** replace simple expressions like `return value != null ? value : fallback;` with `ObjectUtils.firstNonNull(value, fallback)`.
+- Use `ObjectUtils.firstNonNull(configuredEndpoint, environmentEndpoint, defaultEndpoint)` for values already computed. Method arguments are evaluated before the call. Keep a guarded lookup when later candidates perform work, can fail, or have side effects:
 
-**Deprecated `StringUtils` comparison/search methods** — Commons Lang 3.18+ deprecated the case-sensitive/insensitive method pairs on `StringUtils` in favor of the `Strings` facade. Use `Strings.CS` (case-sensitive) and `Strings.CI` (case-insensitive) singletons instead — never call the deprecated `StringUtils` variants:
+```java
+Color color = UIManager.getColor("A");
+if (color == null) {
+    color = UIManager.getColor("B");
+}
+```
+
+- Keep simple ternary fallbacks such as `value != null ? value : fallback`.
+
+**Comparison and search** — [`Strings`](https://commons.apache.org/proper/commons-lang/apidocs/org/apache/commons/lang3/Strings.html) is available from Commons Lang 3.18.0. Check the resolved version and the exact deprecated overload before using the table. For example, `StringUtils.indexOf(text, codePoint)` with an `int` has no matching `Strings.CS.indexOf` overload in 3.18.0. The search examples below use text arguments.
 
 | ❌ Deprecated `StringUtils` | ✅ Use instead |
 |---|---|
@@ -52,9 +56,8 @@ If **Apache Commons Lang v3+** is already on the classpath, use it heavily and a
 | `StringUtils.prependIfMissing(s, prefix)` | `Strings.CS.prependIfMissing(s, prefix)` |
 | `StringUtils.prependIfMissingIgnoreCase(s, prefix)` | `Strings.CI.prependIfMissing(s, prefix)` |
 
-- Apply the same rule to **any** other `StringUtils` method that appears as a case-sensitive/case-insensitive pair: pick `Strings.CS.*` for the case-sensitive variant and `Strings.CI.*` for the `*IgnoreCase` variant. If the IDE or compiler flags a `StringUtils` call as deprecated, migrate it.
-- The non-deprecated, single-form `StringUtils` methods (`isBlank`, `isEmpty`, `isNotBlank`, `isNotEmpty`, `defaultIfBlank`, `trimToNull`, `trimToEmpty`, `substringBefore`, `capitalize`, etc.) remain on `StringUtils` — keep using them.
-- When migrating an existing file, update **every** deprecated call you touch in that file, not just the one you came for.
+- Use `Strings.CS` for case-sensitive operations and `Strings.CI` for case-insensitive ones when the replacement preserves the existing contract.
+- Keep non-deprecated `StringUtils` methods such as `isBlank` and `trimToNull`. Migrate only calls in scope; do not upgrade the dependency or sweep unrelated code.
 
 **Public API validation** — check required arguments at the entry point. Use the constraint the API promises: `notBlank` rejects whitespace and empty strings as well as null.
 
