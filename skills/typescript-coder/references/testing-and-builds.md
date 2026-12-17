@@ -23,6 +23,10 @@ A passing transpile is not a passing type check. Ensure the relevant source and 
 
 Some frameworks use multiple TypeScript programs. Validate the correct configs for app, server, tests, workers, and tooling. Do not assume one root `tsc --noEmit` covers framework-generated types or project references.
 
+When coverage is unclear, use the installed compiler's `tsc -p <config> --showConfig` to inspect inherited settings and `tsc -p <config> --listFilesOnly` to check which files belong to that program. Check referenced projects separately where needed.
+
+`--noEmit` suppresses JavaScript and declaration output, but incremental or composite projects can still write `.tsbuildinfo`. Build mode (`tsc -b`) may also emit JavaScript and declarations. Check output locations before running either command. Use ignored or isolated outputs rather than overwriting committed artifacts.
+
 Use type-level tests when exported generic behavior or declaration contracts matter. Keep them focused; most runtime behavior belongs in ordinary tests.
 
 ## Test Selection
