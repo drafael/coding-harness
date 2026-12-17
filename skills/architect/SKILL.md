@@ -54,7 +54,9 @@ Trace relevant:
 - data and control flow;
 - state, lifecycle, concurrency, and cleanup;
 - configuration, persistence, and external contracts;
-- tests and documented compatibility constraints.
+- tests and compatibility requirements.
+
+For changes to existing interfaces or persisted data, use [Architecture evolution](references/architecture-evolution.md) to check what must keep working between steps.
 
 Distinguish observed mechanics, documented contracts, historical rationale, and unknowns. Treat existing structure as a constraint only when evidence establishes that it must remain. For genuinely greenfield work, state the available constraints and skip repository tracing that has no target.
 
