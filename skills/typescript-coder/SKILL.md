@@ -45,15 +45,15 @@ Never silently change the runtime, package manager, lockfile format, module syst
 
 These rules are mandatory for implementation, debugging, security, reliability, and review work:
 
-- Start from the concrete failure and change the narrowest responsible boundary.
+- Start from the requested behavior, a reproduced failure, or a specific risk. Change only the code responsible.
 - Do not redesign adjacent packages, processes, or layers unless the user approves the expanded scope.
 - Prefer a local function or module change over a new service, framework, protocol, ownership model, or lifecycle abstraction.
-- A new abstraction needs multiple current production consumers or a clear existing contract; hypothetical reuse does not count.
+- Share an abstraction only when multiple current consumers need it or an existing contract requires it. A private helper can have one caller when it names a meaningful step or reduces nesting.
 - Before adding several production modules, crossing process/package boundaries, or changing architecture, pause and present the simpler alternative and regression risk.
-- Treat plans as revisable hypotheses, not checklists. Revalidate each step against what investigation and tests demonstrate.
+- Recheck the plan as evidence emerges. Drop steps that the implementation or tests no longer justify.
 - Do not add production hooks solely to simulate implausible failures in tests.
-- Revert failed approaches instead of preserving or layering over them. After two unsuccessful or unverified attempts, stop and trace the complete boundary before trying again.
-- Before completion, audit the whole diff and remove speculative limits, dead helpers, unused dependencies, duplicate lifecycle paths, and one-consumer abstractions.
+- Revert failed approaches rather than layering fixes. After two failed or unverified attempts at the same issue, stop editing and trace the complete execution path. Identify what would verify the next change. Report missing verification separately from observed failures.
+- Review the full diff. Remove dead experiments, arbitrary limits, unused dependencies, redundant cleanup paths, and abstractions without a current purpose.
 
 For TypeScript desktop applications, load [`references/desktop.md`](references/desktop.md) before changing security, IPC/RPC, lifecycle, shutdown, native-view, rendering, updater, or resource-ownership behavior.
 
