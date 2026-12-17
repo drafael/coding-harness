@@ -1,35 +1,33 @@
 # Language notes
 
-Load this reference only when language semantics are central to the explanation. Explain the constructs used by the target, not every language feature listed here.
+Use these prompts only when a language feature changes the explanation. Check the version and execution path used by this project. Consult applicable coding guidance or authoritative documentation when semantics are unclear. Do not turn the explanation into a style review.
 
 ## JavaScript and TypeScript
 
-Distinguish compile-time TypeScript types from runtime validation. Explain Promise creation, `async`/`await`, rejection propagation, and fire-and-forget work when relevant. Clarify closure capture, lexical scope, `this` binding, arrow functions, module boundaries, and event-loop scheduling only where they affect behavior.
-
-Do not assume a typed value is validated at runtime.
-
-## Python
-
-Explain generator laziness, comprehensions, decorators, context managers, async functions, and exception flow when used. For classes, clarify method resolution, descriptors, and class-versus-instance state when relevant. Watch for mutable defaults and late-bound closures when they affect the code, but do not turn the explanation into a review.
+- Separate what the type checker accepts from what validates a value at runtime. A type assertion does not parse network data.
+- Trace the import that the runtime or bundler resolves. A TypeScript path alias alone does not establish that the deployed program can load the module.
+- Identify when work starts, which promise the caller awaits, and who handles rejection. A timeout can stop waiting without stopping the underlying operation.
+- Explain closure capture, `this`, or scheduling only when they change a value or the order of events.
 
 ## Java
 
-Explain generic bounds, type erasure, records, sealed types, pattern matching, annotations, streams, lambdas, and exception flow when used. Distinguish checked and unchecked exceptions. For concurrent code, identify the executor, thread ownership, synchronization, and completion mechanism established by the implementation.
+- Distinguish compiler-generated code, annotation processing, and runtime interception. For a framework proxy, trace whether the call crosses the proxy before claiming that advice runs.
+- Identify which terminal operation triggers a lazy stream. Do not assume every intermediate operation runs for every element.
+- For concurrent work, locate the executor, resource owner, completion signal, and cancellation path. A virtual thread does not remove a database connection limit.
+- Check the configured release and runtime type information before explaining generics, erasure, records, sealed types, or pattern matching.
 
-Do not describe an annotation’s behavior without locating its processor, framework contract, or runtime handling.
+## Python
+
+Distinguish creating a generator from consuming it. Trace when decorators run, when a default argument is evaluated, and when a closure looks up a variable. For managed resources, show which context manager handles cleanup and whether it suppresses exceptions.
 
 ## Go
 
-Explain implicit interface satisfaction, pointer versus value receivers, goroutine ownership, channel direction, blocking behavior, `select`, `defer`, and explicit error flow when relevant. Clarify whether cancellation comes from a context and where that context is observed.
-
-Do not assume a launched goroutine is safely owned or eventually joined.
+Starting a goroutine does not show who waits for it. Trace channel direction, blocking and closure, and where code observes context cancellation. A cancellation signal alone does not prove the worker exited.
 
 ## Rust
 
-Explain ownership moves, borrowing, lifetimes, pattern matching, traits, generics, `Option`, `Result`, and error propagation where they shape the flow. For asynchronous code, distinguish futures from execution and identify the runtime or spawn boundary actually used.
-
-Do not frame compiler-enforced safety as proof of domain correctness.
+Distinguish moving a value from borrowing it. For asynchronous code, identify what polls or spawns the future and what happens when the caller drops its handle. Compiler checks do not prove domain rules.
 
 ## Other languages
 
-Use the same method: explain only semantics that materially affect control flow, data representation, ownership, errors, or runtime behavior. Verify framework and language-version behavior from repository context or authoritative documentation when it is not evident from the code.
+Focus on the semantics that change control flow, data representation, ownership, errors, or runtime behavior. State what the available evidence cannot resolve.
