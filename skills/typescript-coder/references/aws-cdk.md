@@ -6,7 +6,8 @@ Apply this reference to CDK v2 applications and construct libraries. Current off
 
 - Synthesis must be deterministic and free of cloud mutations.
 - Do not make arbitrary AWS SDK/network calls during normal synth.
-- Use supported CDK context providers for lookups. For unsupported external data, refresh a checked-in input through a separate explicit operation.
+- For local validation, use checked-in context and disable automatic context lookups with the installed CLI's [`--lookups=false` option](https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd.html#ref-cli-cmd-options-lookups). Stop if required context is missing. This flag does not prevent network access by application code, plugins, or bundlers.
+- With approval for the target account and Region, use supported CDK context providers. [Missing context](https://docs.aws.amazon.com/cdk/v2/guide/context.html) can cause an AWS query and a write to `cdk.context.json`. Refresh unsupported external data through a separate explicit operation.
 - Commit `cdk.json` and `cdk.context.json`. Treat context and feature flags as application state.
 - Refresh cached provider context with CDK context commands, review the diff, and commit it. Do not manually edit provider-cache entries.
 - Never store secrets in context, templates, outputs, source, asset build arguments, or plain/unprotected pipeline variables. Prefer workload identity or a managed secret store; when protected CI secret variables are the established delivery mechanism, scope and mask them carefully.
@@ -55,7 +56,7 @@ Treat unresolved token values as opaque deployment-time expressions:
 - Choose removal policies, retention, backup, and log-retention behavior explicitly for important state.
 - Enable termination protection for important stateful and bootstrap stacks where appropriate.
 - Avoid routine `overrideLogicalId`. Use documented refactoring mechanisms only after understanding restrictions.
-- Run an accurate `cdk diff`/change-set review before hierarchy, naming, or stateful changes.
+- For hierarchy, naming, or stateful changes, review potential replacements. For local comparison, use a saved template and locally synthesized artifacts. Treat replacement conclusions from template comparisons as provisional.
 
 ## Secrets and IAM
 
@@ -113,7 +114,7 @@ Recommended production path:
 1. Frozen dependency install, compile, lint, and tests.
 2. Deterministic `cdk synth` with checked-in context.
 3. Policy/security validation.
-4. `cdk diff`, using change-set-backed accuracy where replacement details matter.
+4. With authorization for the target environment, review [`cdk diff`](https://docs.aws.amazon.com/cdk/v2/guide/ref-cli-cmd-diff.html). On CLIs supporting `--method`, the default `auto` attempts a CloudFormation change set and may fall back to template comparison. Use `--method=change-set` when accurate replacement evidence is required. `--method=template` avoids change-set creation but can still read the deployed stack. Do not treat it as an offline mode.
 5. Deploy to an ephemeral/development environment and run integration/smoke tests.
 6. Promote the reviewed commit through isolated stages/accounts with approvals for production replacements or permission broadening.
 7. Monitor deployment, workload health, and drift; recover through CloudFormation/pipeline rather than silent out-of-band mutation.

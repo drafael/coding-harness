@@ -13,7 +13,7 @@ Run the narrowest useful check first:
 3. Package lint and formatter check.
 4. Package test suite.
 5. Workspace-affected checks.
-6. Build, package, desktop smoke, browser E2E, CDK synth/diff, or deployment-free integration checks as relevant.
+6. Build, package, desktop smoke, browser E2E, local CDK synthesis, or other authorized integration checks as relevant.
 
 Validation commands must not rewrite tracked source, snapshots, lockfiles, or committed generated artifacts, and must not change infrastructure state unless the requested task includes that update. Builds, packages, and synthesis may create disposable ignored output such as `dist/`, coverage files, or `cdk.out/`; keep it out of commits and clean or report it according to repository policy.
 
@@ -63,7 +63,7 @@ Choose tools from the output, not popularity:
 - **Library:** validate JavaScript formats, declarations, exports, source maps, side effects, and packed consumers. Add a bundler only when artifact requirements need it.
 - **CLI:** validate shebang, executable mode, `bin` path, startup, signals, and packed installation.
 - **Desktop:** package and smoke-test on supported operating systems; native signing/installers cannot be proven by unit tests alone.
-- **CDK:** compile/test/synth/validate/diff without deploying during normal validation.
+- **CDK:** compile, test, and validate locally with existing context. Do not refresh context, query deployed stacks, or create change sets without approval for the target environment. See [CDK synthesis](aws-cdk.md#deterministic-synthesis) and [diff modes](aws-cdk.md#deployment-workflow).
 
 Fast transpilers such as esbuild, SWC, Oxc/Rolldown, Bun, and framework compilers normally strip types. Keep compiler checking separate.
 
