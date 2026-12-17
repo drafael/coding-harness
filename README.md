@@ -72,7 +72,7 @@ Use [`architect`](skills/architect) to request a structural design once the beha
 Design the public API and module boundaries for the approved import pipeline.
 ```
 
-It returns a design by default. Implementation requires an explicit request or later approval.
+A design request does not authorize implementation. Ask for both explicitly or approve implementation after reviewing the design. For an explanation of the current architecture, use [`explain-code`](skills/explain-code).
 
 ### Candidate arena
 
@@ -160,10 +160,13 @@ It uses a focused existing test boundary, avoids broad harness setup, and report
 
 ### Refactoring
 
-Activate the [`refactor-code`](skills/refactor-code) and [`java-coder`](skills/java-coder) skills:
+Use [`refactor-code`](skills/refactor-code) to simplify existing code while preserving its behavior. State what must stay the same:
+
 ```text
-refactor code in the user login flow, following guidelines from the java-coder skill
+Simplify the login handler's nested conditions. Preserve the order of validation errors and check the existing tests before and after.
 ```
+
+For recommendations without edits, ask for a [code review](skills/code-review).
 
 ### Technical writing
 
