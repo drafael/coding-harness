@@ -25,16 +25,17 @@ Refactor for a specific, demonstrated benefit while preserving external behavior
    - State the smallest viable change and what behavior must remain unchanged.
 
 2. **Establish evidence**
-   - Run the smallest relevant existing tests before editing.
-   - Add characterization tests only when changed behavior is otherwise unprotected or ambiguous; do not build an exhaustive test framework first.
-   - For performance work, require a measurement or an obviously material hot-path problem.
-   - If several simplifications preserve the contract, use `arena` when available to compare their maintenance cost against leaving the code alone. Challenge any extra abstraction against the smallest local change. Keep the same behavior checks for each option.
+   - Identify what callers can observe: results, errors, side effects, ordering, and any relevant compatibility or lifecycle guarantees.
+   - Run the smallest relevant checks before editing. Record the inputs, results, and existing failures. If an important behavior lacks protection, add a focused characterization test when in scope and confirm it passes against the original code.
+   - Use [Behavior preservation](references/behavior-preservation.md) for uncertain contracts, incomplete or flaky baselines, or changes that cross runtime boundaries. If a material risk cannot be checked, narrow the change or ask how to proceed.
+   - For a performance claim, measure the relevant path. A more compact expression is not evidence of a speedup.
+   - When a real trade-off could change the choice, use `arena` if available or compare locally. Include leaving the code alone. Apply the same behavior checks to each viable change.
 
 3. **Refactor incrementally**
    - Make one coherent, reversible change at a time.
    - Prefer rename, inline, delete, simplify, or local extraction before new types or architecture.
    - Use existing project primitives and dependencies.
-   - Run focused validation after each meaningful step.
+   - Repeat the baseline checks after each meaningful step under comparable conditions. Investigate differences before proceeding. State which behaviors the checks exercised and what remains unverified.
 
 4. **Control scope**
    - If the work requires several new production modules, a generalized framework, a lifecycle/ownership protocol, or subsystem redesign, stop and ask for approval with a simpler alternative and regression risk.
