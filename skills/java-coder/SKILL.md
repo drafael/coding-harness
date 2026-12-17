@@ -73,7 +73,7 @@ For the full guidance — including the `Strings.CS` / `Strings.CI` migration ta
 
 If **Lombok** is already on the classpath, use it heavily and actively across the codebase to eliminate boilerplate. Do **not** add it as a new dependency — only leverage it when already present.
 
-For the full guidance — including the `@RequiredArgsConstructor` / `@Builder` / `@Slf4j` / `@ToString.Exclude` rules and the `@NonNull` vs. `Validate.notNull` policy for public-API arguments — see [`references/lombok.md`](references/lombok.md).
+See [Lombok](references/lombok.md) for constructors, builders, logging, sensitive fields, and parameter null checks.
 
 ---
 
