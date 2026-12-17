@@ -113,10 +113,10 @@ It proposes evidence-backed improvements to existing skills and waits for indivi
 
 ### Learn a codebase
 
-The [`teach`](skills/teach) skill is manual-only. Invoke it with the learning request:
+Ask for a lesson in natural language or invoke [`teach`](skills/teach) directly. For example:
 
 ```text
-/teach Explain how request retries work in this service.
+Teach me how request retries work in this service, one concept at a time.
 ```
 
 It explains repository-backed code progressively without modifying the project.

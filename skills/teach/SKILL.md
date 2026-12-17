@@ -1,7 +1,6 @@
 ---
 name: teach
-description: Teach repository-backed code and engineering work through a progressive, evidence-grounded conversation. Manual invocation only; use when the user explicitly invokes teach to understand a change, subsystem, architecture, runtime behavior, or evidenced rationale. Read-only; do not modify files.
-disable-model-invocation: true
+description: Teach existing code, diffs, or architecture when the user explicitly asks to learn, practice, or build understanding one concept at a time. Use explain-code for ordinary walkthroughs, including detailed ones, and clarify for unexpected behavior. Teaching is read-only.
 license: See LICENSE
 ---
 
@@ -11,7 +10,7 @@ Help a person understand what existing engineering work is and how it works. Whe
 
 ## Invocation and boundaries
 
-Run only after explicit invocation. Do not activate automatically for an ordinary request to explain code.
+Use this skill when invoked directly or when the user clearly asks for a lesson, guided practice, or progressive learning. “Teach me how retries work here” qualifies. “Explain retries,” “walk through every line,” and “can you elaborate?” do not by themselves start a lesson. Continue an active lesson across follow-ups.
 
 This is a read-only workflow. Inspect repository and runtime evidence, but do not edit files or intentionally change external state. If the user asks for implementation or documentation changes, pause or finish the explanation and route that request to the appropriate workflow.
 
