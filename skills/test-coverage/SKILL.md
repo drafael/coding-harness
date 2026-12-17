@@ -34,6 +34,7 @@ Read the assertions alongside the report. A covered line can still lack a meanin
 
 - Prioritize data integrity, authorization, business rules, lifecycle cleanup, and likely failure paths. Include boundary values, cancellation, or concurrency when the application depends on them.
 - For each significant gap, name the scenario, the expected observable outcome, and the smallest test that could detect a regression. For example, a mocked repository cannot establish that a custom query returns the right rows.
+- When several ways to close a gap differ materially in cost or confidence, use `arena` if available to compare which regression each would catch. Pass the recommendation to `write-tests` only when test changes are requested. A review remains read-only.
 - For legacy code with unclear behavior, consider a characterization test before a requested change. Distinguish what the code does today from what the contract requires.
 - Skip generated boilerplate and framework internals when choosing tests. Do not silently exclude them from measurement. Flag suspected dead code separately rather than deleting it.
 - Respect existing thresholds. Do not add low-value tests, weaken a gate, or change the denominator to improve a percentage.

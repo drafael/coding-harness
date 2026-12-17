@@ -32,6 +32,7 @@ Choose the test levels that exercise the requested behavior. Skip unrelated step
 
 3. **Plan the test strategy**
    - Choose the smallest test that can demonstrate the behavior. For example, a mock can verify a call but cannot prove a database query works.
+   - If test strategies differ materially in confidence, reliability, or cost, use `arena` when available to compare them against the same regression. Reuse any strategy already selected during coverage analysis.
    - List what to mock or stub, and why
    - Prioritise business-critical paths first
 

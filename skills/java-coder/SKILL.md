@@ -30,6 +30,7 @@ These rules are mandatory for implementation, debugging, security, reliability, 
 - Share an abstraction only when multiple current consumers need it or an existing contract requires it. A private helper can have one caller when it names a meaningful step or reduces nesting.
 - Before adding more than a few production types or crossing subsystem boundaries, pause and present the simpler alternative and regression risk to the user.
 - Recheck the plan as evidence emerges. Drop steps that the implementation or tests no longer justify.
+- When viable Java implementations differ materially in compatibility, concurrency, or resource ownership, use `arena` if available to compare them against the module's contracts and configured JDK. Reuse prior comparisons; skip routine edits.
 - Do not add production APIs or hooks solely to simulate implausible failures in tests.
 - Revert failed approaches rather than layering fixes. After two failed or unverified attempts at the same issue, stop editing and trace the complete execution path. Identify what would verify the next change. Report missing verification separately from observed failures.
 - Review the full diff. Remove dead experiments, arbitrary limits, unused dependencies, redundant cleanup paths, and abstractions without a current purpose.
