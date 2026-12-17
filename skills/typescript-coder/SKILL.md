@@ -29,7 +29,7 @@ Before changing code or tooling, inspect the relevant package boundary and its:
 - ESLint, Biome, Prettier, test, and CI configuration.
 - Source layout and several representative files.
 
-Never silently change the runtime, package manager, lockfile format, module system, linter, formatter, test runner, bundler, or framework. Do not generate a second lockfile. See [`references/project-detection.md`](references/project-detection.md).
+Never silently change the runtime, package manager, lockfile format, module system, linter, formatter, test runner, bundler, or framework. Apply package-manager and lockfile rules per dependency graph. Do not generate a competing lockfile or consolidate independent projects. See [`references/project-detection.md`](references/project-detection.md).
 
 ## General
 

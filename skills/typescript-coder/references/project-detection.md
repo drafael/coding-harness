@@ -30,7 +30,7 @@ Inspect:
 - Runtime pins: `.nvmrc`, `.node-version`, `.tool-versions`, Volta fields, mise config, Dockerfiles, and CI setup.
 - `bunfig.toml`, `deno.json`, `deno.jsonc`, or runtime-specific scripts.
 
-If multiple lockfiles exist, determine whether they belong to independent packages or indicate accidental drift. Do not choose one and delete others without evidence and approval.
+Identify the package graph each lockfile belongs to. Independent projects can use different package managers. Use one manager per graph; investigate conflicting lockfiles rather than deleting or replacing them without approval.
 
 ### Compiler, build, quality, and CI
 

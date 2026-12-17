@@ -29,7 +29,7 @@ Dual ESM/CommonJS packages can suffer conditional-export and duplicate-instance 
 - Choose an Active or Maintenance LTS release for production and check the live release schedule.
 - Express support in the repository's existing mechanisms: `engines`, version files, Volta/mise/asdf, containers, and CI.
 - Prefer `node:` specifiers for built-in modules when consistent with the repository.
-- Node native TypeScript stripping does not perform type checking, ignores much compiler behavior, and is not a general TSX/downlevel/package build pipeline.
+- [Native type stripping](https://nodejs.org/api/typescript.html) does not check types or honor `tsconfig.json`. By default Node refuses to strip types under `node_modules`. For packages consumed directly by Node, ship runnable JavaScript and declarations, then test the installed tarball rather than a workspace source link.
 - Use web-standard APIs where they improve portability, but do not rewrite established Node APIs without value.
 - Avoid synchronous filesystem, crypto, compression, or process operations on latency-sensitive server paths.
 
@@ -72,7 +72,7 @@ Use the repository's actual scripts and CI flags if they differ. Do not infer Ya
 - Use the package-manager command to add/remove/update dependencies so manifest and lockfile remain synchronized.
 - Preserve workspace protocol and catalog conventions.
 - Pin or declare the package-manager generation using `packageManager` or the established tool.
-- Corepack may need separate installation on newer Node distributions; do not assume it is bundled forever.
+- Node.js stopped bundling Corepack in version 25. Check how the project provisions its pinned package manager before invoking it. Do not assume `corepack` exists or silently install a global substitute.
 - npm is the lowest-assumption greenfield default for a small package. pnpm is a strong workspace default. Yarn remains valid where established.
 
 ## Published Packages
