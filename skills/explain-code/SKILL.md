@@ -50,7 +50,7 @@ Use available companion skills according to the request:
 - `clarify` for an unexpected result or the reason behind a past decision.
 - `teach` for a requested lesson and `technical-writing` for a standalone guide.
 - `code-review` to find defects and `refactor-code` to change structure while preserving behavior.
-- `brainstorm` to explore future designs and `architect` only when explicitly invoked for a concrete design.
+- `brainstorm` to explore future options and `architect` when the user asks for a concrete structural design.
 
 When another skill asks for the current mechanics, supply only the missing facts and their evidence. Reuse prior findings and do not invoke the caller again. If a companion skill is unavailable, continue locally. Explanation alone does not authorize edits, delegation, or remote access.
 

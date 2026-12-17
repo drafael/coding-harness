@@ -66,10 +66,10 @@ implement the plan YYYY-MM-DD-user-story-implementation-plan.md
 
 ### Architecture design
 
-The [`architect`](skills/architect) skill is manual-only. Use it after behavior and important constraints are understood to produce a caller-first, implementation-ready structural design.
+Use [`architect`](skills/architect) to request a structural design once the behavior and important constraints are understood. Ask in natural language or invoke the skill directly.
 
 ```text
-/architect Define the types, signatures, and module boundaries for this approved design.
+Design the public API and module boundaries for the approved import pipeline.
 ```
 
 It returns a design by default. Implementation requires an explicit request or later approval.

@@ -1,7 +1,6 @@
 ---
 name: architect
-description: Produce an implementation-ready, caller-first structural design for a sufficiently understood engineering problem. Manual invocation only; use when the user explicitly asks to architect a change or define its types, signatures, data structures, and module boundaries. Use brainstorm for unresolved future behavior and explain-code for a neutral current-code walkthrough.
-disable-model-invocation: true
+description: Design the architecture, public API, types, or module boundaries of a proposed change when the user asks for a structural design. Use brainstorm for unresolved goals and explain-code for existing architecture. Ordinary implementation, review, debugging, or refactoring requests do not qualify. Design only unless implementation is also requested.
 license: See LICENSE
 ---
 
@@ -11,7 +10,7 @@ Turn an understood engineering problem into a structural design that an implemen
 
 ## Invocation and boundary
 
-Run only after explicit invocation. Do not activate merely because a task is non-trivial.
+Use this skill when invoked directly or when the user asks for a structural design in natural language, such as “Propose the module boundaries for this importer.” A request to implement, explain, review, debug, or refactor code does not by itself request a design. Complexity alone is not a trigger.
 
 Accept a problem whose intended behavior and important constraints are sufficiently understood. When consequential requirements, product behavior, ownership, or alternatives are still unresolved, use `brainstorm` if it is installed and loadable. Otherwise ask one focused question at a time and establish those decisions locally before continuing.
 
