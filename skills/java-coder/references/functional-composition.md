@@ -1,6 +1,6 @@
 # Functional Interface Composition
 
-Prefer the built-in composition methods on `Function`, `Consumer`, and `Predicate` over lambdas that only forward inputs through existing functional values. They communicate intent more directly and make stream pipelines easier to read.
+Use composition when the names of existing functions make the sequence or condition easier to read than an equivalent lambda.
 
 Use:
 
@@ -146,4 +146,4 @@ Consumer<Order> processOrder = order -> {
 - Composition methods on `Function`, `Consumer`, and `Predicate` throw `NullPointerException` if the argument is `null`. Do not switch to composition where the existing code deliberately tolerates `null` operands.
 - `Predicate.not(Predicate)` requires Java 11+. This project targets Java 21+, so it is always available — but if you back-port to an older module, fall back to `predicate.negate()` or `value -> !somePredicate.test(value)`.
 
-**General rule** — if a lambda only forwards its input into existing `Function`, `Consumer`, or `Predicate` instances, replace it with the corresponding composition method.
+When both forms read equally well, follow nearby code. Do not rewrite a working pipeline solely to change its style.
