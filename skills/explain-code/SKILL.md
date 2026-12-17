@@ -62,7 +62,11 @@ Name the actor and action. For example, “`OrderService.submit()` writes the re
 
 For an algorithm, explain what stays true at each step. State complexity only when the implementation and data structures support it. Label illustrative inputs and distinguish them from observed output.
 
-Use a diagram only when it makes a multi-stage or cross-component relationship easier to understand. Choose a portable text or Mermaid representation supported by the environment. Skip decorative diagrams and do not duplicate clear prose.
+When a relationship is easier to see than to describe, use an inline sketch, table, or Mermaid diagram supported by the host. Prefer a sequence for execution order, a state diagram for transitions, and a component map for ownership. If the reader asks for more detail, focus on the missing link rather than adding every component.
+
+If `diagram-design` is available and an HTML walkthrough would help, offer it and say what it would show. Wait for an explicit request or confirmation before generating HTML. A request for elaboration alone does not count.
+
+Follow the skill's profile checks and `references/engineering-reports.md`. Keep the report self-contained with a short answer, a focused diagram, and relevant source excerpts. Distinguish reconstructed paths from observed runs, omit sensitive values, and check the report offline. If files are not permitted or the skill is unavailable, keep the explanation inline.
 
 ## Final check
 

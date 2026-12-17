@@ -60,6 +60,12 @@ Choose the narrowest conclusion the evidence supports:
 
 ## Explain
 
+If the mismatch remains unclear, try a different example or show the expected and actual paths side by side and mark the first difference. Use an inline table or diagram when it helps. Label unconfirmed steps; a trace reconstructed from source is not a recorded execution.
+
+If `diagram-design` is available and a report would help, offer to show the discrepancy in a self-contained HTML report. Wait for an explicit request or confirmation before generating HTML. A request for more detail is not permission to create a file.
+
+Follow the skill's profile checks and `references/engineering-reports.md`. Cite the evidence, redact sensitive data, and check that the report works offline. If files are not permitted or the skill is unavailable, explain the comparison inline.
+
 Match the response to the complexity of the question. A simple misunderstanding may need only a short paragraph. Use sections only when they improve navigation.
 
 Lead with the finding. Show the condition that explains the outcome and cite the relevant path, symbol, or lines. For intent, cite the decision record, commit, review, or other source that states the reason. Label inference and keep unresolved contradictions visible.
