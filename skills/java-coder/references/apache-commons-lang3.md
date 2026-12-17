@@ -1,6 +1,6 @@
 # Apache Commons Lang 3
 
-If **Apache Commons Lang v3+** is already on the classpath, use it heavily and actively across the codebase. Do **not** add it as a new dependency — only leverage it when already present.
+Use Commons Lang when the affected module already depends on it directly and its API expresses the intended behavior more clearly than the JDK. Do not add it or rely on a transitive dependency.
 
 - Replace manual blank/null checks with `StringUtils`:
   - ✅ `StringUtils.isNotBlank(str)` | ❌ `str != null && !str.isBlank()`

@@ -1,6 +1,6 @@
 # Lombok
 
-If **Lombok** is already on the classpath, use it heavily and actively across the codebase to eliminate boilerplate. Do **not** add it as a new dependency — only leverage it when already present.
+Use Lombok where the affected module already relies on it and generated code makes the intent clearer. Do not add Lombok or adopt it just because it appears on the classpath. Check the build's annotation processor configuration, especially on JDK 23+ or modular builds. See [Lombok's Maven setup](https://projectlombok.org/setup/maven).
 
 - Use it to reduce boilerplate, **not** to hide design — keep the intent visible
 - **Constructors** — prefer `@RequiredArgsConstructor` on Spring components and any class with `final` dependencies instead of writing constructors by hand

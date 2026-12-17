@@ -62,7 +62,7 @@ For local Java desktop applications, load [`references/desktop-apps.md`](referen
 
 ### Apache Commons Lang 3
 
-If **Apache Commons Lang v3+** is already on the classpath, use it heavily and actively across the codebase. Do **not** add it as a new dependency — only leverage it when already present.
+Use Commons Lang when the affected module already depends on it directly and its API expresses the intended behavior more clearly than the JDK. Do not add it or rely on a transitive dependency.
 
 For the full guidance — including the `Strings.CS` / `Strings.CI` migration table for deprecated `StringUtils` methods and the `Validate` rules for public-API arguments — see [`references/apache-commons-lang3.md`](references/apache-commons-lang3.md).
 
@@ -70,7 +70,7 @@ For the full guidance — including the `Strings.CS` / `Strings.CI` migration ta
 
 ### Lombok
 
-If **Lombok** is already on the classpath, use it heavily and actively across the codebase to eliminate boilerplate. Do **not** add it as a new dependency — only leverage it when already present.
+Use Lombok where the affected module already relies on it and generated code makes the intent clearer. Do not add Lombok or adopt it just because it appears on the classpath.
 
 For the full guidance — including the `@RequiredArgsConstructor` / `@Builder` / `@Slf4j` / `@ToString.Exclude` rules and the `@NonNull` vs. `Validate.notNull` policy for public-API arguments — see [`references/lombok.md`](references/lombok.md).
 
