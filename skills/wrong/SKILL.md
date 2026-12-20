@@ -1,4 +1,5 @@
 ---
+license: See LICENSE
 name: wrong
 description: Reassess when the user rejects the assistant's answer, plan, implementation, or approach, asks to start over, or evidence shows the active approach has failed. Use clarify for unexpected system behavior. Ordinary debugging, expected test failures, requests for clearer wording, and reviews of this skill alone do not trigger a reset.
 ---
