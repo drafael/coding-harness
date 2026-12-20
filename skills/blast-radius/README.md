@@ -1,6 +1,6 @@
 # Blast-radius skill
 
-Analyzes a concrete code change for credible consequences beyond the obvious diff, then seeks proportionate executable proof for the assumptions that make the change safe.
+Use `blast-radius` to find out what a specific change could break beyond the edited files. It follows the change to affected callers and checks the assumptions behind the assessment.
 
 ## Activation
 
@@ -19,17 +19,15 @@ Example requests:
 - "Check the blast radius of `main...feature/cache-cleanup` and prove the critical safety assumptions."
 - "Analyze this local PR ref for serialized-contract and lifecycle effects."
 
-## Behavior
+## What to expect
 
-- Establishes the comparison boundary and semantic behavior change.
-- Traces direct references and credible implicit contracts such as serialized data, persisted values, configuration, dependency behavior, lifecycle ordering, and cross-language consumers.
-- Identifies the smallest set of decision-critical safety assumptions.
-- Grades each assumption from source evidence through runtime reproduction.
-- Marks assumptions that lack focused execution as **unverified by execution**.
-- Separates confirmed risks from investigated-and-cleared concerns.
-- Keeps tracked project files unchanged by default and preserves pre-existing work.
+The skill identifies what changed and who depends on the previous behavior. It checks the most consequential assumptions using focused tests or a temporary reproduction. It distinguishes a confirmed problem from a risk that still needs evidence.
 
-The skill prefers existing focused checks. It may use an ephemeral harness outside tracked project files when practical and removes only resources it created. Persistent tests, scripts, fixtures, and production hooks require explicit approval and an appropriate implementation workflow.
+For example, a producer might rename a field without updating a consumer. A passing producer test does not establish that the old consumer can read the new payload. The analysis should identify the affected reader, show what it checked, and say what remains unknown.
+
+Name the target precisely. A staged change excludes unstaged corrections. If the requested version cannot be tested safely, the answer should explain the gap rather than substitute an unrelated test result.
+
+The skill preserves existing work and removes only temporary resources it creates. Persistent tests and fixes require separate approval.
 
 ## Optional integrations
 
@@ -46,19 +44,11 @@ Evidence stays local by default. Remote PRs, dependency sources, services, and r
 - `code-review` owns general defect and risk review.
 - `blast-radius` owns explicitly invoked cross-boundary impact tracing and executable safety proof for a concrete change.
 - `explain-code` owns ordinary current-code walkthroughs.
-- `clarify` owns standalone rationale and expectation-mismatch investigations.
-- `debug-error` owns diagnosis and repair of observed failures.
-- `brainstorm` owns hypothetical future changes and design alternatives.
+- [clarify](../clarify/SKILL.md) investigates a mismatch or a past decision.
+- [debug-error](../debug-error/SKILL.md) diagnoses and fixes observed failures.
+- [brainstorm](../brainstorm/SKILL.md) explores possible future changes.
 
-The skill analyzes and verifies. It does not fix findings, refactor code, edit documentation, or commit changes.
-
-## Structure
-
-- `SKILL.md`: self-contained targeting, tracing, evidence, proof, scaling, privacy, and output workflow.
-- `README.md`: activation, examples, behavior, boundaries, structure, and provenance.
-- `LICENSE`: retained upstream MIT notice.
-
-The skill does not require a named model, provider, tool, command syntax, subagent type, runtime, or agent harness. Host-specific invocation appears only as an example.
+The [analysis workflow](SKILL.md) does not authorize fixes, refactoring, documentation edits, or commits.
 
 ## Origin and license
 
