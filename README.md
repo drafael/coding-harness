@@ -55,9 +55,9 @@ Describe the task in plain language unless the skill requires explicit invocatio
 
 ### Implement a user story
 
-Activate the [`brainstorm`](skills/brainstorm) skill:
+Use [`brainstorm`](skills/brainstorm) to explore an idea or ask for a challenge interview:
 ```text
-let's brainstorm this user story: """User story description"""
+Grill me on this user story: customers can cancel orders before delivery.
 ```
 
 Keep plans out of version control by default. When ready, use the appropriate coding skill, such as [`java-coder`](skills/java-coder) or [`typescript-coder`](skills/typescript-coder):
