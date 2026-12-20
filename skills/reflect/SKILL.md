@@ -77,11 +77,13 @@ Every finding must include:
 
 Reconcile duplicate and conflicting findings. Classify each as:
 
-- **Proposed existing-skill edit:** a persistent prose change that passes the rubric.
-- **Structural candidate:** better enforced by a script, validator, test, metadata rule, or runtime control; recommendation only.
-- **New-skill candidate:** no credible existing home; recommendation only in this version.
-- **Rejected:** one-off, weak, duplicate, already covered, vague, drifting, non-decision-changing, or collision-prone.
-- **Unknown:** the session does not establish enough evidence.
+- **Proposed skill edit:** a durable change to an existing skill that owns the decision.
+- **Structural or new-skill candidate:** a mechanical control or genuinely distinct workflow. Recommend only.
+- **Other destination:** project guidance, personal instructions, or configuration. Recommend only.
+- **Clarification needed:** the user must resolve a material question of scope or preference.
+- **No edit:** the rule is sufficient, the suggestion is too narrow or repetitive, or the cause is unknown. Say which applies.
+
+Keep preferences at the narrowest supported scope. Permission to perform an action once is not permission to repeat it.
 
 Before proposing an existing-skill edit, re-read that skill. Confirm the guidance is absent or too weak to change behavior. Inspect neighboring skill descriptions for activation collisions.
 
