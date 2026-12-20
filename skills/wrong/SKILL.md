@@ -47,13 +47,19 @@ After two unsuccessful or unverified attempts at the same issue, stop iterating.
 
 - **Clear correction:** acknowledge it briefly and provide or apply the smallest corrected answer requested.
 - **Missing decisive context:** ask one focused question.
-- **Concrete failure:** use the appropriate debugging workflow and reproduce it where possible.
-- **Several meaningful alternatives or a design reset:** use `brainstorm` before implementation.
+- **Concrete failure:** reproduce it when permitted and use only the investigation needed.
+- **Design reset:** explore options if consequential decisions remain open.
 - **Consequential change:** explain scope and obtain approval before expanding it.
 
 Do not force option lists when one correction is clearly supported.
 
-If the replacement still depends on a disputed assumption, use `arena` when available to challenge it against the new evidence. Do not revive a rejected premise, repeat an earlier comparison, or bypass the user's choice of direction.
+Use optional skills only when relevant:
+
+- `clarify` for mismatches, `debug-error` for technical failures, `explain-code` for existing behavior.
+- `brainstorm` for open choices, `architect` for requested structural design, `refactor-code` for behavior-preserving changes.
+- `arena` to challenge a disputed premise or compare credible replacements, `blast-radius` for concrete rollback risks, `verify-and-show-evidence` for consequential checks.
+
+Respect settled decisions. Reuse evidence and comparisons. Don't invoke the caller again. If a skill is unavailable, continue locally. A handoff doesn't authorize edits, delegation, or external access. Use `reflect` only for a separately requested retrospective.
 
 ### 5. Validate the new direction
 
