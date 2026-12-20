@@ -13,6 +13,8 @@ Run only after an explicit request. Use the supplied task or the clearly identif
 
 Before rewriting it, give four concrete answers:
 
+Adapt the rewrite to the work. A review needs a clear target, while a guide needs a reader and an outcome. Consult [Task-specific guidance](references/task-specific-guidance.md) only when the distinction matters.
+
 1. **Professional standard:** What would a strong practitioner in this field do here that the task does not yet ask for?
 2. **Raw material:** What primary evidence would they start from instead of an already-digested account? Name the relevant source code, records, observations, data, or original sources.
 3. **Methods and tools:** Which specific techniques and available tools fit this task? Distinguish suggestions from capabilities or access actually available.
