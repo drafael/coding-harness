@@ -13,7 +13,7 @@ Review the current session for durable lessons that should change future agent b
 
 Run only after an explicit user request, never automatically because a task was long, failed, or received a correction.
 
-After approval, this version may edit existing local skills. Structural and new-skill candidates remain recommendations.
+Only existing, user-controlled skill sources can be edited after approval. Before proposing an edit, resolve links, verify ownership, and show the maintained destination and affected installations. Never patch managed caches, generated copies, or uncertain targets. Read [Safe skill editing](references/safe-skill-editing.md) before proposing or applying an edit.
 
 A reflection that finds no durable improvement is successful.
 
