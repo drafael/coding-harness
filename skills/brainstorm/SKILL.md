@@ -58,6 +58,12 @@ When the user asks for a structural design and `architect` is available, pass al
 
 When `technical-writing` is installed and loadable, apply it to a substantial plan without reopening approved design decisions.
 
+## Preserve decisions across turns
+
+When decisions accumulate, summarize them in the conversation, not a tracking file. Separate agreements from recommendations, assumptions, open questions, and deliberate deferrals. Preserve the reason for a rejection when it matters.
+
+Keep exact limits, exceptions, ordering, ownership, and prohibitions. “At most 30 seconds stale for browsing, never at checkout” must not become “short-lived cache.” Supersede changed answers and flag their consequences.
+
 ## Key Principles
 
 - Keep the scope small. Drop features that don't serve the stated goal.
