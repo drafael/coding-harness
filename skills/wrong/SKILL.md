@@ -39,7 +39,7 @@ If changes were already made, inspect the actual diff before deciding whether to
 
 ### 3. Re-investigate the responsible boundary
 
-Read the relevant code, configuration, documentation, errors, or prior evidence. Trace the full path when the earlier answer relied on an incomplete local view.
+Recheck the relevant source, contract, or prior evidence. For technical failures, compare expected and observed behavior. Trace the actual inputs, version, configuration, and callers to the first divergence. Compare working and failing cases when possible. Check whether the system or the observation method caused the discrepancy.
 
 After two unsuccessful or unverified attempts at the same issue, stop iterating. Reassess the premise, data flow, ownership, and acceptance boundary before trying again.
 
