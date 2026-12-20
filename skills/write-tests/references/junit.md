@@ -1,6 +1,6 @@
 ## JUnit
 
-For Java tests, follow [java-coder's testing rules](../../java-coder/SKILL.md#testing) for naming, assertions, subject construction, fixtures, and test scope. This reference adds JUnit-specific guidance. If the language skill is unavailable, use the module's existing tests and build configuration.
+For Java tests, follow the Testing section of **java-coder** when available. It covers naming, assertions, subject construction, fixtures, and test scope. Otherwise use the module's existing tests and build configuration. This reference adds JUnit-specific guidance.
 
 ### Test structure
 

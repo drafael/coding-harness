@@ -1,6 +1,6 @@
 ## TypeScript
 
-Apply **typescript-coder** for project, runtime, and [validation rules](../../typescript-coder/references/testing-and-builds.md). This reference covers test design across runners. Use the installed runner's APIs and the repository's configuration and CI commands.
+When **typescript-coder** is available, use its project and runtime rules and its `references/testing-and-builds.md` for validation. Otherwise follow the repository's configuration and CI commands. This reference covers test design across runners.
 
 ### Compose the applicable guidance
 
@@ -65,7 +65,7 @@ A package may use multiple runners, such as Vitest for unit tests and Playwright
 
 ### Application profiles
 
-Use **typescript-coder** references for stack-specific scope:
+Use the relevant **typescript-coder** references when available. Check the boundaries that apply to the project:
 
 - Frontend: semantic queries, keyboard/focus behavior, loading/error/permission states, and accessibility.
 - Backend: boundary validation, authorization denial, serialization, persistence, idempotency, and shutdown.

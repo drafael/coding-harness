@@ -1,6 +1,6 @@
 # Testing and Builds
 
-When the task is to create or substantially modify tests, also load the **write-tests** skill, its [TypeScript reference](../../write-tests/references/typescript.md), and every matching runner reference. This reference defines stack and validation policy; the write-tests references provide the focused test-authoring workflow and runner APIs.
+For new or substantially changed tests, use **write-tests** when available. Read `references/typescript.md` and the matching runner references relative to that skill. Reuse guidance already loaded. Without the companion, follow the existing suite and runner configuration. The validation rules below still apply.
 
 ## Validation Contract
 

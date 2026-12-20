@@ -7,7 +7,7 @@ description: Write or substantially modify unit, integration, component, and end
 
 Write tests for the behavior the user requested.
 
-Follow the repository's instructions and the applicable language skill. **java-coder** and **typescript-coder** define project, language, and validation rules. This skill guides test design; runner references explain runner APIs. Apply them together without overriding the language rules or reloading guidance already in context.
+Follow repository instructions. Resolve **java-coder** or **typescript-coder** by name through the host, not by assuming a sibling directory. Reuse applicable guidance already in context. If the language skill isn't available, use the project's build configuration, CI commands, and existing tests. This skill covers test design and runner APIs.
 
 For coverage analysis or tooling, use **test-coverage** when available. A request to identify gaps alone does not authorize writing tests.
 
@@ -18,8 +18,8 @@ Choose the test levels that exercise the requested behavior. Skip unrelated step
 1. **Understand the project's test conventions**
    - Identify the language, runtime, package boundary, and every test runner relevant to the requested tests
    - Inspect dependencies, imports, runner configuration, package scripts, setup files, CI commands, and representative existing tests
-   - For Java, apply **java-coder** and use the [JUnit reference](references/junit.md) for JUnit suites.
-   - For TypeScript or mixed TypeScript projects, apply **typescript-coder** and the [TypeScript testing reference](references/typescript.md). Do not require TypeScript tooling for JavaScript-only projects.
+   - For Java, apply **java-coder** when available. Use the [JUnit reference](references/junit.md) for JUnit suites.
+   - For TypeScript or mixed TypeScript projects, apply **typescript-coder** when available and use the [TypeScript testing reference](references/typescript.md). Do not require TypeScript tooling for JavaScript-only projects.
    - Identify the runner for each affected suite. Load all matching references: [Vitest](references/vitest.md), [Jest](references/jest.md), [Node](references/node-test.md), [Bun](references/bun-test.md), or [Playwright](references/playwright.md). Apply each only to the tests it runs.
    - Follow repository conventions and the installed runner version over generic examples. If a reference is unavailable, use the existing suite as a guide.
 
