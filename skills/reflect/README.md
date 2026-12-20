@@ -32,12 +32,11 @@ If a host does not enforce manual-invocation metadata, load the skill explicitly
 
 The core is model-, provider-, tool-, and harness-neutral. Host-specific mechanics are isolated in the adapter reference.
 
-## Boundaries
+## Related workflows
 
-- `wrong` resets a failing approach now; `reflect` extracts future lessons afterward.
-- `clarify` resolves confusion and rationale; `reflect` evaluates persistent guidance.
-- `code-review` reviews code; `reflect` reviews the session workflow.
-- `brainstorm` designs changes; `reflect` identifies evidence-backed candidates.
+For a recap, use `catch-up`. For an immediate correction, use `wrong`. Use `clarify` to investigate a mismatch, `code-review` to examine a change, or `sharpen` to rewrite an assignment. Reflect asks a different question: what, if anything, should an agent do differently next time?
+
+A suggestion to explore a design or compare remedies doesn't start `brainstorm` or `arena`. Existing verification results can support a finding. A reflection request doesn't authorize new external checks.
 
 ## Origin and license
 

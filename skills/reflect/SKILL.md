@@ -115,9 +115,9 @@ Within `reflect`, structural and new-skill candidates remain recommendations onl
 
 ## Boundaries with other skills
 
-- `wrong` resets a rejected approach during the current task; `reflect` extracts durable lessons afterward.
-- `clarify` resolves behavior mismatches and historical rationale; `reflect` evaluates whether the experience warrants future guidance.
-- `code-review` reviews code or diffs; `reflect` reviews session reasoning and workflow.
-- `brainstorm` designs future systems or substantive changes; `reflect` identifies evidence-backed candidates.
+- Use `catch-up` for progress and pending decisions. Use `reflect` for lessons that should change future behavior.
+- `wrong` resets a rejected approach, `clarify` investigates a mismatch, and `code-review` examines code or a diff. Reuse their evidence rather than repeating their work.
+- `sharpen` improves a prompt. `brainstorm` explores future changes. `arena` can compare remedies when the choice matters. Don't turn a reflection into a design exercise.
+- Reuse relevant `verify-and-show-evidence` results. After approval, `technical-writing` or `unslop` can help express a rule clearly.
 
-`reflect` is not a transcript archive, memory store, automatic post-task hook, or permission to rewrite every skill touched in a session.
+These skills are optional. Without them, use the session evidence and local conventions. Don't invoke them recursively or expand permission to investigate, delegate, or edit. Reflection is not a transcript archive, memory store, or automatic hook.
