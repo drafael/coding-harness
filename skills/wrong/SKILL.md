@@ -35,7 +35,9 @@ Do not make the user repeat context already present in the conversation.
 
 Stop layering fixes on the rejected approach. Remove it from the working hypothesis unless independent evidence still supports a specific part.
 
-If changes were already made, inspect the actual diff before deciding whether to revise or revert them. Do not preserve failed machinery as compatibility scaffolding.
+Before undoing edits, compare your changes with the known starting state and current contents. A diff alone doesn't establish ownership. Within scope, remove failed edits you can isolate rather than keeping workarounds for them. Preserve unrelated changes, concurrent edits, and the user's staging. If ownership or intent is unclear, ask before reverting.
+
+“Start over” doesn't authorize resetting history, cleaning a worktree, or restoring whole files. For overlapping edits or uncertain state, see [Recovery and rollback](references/recovery-and-rollback.md).
 
 ### 3. Re-investigate the responsible boundary
 
