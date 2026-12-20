@@ -60,10 +60,10 @@ Activate the [`brainstorm`](skills/brainstorm) skill:
 let's brainstorm this user story: """User story description"""
 ```
 
-If brainstorming produced an implementation plan, use the project-appropriate coding skill, such as [`java-coder`](skills/java-coder) or [`typescript-coder`](skills/typescript-coder):
+Keep plans out of version control by default. When ready, use the appropriate coding skill, such as [`java-coder`](skills/java-coder) or [`typescript-coder`](skills/typescript-coder):
 ```text
-implement the plan YYYY-MM-DD-user-story-implementation-plan.md
-  using the applicable project coding skill and provide human-verifiable evidence
+Implement the agreed plan and provide human-verifiable evidence.
+Then suggest any needed ADRs or documentation updates.
 ```
 
 ### Architecture design
