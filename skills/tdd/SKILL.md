@@ -17,7 +17,7 @@ Follow repository instructions, language-specific conventions, and existing test
 
 ## Red, green, then validate
 
-1. **Understand the bug.** Establish intended behavior, observed behavior, the affected path, and the smallest observable reproduction. Resolve a material ambiguity before encoding it as an assertion.
+1. **Establish the contract.** Identify the affected path and smallest reproduction. Resolve material ambiguity first. Derive expected results from the request, a specification, or a known-good example, not from the implementation. Check test doubles against the dependency's documented behavior, a representative response, or a contract test. A mock can show what the caller sent, not whether a database accepted it.
 2. **Choose the narrowest useful check.** Prefer an existing unit, component, integration, or regression-test boundary that exercises the failing behavior. Match the check to the actual boundary; a unit test alone does not prove a service integration or concurrency claim.
 3. **Write the regression test first.** Add the smallest deterministic test that would have caught the bug. Assert intended behavior through a stable boundary, not implementation details or mocked copies of the production logic.
 4. **Run it before fixing.** Confirm it fails for the intended reason. A compilation error, missing dependency, unavailable service, or unrelated failure is not red evidence for the bug. If it passes, reassess the reproduction or test before editing production code.
