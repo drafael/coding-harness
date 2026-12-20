@@ -17,7 +17,14 @@ Identify the affected version, inputs, and starting state. In Git, account for s
 
 Run only after an explicit request for this workflow. This skill covers test-first bug fixes, not a general feature-development methodology or an automatic requirement for every coding task.
 
-Follow repository instructions, language-specific conventions, and existing test conventions. Companion skills are optional: use an applicable language skill, `debug-error` for unresolved root-cause investigation, or `write-tests` for runner guidance only when installed and loadable. Otherwise inspect the relevant implementation, test setup, and representative tests directly. Use the project's available test runner and execution tools; do not require a particular runtime, shell, or tool API. Do not repeat investigation already established in the conversation.
+Follow repository instructions, the applicable language rules, and the project's test conventions. Reuse established findings. When available and relevant:
+
+- Apply `java-coder` or `typescript-coder` for project rules and `write-tests` for test design and runner guidance.
+- Use `clarify` for disputed expectations or `debug-error` to isolate the cause. Reproduce the failure before implementing a fix.
+- Use `verify-and-show-evidence` for consequential runtime claims. Use `arena` only when competing approaches materially change confidence, cost, or risk.
+- Apply `refactor-code` for behavior-preserving cleanup after green. Reserve `test-coverage` and `blast-radius` for separately requested coverage or impact analysis.
+
+Without a companion, follow existing code, tests, and project commands. Don't restart this workflow through another skill. No handoff grants permission to edit, install tools, access services, or delegate work.
 
 ## Red, green, refactor: one behavior at a time
 
