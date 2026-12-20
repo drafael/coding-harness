@@ -64,14 +64,7 @@ Apply three distinct lenses:
 
 Zero findings is valid. Do not force each lens to produce a quota.
 
-Every finding must include:
-
-- principle;
-- specific session evidence, using an exact turn or quote only when available and safe;
-- applicability boundary and counterexample;
-- existing target skill and section, or description-tuning target;
-- confidence;
-- whether prose or structural enforcement is the better mechanism.
+For each candidate, separate the observation from the proposed lesson. Identify the supporting event without exposing sensitive data. Assess the evidence, confidence in the lesson, where it applies, and a counterexample. Choose the smallest useful remedy, including a mechanical control if it fits better.
 
 ## Synthesize
 
@@ -85,7 +78,7 @@ Reconcile duplicate and conflicting findings. Classify each as:
 
 Before proposing an existing-skill edit, re-read that skill. Confirm the guidance is absent or too weak to change behavior. Inspect neighboring skill descriptions for activation collisions.
 
-One success is usually a candidate, not a rule. A direct correction can support a narrow edit when its scope is clear. Summaries and digests are secondary evidence; without a retained turn or safely reconstructed active-branch entry, find corroboration or classify the finding as unknown. Prefer the smallest change to an existing skill.
+Count independent events, not retellings. A correction, its summary, and several reviewers quoting it are one observation. A direct correction can justify a narrow proposal, not a universal preference. A summary or digest alone cannot justify an edit. Corroborate it with a retained original turn or a verified active-branch entry, or mark the conclusion unknown.
 
 ## Present and stop for approval
 

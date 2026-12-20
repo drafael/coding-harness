@@ -8,7 +8,15 @@ A proposed existing-skill edit must pass every applicable criterion.
 
 ### Evidence
 
-The session contains a concrete correction, failure, decision, repeated pattern, or missed trigger. Prefer a retained turn or safely reconstructed active-branch entry. Digests, branch summaries, and compaction summaries are secondary evidence and cannot alone justify a persistent edit. A plausible opinion without a session anchor is insufficient.
+Label the basis of a claim when it matters:
+
+- **Verified:** an observed result or inspected artifact establishes this specific fact.
+- **Documented:** the user or an applicable source explicitly states the requirement or preference.
+- **Supported:** distinct facts corroborate the conclusion.
+- **Inferred:** a plausible interpretation still depends on an assumption.
+- **Unknown:** available evidence cannot establish the claim.
+
+Preserve a safe anchor to the original event. Summaries, digests, and reviewer reports are secondary. Without a retained turn or a verified original entry on the active branch, a summary alone cannot justify an edit.
 
 ### Durability
 
@@ -50,27 +58,21 @@ Compare the target description and behavior with neighboring skills. The proposa
 
 The expected benefit must justify permanent prompt weight. Prefer a narrow sentence change over a new section, and a lazy reference over expanding every activation.
 
-## Confidence guidance
+## Confidence in the lesson
 
-- **Direct correction:** the user explicitly corrected behavior or stated a bounded preference. Can support a narrow proposal.
-- **Repeated evidence:** the same failure or successful decision appeared more than once. Strong evidence when the boundary is stable.
-- **Supported inference:** several session facts converge, but no explicit correction exists. Phrase the proposal cautiously and preserve alternatives.
-- **Tentative candidate:** one successful technique or ambiguous event. Normally reject or report as unknown rather than persist.
+Judge the proposed rule separately from the evidence for the incident.
 
-Do not turn absence of complaint into approval or one successful run into a universal workflow.
+- **High:** a clear, bounded instruction or independent observations support this action under the stated conditions.
+- **Medium:** the remedy fits the facts but a plausible alternative remains. Narrow the claim and identify what could change it.
+- **Low:** the cause, recurrence, or remedy is speculative. Don't persist it.
 
-## Finding reconciliation
+For example, a user may explicitly request cleanup for one task. That request is documented. Confidence that the user wants automatic cleanup in future sessions is low. Silence is not assent.
 
-Merge findings that describe the same failure mode. Preserve the strongest evidence and narrowest supported boundary.
+## Reconcile findings
 
-When reviewers disagree:
+Group by underlying event and cause. Count separate decision opportunities, not repeated descriptions, retries of one operation, or the number of reviewers. Agreement can clarify an interpretation but cannot turn a summary into direct evidence.
 
-1. compare their evidence;
-2. inspect the relevant transcript moment and target skill;
-3. prefer the interpretation that adds fewer assumptions;
-4. retain competing interpretations as unknown when evidence does not resolve them.
-
-Reviewer convergence raises confidence but does not override weak evidence. A well-supported singleton may be stronger than three copies of the same speculation.
+When findings conflict, compare the original evidence and the instructions that applied. Check for counterexamples and later corrections. Keep the narrowest supported conclusion, or report what is unknown if the evidence cannot decide it.
 
 ## Classifications
 
