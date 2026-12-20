@@ -9,18 +9,20 @@ Apply these security standards when writing or reviewing code.
 
 ## Quick Reference: OWASP Top 10:2025
 
-| # | Vulnerability | Key Prevention |
-|---|---------------|----------------|
-| A01 | Broken Access Control | Deny by default, enforce server-side, verify ownership |
-| A02 | Security Misconfiguration | Harden configs, disable defaults, minimize features |
-| A03 | Supply Chain Failures | Lock versions, verify integrity, audit dependencies |
-| A04 | Cryptographic Failures | TLS 1.2+, AES-256-GCM, Argon2/bcrypt for passwords |
-| A05 | Injection | Parameterized queries, input validation, safe APIs |
-| A06 | Insecure Design | Threat model, rate limit, design security controls |
-| A07 | Auth Failures | MFA, check breached passwords, secure sessions |
-| A08 | Integrity Failures | Sign packages, SRI for CDN, safe serialization |
-| A09 | Logging Failures | Log security events, structured format, alerting |
-| A10 | Exception Handling | Fail-closed, hide internals, log with context |
+Use these web risk categories to orient a review, not to grade compliance or assign severity.
+
+| Category | Question |
+|---|---|
+| A01 Broken Access Control | Can this actor perform this action on this resource? |
+| A02 Security Misconfiguration | Which settings take effect in the target environment? |
+| A03 Software Supply Chain Failures | What code runs during acquisition, build and delivery, and with whose privileges? |
+| A04 Cryptographic Failures | Does the application use established protocols and protect key material throughout its lifecycle? |
+| A05 Injection | Is data kept separate from instructions in the destination context? |
+| A06 Insecure Design | Can the workflow violate a business or security invariant? |
+| A07 Authentication Failures | How are identity, recovery and session changes verified? |
+| A08 Software or Data Integrity Failures | What establishes the origin and integrity of accepted data or updates? |
+| A09 Security Logging and Alerting Failures | Can operators detect and act on important events without exposing sensitive data? |
+| A10 Mishandling of Exceptional Conditions | Does failure preserve authorization and data integrity? |
 
 ## Security Code Review Checklist
 
@@ -167,26 +169,9 @@ When building or reviewing AI agent systems, check for:
 
 ## ASVS 5.0 Key Requirements
 
-### Level 1 (All Applications)
-- Passwords minimum 12 characters
-- Check against breached password lists
-- Rate limiting on authentication
-- Session tokens 128+ bits entropy
-- HTTPS everywhere
+Use the requested edition. For ASVS, identify the verification level and applicable requirements. Cite versioned identifiers and distinguish requirements from recommendations or stricter project policies.
 
-### Level 2 (Sensitive Data)
-- All L1 requirements plus:
-- MFA for sensitive operations
-- Cryptographic key management
-- Comprehensive security logging
-- Input validation on all parameters
-
-### Level 3 (Critical Systems)
-- All L1/L2 requirements plus:
-- Hardware security modules for keys
-- Threat modeling documentation
-- Advanced monitoring and alerting
-- Penetration testing validation
+See [Standards and ASVS](references/standards-and-asvs.md) for chapter mappings, levels and evidence examples. Check the released text before quoting it. Mark missing evidence explicitly. A partial review cannot establish application-wide compliance or certification.
 
 ## Language-Specific Security Quirks
 
