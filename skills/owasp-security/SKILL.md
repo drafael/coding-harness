@@ -33,10 +33,10 @@ When reviewing code, check for these issues:
 - [ ] Allowlist validation preferred over denylist
 
 ### Authentication & Sessions
-- [ ] Passwords hashed with Argon2/bcrypt (not MD5/SHA1)
-- [ ] Session tokens have sufficient entropy (128+ bits)
-- [ ] Sessions invalidated on logout
-- [ ] MFA available for sensitive operations
+
+Use the project's identity provider or maintained authentication library. Check enrollment, sign-in, recovery, reauthentication and revocation. Confirm that an earlier session cannot retain permissions it should have lost.
+
+Use [Authentication and sessions](references/authentication-and-sessions.md) for password policy, MFA, passkeys, reference tokens, cookies and self-contained tokens.
 
 ### Access Control
 - [ ] Authorization checked on every request
@@ -77,14 +77,8 @@ subprocess.run(["convert", filename, "output.png"], shell=False)
 ```
 
 ### Password Storage
-```python
-# UNSAFE
-hashlib.md5(password.encode()).hexdigest()
 
-# SAFE
-from argon2 import PasswordHasher
-PasswordHasher().hash(password)
-```
+Prefer Argon2id for new password stores where supported. Treat bcrypt as a legacy choice. Use library verification against the stored hash. Preserve existing accounts during upgrades and rehash only after successful verification when the policy requires it.
 
 ### Access Control
 ```python
