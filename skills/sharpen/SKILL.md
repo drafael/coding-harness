@@ -1,7 +1,6 @@
 ---
 name: sharpen
-description: Deepen a task without broadening its scope, then rewrite its prompt. Manual invocation only; use when the user explicitly invokes sharpen or requests this prompt-sharpening workflow. Do not execute the rewritten task or decide choices the user owns.
-disable-model-invocation: true
+description: Use when the user explicitly asks to rewrite, sharpen, or improve a prompt or task description for an agent. Preserve scope and do not execute the task being rewritten. Do not use for ordinary requests to improve code or documentation, investigate a problem, brainstorm, or restate understanding.
 license: See LICENSE
 ---
 

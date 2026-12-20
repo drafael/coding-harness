@@ -45,11 +45,9 @@ Describe the task in plain language or invoke a skill directly. Slash commands b
 
 ### Check understanding and sharpen a task
 
-Invoke these skills explicitly:
-
-- [`in-your-own-words`](skills/in-your-own-words): restate your goals and the problem to check understanding, without solving it.
-- [`sharpen`](skills/sharpen): rewrite a prompt to clarify the approach and evidence needed without expanding the task.
-- [`catch-up`](skills/catch-up): summarize the conversation and flag decisions or actions waiting on you.
+- Invoke [`in-your-own-words`](skills/in-your-own-words) explicitly to restate your goals and the problem without solving it.
+- Ask for a prompt rewrite in plain language or invoke [`sharpen`](skills/sharpen) directly. It preserves the scope without executing the task.
+- Invoke [`catch-up`](skills/catch-up) explicitly to summarize the conversation and flag decisions or actions waiting on you.
 
 ```text
 /sharpen Review this migration plan for correctness, keeping its scope unchanged.
