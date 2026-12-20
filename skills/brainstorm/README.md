@@ -11,7 +11,7 @@ Collaborative design skill used before implementation. It turns ideas into pract
 
 The skill writes an implementation-plan file only when the user requests an artifact and the host supports file editing. Otherwise, it returns an approved plan in the response.
 
-Once the behavior and constraints are clear, ask for the API, types, or module boundaries in plain language or invoke `architect` directly. This optional step builds on approved decisions.
+Use `arena` for a comparison or critique that doesn't require an interview. Ask `architect` for an API, types, or module boundaries once the requirements are clear. Use `technical-writing` for a substantial document. These skills are optional. You can brainstorm in a conversation without a repository or additional tools.
 
 ## Origin
 - Original upstream skill: `plugins/brainstorm/skills/brainstorm/SKILL.md`
