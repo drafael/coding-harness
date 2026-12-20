@@ -22,9 +22,13 @@ Apply these security standards when writing or reviewing code.
 | A09 | Logging Failures | Log security events, structured format, alerting |
 | A10 | Exception Handling | Fail-closed, hide internals, log with context |
 
-## Security Code Review Checklist
+## Choose Relevant Controls
 
-When reviewing code, check for these issues:
+### Configuration and Software Delivery
+
+Check effective settings and the privileges available to build, test and release code. For a dependency advisory, establish the resolved version, affected use and available correction. A scanner result alone does not establish impact.
+
+Use [Configuration and supply chain](references/configuration-and-supply-chain.md) for deployment settings, dependencies, CI, packaging and updates. Do not install, upgrade or execute untrusted code as part of a review.
 
 ### Input Handling
 - [ ] All user input validated server-side
