@@ -51,7 +51,7 @@ Progress tracker (copy into your response and update as you go):
 - [ ] Overlap: capability matrix complete
 - [ ] Recommendation: stack presented with confidence ratings
 - [ ] Install: user confirmed, skills installed
-- [ ] Verify: all skills load correctly
+- [ ] Verify: checked installed files and reported what the host discovered
 
 ### 1) Build a project dossier
 - Confirm project root; ask if unclear.
@@ -130,7 +130,7 @@ Inspection checklist:
 - Confirm the install path is actually supported by the source (Skills CLI vs repo vs package).
 - Scan scripts/references for required tools and dependencies.
 - Check activity signals (recent commits/releases, issues health).
-- Confirm compatibility with the target agent (current client).
+- Check that the target agent supports the skill's required behavior. For a verified source with host-specific features, see [Compatibility](references/agent-skills.md#compatibility).
 - Assess confidence (High/Medium/Low) using evidence you can verify: trust tier, recency/activity, documentation quality, project fit, and overlap. Do not invent install counts.
 - Note required installs and security/data-access risks (network, secrets, write operations, privileged tooling).
 
@@ -170,10 +170,10 @@ Minimum evidence:
 
 ### 8) Verify installation
 After installing skills:
-1. Confirm each skill folder exists at the expected path
-2. Read each SKILL.md frontmatter to verify it loads
-3. List installed skills to the user with a brief description
-4. Suggest a quick "run/use" test for key skills
+1. Confirm the intended skill directory and bundled files are present.
+2. Check the frontmatter. If the host offers a read-only skill listing, confirm which copy it registered. Otherwise report discovery as unverified.
+3. List the installed skills and any unsupported requirements. Distinguish installation from actual invocation.
+4. Suggest a small manual check. Don't run the skill as part of installation.
 
 ## Assumptions (only if user waives questions)
 
