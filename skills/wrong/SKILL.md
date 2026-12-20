@@ -1,6 +1,6 @@
 ---
 name: wrong
-description: Reset after the user rejects the assistant's current answer, plan, implementation, or problem-solving direction. Use for "your approach is wrong", "start over", "try a different approach", or when the attempted solution has demonstrably failed. Use clarify for incorrect system behavior and brainstorm when the user wants multiple new designs or alternatives.
+description: Reassess when the user rejects the assistant's answer, plan, implementation, or approach, asks to start over, or evidence shows the active approach has failed. Use clarify for unexpected system behavior. Ordinary debugging, expected test failures, requests for clearer wording, and reviews of this skill alone do not trigger a reset.
 ---
 
 # Wrong: reset and re-evaluate
@@ -9,25 +9,20 @@ The user has rejected the current approach or the attempted solution has failed.
 
 ## Boundaries
 
-Use `wrong` when the object of rejection is the assistant's work or the active solution path.
+Look for rejection of your work or evidence that your approach failed. The word “wrong,” a command error, an expected test failure, or a request for clearer wording isn't enough. Reviewing this skill doesn't activate it.
 
-- “Your fix is wrong; start over” → `wrong`
-- “That explanation does not match the code” → `wrong`, then re-investigate
-- “This endpoint returns the wrong status; why?” → `clarify`
-- “Explore three alternative architectures” → `brainstorm`
+- “Your fix still fails” → reassess the fix.
+- “That explanation contradicts the code” → check the disputed claim.
+- “This endpoint returns the wrong status; why?” → investigate the behavior, not a prior answer.
+- “Explore three designs” → explore options without assuming a previous decision failed.
 
 A rejection does not automatically require several new designs, a formal plan, implementation, or comprehensive tests. Match the response to what the user rejected and requested.
 
 ## Workflow
 
-### 1. Identify the rejected claim or approach
+### 1. Identify what changed
 
-State concisely:
-
-- what the assistant attempted;
-- what the user says is wrong;
-- which assumptions or evidence supported the failed direction;
-- what remains established.
+Was it a fact, interpretation, explanation, design choice, implementation, or claim of completion? Distinguish a new requirement from a mistake. If only the caching strategy was rejected, keep the agreed API and revisit only choices that depended on caching.
 
 Do not make the user repeat context already present in the conversation.
 
