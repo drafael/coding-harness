@@ -15,7 +15,9 @@ Run only on an explicit request. Use the supplied prompt or the task clearly ide
 
 If different interpretations would change the goal, deliverable, or permitted actions, ask one focused question and wait. Otherwise keep unknowns explicit. If the recipient can establish a missing fact within scope, explain how to check it instead of guessing.
 
-Before rewriting it, give four concrete answers:
+## Choose what to improve
+
+Start with the user's goal, scope, and unresolved decisions. Use the questions below only where they help. They guide the rewrite, not the response format or a list of new requirements.
 
 1. **Professional standard:** What would a strong practitioner in this field do here that the task does not yet ask for?
 2. **Evidence:** Which source best supports the claim for this version, environment, or audience? Prefer directly applicable evidence. A specification can establish what was promised, while a reproduction can show what happened.
@@ -38,4 +40,10 @@ For example, a benchmark can compare latency under the same workload. It can't d
 
 Describe any proposed method in plain language so the recipient doesn't need a particular skill. You may suggest `arena` as an optional aid for a meaningful comparison. Don't run it or choose a winner.
 
-Do not turn the exercise into brainstorming alternatives, implementation, or an investigation of the subject. Propose the methods; do not run them. Return the four answers followed by the rewritten prompt, then stop.
+## Return the prompt
+
+By default, return one copy-ready prompt and nothing else. Address the intended recipient in the requested language, or preserve the prompt's language. Include the relevant supplied context instead of relying on phrases such as “as discussed above.”
+
+If the user requests an explanation, put the rewrite first and briefly explain the material changes. For a requested assessment, identify the important weaknesses, missing evidence, and unresolved decisions, then give the rewrite. Follow any explicit output format.
+
+Propose methods without running them. Don't investigate the subject, brainstorm solutions, or carry out the task. Stop after the requested output.
