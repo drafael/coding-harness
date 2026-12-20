@@ -2,56 +2,26 @@
 
 Use this reference only **after** a skill source has been verified (official repo, Skills CLI listing, or vendor-provided ZIP). Do **not** reconstruct skills by hand—only copy the exact skill folder and all required files from the source.
 
-## Supported Agents (Skills CLI registry)
+## Installation paths
 
-Skills can be installed to these agents. Paths shown are project‑level and global locations.
+Identify the agent, project or user scope, and installation method before choosing a path. These are common defaults for local installations, not an exhaustive list of directories each host searches.
 
-| Agent | `--agent` | Project Path | Global Path |
-|-------|-----------|--------------|-------------|
-| Amp, Kimi Code CLI | `amp`, `kimi-cli` | `.agents/skills/` | `~/.config/agents/skills/` |
-| Antigravity | `antigravity` | `.agent/skills/` | `~/.gemini/antigravity/global_skills/` |
-| Augment | `augment` | `.augment/rules/` | `~/.augment/rules/` |
+| Agent | Skills CLI ID | Project | User |
+|---|---|---|---|
 | Claude Code | `claude-code` | `.claude/skills/` | `~/.claude/skills/` |
-| OpenClaw | `openclaw` | `skills/` | `~/.moltbot/skills/` |
-| Cline | `cline` | `.cline/skills/` | `~/.cline/skills/` |
-| CodeBuddy | `codebuddy` | `.codebuddy/skills/` | `~/.codebuddy/skills/` |
-| Codex | `codex` | `.codex/skills/` | `~/.codex/skills/` |
-| Command Code | `command-code` | `.commandcode/skills/` | `~/.commandcode/skills/` |
-| Continue | `continue` | `.continue/skills/` | `~/.continue/skills/` |
-| Crush | `crush` | `.crush/skills/` | `~/.config/crush/skills/` |
-| Cursor | `cursor` | `.cursor/skills/` | `~/.cursor/skills/` |
-| Droid | `droid` | `.factory/skills/` | `~/.factory/skills/` |
-| Gemini CLI | `gemini-cli` | `.gemini/skills/` | `~/.gemini/skills/` |
-| GitHub Copilot | `github-copilot` | `.github/skills/` | `~/.copilot/skills/` |
-| Goose | `goose` | `.goose/skills/` | `~/.config/goose/skills/` |
-| Junie | `junie` | `.junie/skills/` | `~/.junie/skills/` |
-| iFlow CLI | `iflow-cli` | `.iflow/skills/` | `~/.iflow/skills/` |
-| Kilo Code | `kilo` | `.kilocode/skills/` | `~/.kilocode/skills/` |
-| Kiro CLI | `kiro-cli` | `.kiro/skills/` | `~/.kiro/skills/` |
-| Kode | `kode` | `.kode/skills/` | `~/.kode/skills/` |
-| MCPJam | `mcpjam` | `.mcpjam/skills/` | `~/.mcpjam/skills/` |
-| Mistral Vibe | `mistral-vibe` | `.vibe/skills/` | `~/.vibe/skills/` |
-| Mux | `mux` | `.mux/skills/` | `~/.mux/skills/` |
-| OpenCode | `opencode` | `.opencode/skills/` | `~/.config/opencode/skills/` |
-| OpenClaude IDE | `openclaude` | `.openclaude/skills/` | `~/.openclaude/skills/` |
-| OpenHands | `openhands` | `.openhands/skills/` | `~/.openhands/skills/` |
-| Pi | `pi` | `.pi/skills/` | `~/.pi/agent/skills/` |
-| Qoder | `qoder` | `.qoder/skills/` | `~/.qoder/skills/` |
-| Qwen Code | `qwen-code` | `.qwen/skills/` | `~/.qwen/skills/` |
-| Replit | `replit` | `.agents/skills/` | N/A (project-only) |
-| Roo Code | `roo` | `.roo/skills/` | `~/.roo/skills/` |
-| Trae | `trae` | `.trae/skills/` | `~/.trae/skills/` |
-| Trae CN | `trae-cn` | `.trae/skills/` | `~/.trae-cn/skills/` |
-| Windsurf | `windsurf` | `.windsurf/skills/` | `~/.codeium/windsurf/skills/` |
-| Zencoder | `zencoder` | `.zencoder/skills/` | `~/.zencoder/skills/` |
-| Neovate | `neovate` | `.neovate/skills/` | `~/.neovate/skills/` |
-| Pochi | `pochi` | `.pochi/skills/` | `~/.pochi/skills/` |
-| AdaL | `adal` | `.adal/skills/` | `~/.adal/skills/` |
+| Codex CLI | `codex` | `.agents/skills/` | `~/.agents/skills/` |
+| GitHub Copilot CLI | `github-copilot` | `.agents/skills/` | `~/.agents/skills/` |
+| OpenCode v2 | `opencode` | `.agents/skills/` | `~/.agents/skills/` |
+| Pi | `pi` | `.agents/skills/` | `~/.agents/skills/` |
 
-> If the current agent isn’t listed, installation support is unverified. Ask for official guidance or use the agent’s documented project‑level skills path.
+For other agents and version differences, consult the [Skills CLI registry](https://github.com/vercel-labs/skills/blob/main/docs/agents.md) and the host's documentation. Check configured roots before writing. If the destination is uncertain, ask rather than guessing.
 
-Kiro CLI note:
-After installing skills, add them to your custom agent’s `resources` in `.kiro/agents/<agent>.json`:
+- **Shared paths:** Several hosts read `.agents/skills/`. OpenCode and Copilot can also read `.claude/skills/`. Selecting one CLI target doesn't isolate a shared directory. Check links and explain any wider visibility before installation.
+- **Existing installations:** A host can still recognize paths such as `.codex/skills/`, `.github/skills/`, `.opencode/skills/`, or `.pi/skills/` even when the installer defaults elsewhere. Check which copy the host uses. Don't migrate, overwrite, or create a second copy without approval.
+
+The [reviewed installer definitions](https://github.com/vercel-labs/skills/blob/97dc068369c333513f644050f39315cb745d73d4/src/agents/definitions.ts) distinguish default paths from legacy paths. They don't determine the host's search order.
+
+For a custom Kiro CLI agent, its `resources` may need to include the approved skill directory. A separate configuration change requires permission. For example:
 ```json
 {
   "resources": ["skill://.kiro/skills/**/SKILL.md"]
@@ -86,53 +56,9 @@ Spec highlights (Agent Skills):
 Optional (Skills CLI‑specific):
 - `metadata.internal: true` hides the skill from default discovery; only visible when internal skills are enabled.
 
-## Skill Discovery Locations (Skills CLI)
+## Source discovery
 
-The Skills CLI looks for skills in these locations in a repo:
-
-- Root (if it contains `SKILL.md`)
-- `skills/`
-- `skills/.curated/`
-- `skills/.experimental/`
-- `skills/.system/`
-- `.agents/skills/`
-- `.agent/skills/`
-- `.augment/rules/`
-- `.claude/skills/`
-- `.cline/skills/`
-- `.codebuddy/skills/`
-- `.codex/skills/`
-- `.commandcode/skills/`
-- `.continue/skills/`
-- `.crush/skills/`
-- `.cursor/skills/`
-- `.factory/skills/`
-- `.gemini/skills/`
-- `.github/skills/`
-- `.goose/skills/`
-- `.junie/skills/`
-- `.iflow/skills/`
-- `.kilocode/skills/`
-- `.kiro/skills/`
-- `.kode/skills/`
-- `.mcpjam/skills/`
-- `.vibe/skills/`
-- `.mux/skills/`
-- `.opencode/skills/`
-- `.openclaude/skills/`
-- `.openhands/skills/`
-- `.pi/skills/`
-- `.qoder/skills/`
-- `.qwen/skills/`
-- `.roo/skills/`
-- `.trae/skills/`
-- `.windsurf/skills/`
-- `.zencoder/skills/`
-- `.neovate/skills/`
-- `.pochi/skills/`
-- `.adal/skills/`
-
-If no skills are found in standard locations, a recursive search is performed.
+A repository can contain skills at its root, under `skills/`, or in agent-specific directories. These source locations do not determine where to install a skill. Use the verified source's index or the authorized CLI listing to identify the exact folder.
 
 ## Multi‑skill repos and shared files
 

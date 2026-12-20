@@ -161,11 +161,12 @@ Minimum evidence:
 - For install steps by agent and CLI options, read `references/installation.md` **after** user confirmation.
 - Default install target is the **current agent only**. Do not present an agent list unless the user explicitly requests a different agent or multi‑agent install.
 - If the user specifies a different agent, install **only** for that agent (no auto‑detect, no extra agents).
-- If the Skills CLI does not list the current agent, **do not proceed with CLI**. Use the agent‑specific project‑level path from `references/agent-skills.md` instead.
+- Check the actual destination and existing copies before installing. An explicit agent target can still write to a directory other agents read. If visibility would exceed the approved scope, ask before proceeding.
+- If the Skills CLI doesn't support the target, use only a verified method and location for that host. See [installation paths](references/agent-skills.md#installation-paths).
 - Use the install method verified during inspection. Do not default to `npx skills add` unless the skill is sourced from a Skills CLI-supported repo/listing.
 - If a skill wasn’t found via `npx skills find`, you must verify it with `npx skills add <repo> --list` before installing via Skills CLI.
-- If a skill lacks a **verified install method for the current agent** (even if a source repo exists), do **not** attempt to hand-write or reconstruct it. Ask for authoritative install guidance or mark it unverified.
-- If manual copying is required and the skill source is verified, read `references/agent-skills.md` for agent-specific paths, skill format, and discovery locations. Copy the exact skill folder and all bundled files (`scripts/`, `references/`, `assets/`) from the source.
+- If a skill lacks a **verified install method for the target agent** (even if a source repo exists), do **not** attempt to hand-write or reconstruct it. Ask for authoritative install guidance or mark it unverified.
+- For a verified manual installation, copy the complete skill directory, including optional host metadata such as `agents/openai.yaml`. Don't reconstruct the skill or assume the host uses the installer's default path.
 - If the source repo has multiple skills or shared files, follow the multi‑skill guidance in `references/agent-skills.md` before copying.
 
 ### 8) Verify installation

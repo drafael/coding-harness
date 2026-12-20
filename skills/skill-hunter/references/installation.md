@@ -1,20 +1,19 @@
 # Installation Guide (Agent-Agnostic)
 
-Use this reference only **after** the user confirms the stack.
+Use this reference only **after** the user confirms the stack. Confirm the target host and scope. Check [installation paths](agent-skills.md#installation-paths) for shared directories, links, and existing copies first. If the proposed method would expose the skill to other agents beyond the approved scope, explain that effect and ask before proceeding.
 
 ## Preferred (source-aware, multi-agent)
 Use the Skills CLI only when the skill is known to be supported by it (e.g., discovered via `npx skills find` or listed on skills.sh). Do **not** default to Skills CLI for arbitrary repos.
 
+Example for a confirmed Claude Code project installation. Replace the source, skill name, and agent ID with the approved values:
+
 ```bash
-npx skills add owner/repo --skill skill-name -a <current-agent> -y
+npx skills add owner/repo --skill skill-name -a claude-code
 ```
 
-Notes:
-- `-a` targets agents; use `--all` to install to all detected agents.
-- If a user wants project-level only, use the agent’s project skills path instead.
-- If the skill did **not** come from Skills CLI discovery, use a source-verified install method instead (see below).
-- Do **not** rely on auto‑detect when installing. Always pass `-a <current-agent>` unless the user explicitly asks for multi‑agent installs.
-- If a skill was not found via `npx skills find`, verify availability with `npx skills add <repo> --list` before installing via Skills CLI.
+- Pass the intended agent explicitly. Don't rely on auto-detection. `--all` selects every skill and agent without prompting.
+- Project scope is the default. Use `--global` only for an approved user-wide installation.
+- If a skill wasn't found through `npx skills find`, verify it with `npx skills add <repo> --list` before using this installer.
 
 ## Skills CLI essentials (skills.sh)
 Use these only for skills discoverable via Skills CLI (skills.sh).
@@ -43,12 +42,12 @@ npx skills add ./my-local-skills
 
 Key options (verify in `npx skills --help` if unsure):
 - `-g, --global` install to user directory instead of project
-- `-a, --agent <agents...>` target specific agents (supports fuzzy matching)
+- `-a, --agent <agents...>` target specific agents
 - `-s, --skill <skills...>` install specific skills (use `'*'` for all skills)
 - `-l, --list` list available skills without installing
 - `-y, --yes` skip confirmation prompts
 - `--all` install all skills to all agents without prompts
-- `--full-depth` deep directory scanning for repos with nested skills
+- `--copy` copy instead of linking into agent directories
 
 > **Note:** `npx add-skill` is deprecated. Use `npx skills` for all operations.
 
@@ -59,11 +58,9 @@ npx skills find typescript
 # List skills in a repo
 npx skills add owner/repo --list
 
-# Install specific skills
-npx skills add owner/repo --skill skill-a --skill skill-b -a <current-agent> -y
-
-# Install to global scope
-npx skills add owner/repo --skill skill-a -g -a <current-agent> -y
+# Examples for a specific target. Use only the approved scope and skills.
+npx skills add owner/repo --skill skill-a --skill skill-b -a codex
+npx skills add owner/repo --skill skill-a -g -a codex
 
 # Check for updates / update
 npx skills check
@@ -119,52 +116,20 @@ ctx7 skills remove pdf --global
 ```
 
 Context7 scope note:
-- Context7 CLI auto‑detects supported clients and installs to those it recognizes.
-- If the current agent is not supported by Context7, do **not** use ctx7 install; fall back to source‑verified manual install or the agent’s documented path.
+- Use an explicit client option where supported. Don't let auto-detection install to unapproved clients.
+- If the target agent is unsupported, use a verified alternative or stop.
 
 ## Codex CLI
-Project-level path:
-```
-<repo>/.codex/skills/<skill-name>/
-```
 
-Install via Codex’s built-in skill installer (preferred for repo-based skills):
-```
-$skill-installer install https://github.com/owner/repo/tree/main/path/to/skill
-```
+For [Codex](https://developers.openai.com/codex/skills/), prefer `.agents/skills/<skill-name>/` in the project or `~/.agents/skills/<skill-name>/` for the user. Some versions also discover `.codex/skills/`. Don't duplicate an existing installation.
 
-Or describe it:
-```
-$skill-installer install the <skill-name> skill from owner/repo
-```
+For a manual project install, copy the verified skill directory into the approved skills directory. Keep `agents/openai.yaml` and other bundled files with `SKILL.md`. If using `$skill-installer`, verify its destination first. A user-wide installation is not a substitute for a project installation.
 
-Manual install:
-```
-mkdir -p .codex/skills
-cp -R skill-name .codex/skills/
-```
-
-**Note:** Restart Codex after installing new skills.
+Check `/skills` for the intended copy. If the running client hasn't picked up the change, follow its reload or restart instructions.
 
 ## Claude Code (CLI)
-Project-level (recommended):
-```
-<repo>/.claude/skills/<skill-name>/
-```
 
-Global:
-```
-~/.claude/skills/<skill-name>/
-```
-
-GitHub install:
-```bash
-# Project-level
-mkdir -p .claude/skills && git clone https://github.com/owner/repo-name.git .claude/skills/skill-name
-
-# Global
-mkdir -p ~/.claude/skills && git clone https://github.com/owner/repo-name.git ~/.claude/skills/skill-name
-```
+Use `.claude/skills/<skill-name>/` for a project or `~/.claude/skills/<skill-name>/` for the user. For a repository with multiple skills, copy only the approved skill folder and its required resources. Don't clone the whole repository into a single skill directory.
 
 ## Claude (Web/Desktop)
 Package the skill folder as a ZIP and upload via **Settings > Capabilities**.
@@ -175,4 +140,4 @@ Ask for the official project-level skills path or CLI. If no official guidance e
 ## Fallback (only if verified)
 If install methods are unclear, **do not** hand-write or reconstruct a skill. Ask for an authoritative source (official repo, ZIP, or Skills CLI listing) and only install from that source.
 
-If you must manually copy a verified skill, consult `references/agent-skills.md` for agent-specific paths, skill format, and discovery locations.
+For manual copies, check the [installation paths](agent-skills.md#installation-paths) and any shared dependencies.
