@@ -39,7 +39,7 @@ Use the closest safe, authorized executable check if the request allows it. Comp
 
 See [Difficult reproductions](references/difficult-reproductions.md) for asynchronous work, concurrency, and integration boundaries.
 
-If the user explicitly requires an automated regression test and satisfying it needs substantial new infrastructure or scope, explain the blocker and ask before substituting a different deliverable. Otherwise report the practical alternative and its limits. If execution is unavailable, say what remains unverified; do not invent failing-before or passing-after results.
+If you can't demonstrate the required failure, stop before implementing the change. Explain the blocker and the closest useful alternative. Ask before relaxing a test-first requirement, replacing a requested automated test, or expanding infrastructure or access. If the user asked only for a failing test, stop after demonstrating it.
 
 If a fix already exists, don't undo it to manufacture red. When safe, compare the same check against isolated copies of the affected and corrected versions. Keep inputs, configuration, dependencies, and build steps equivalent. Note differences that could explain the result. Remove only temporary resources you created.
 
@@ -47,10 +47,15 @@ Label this a retrospective comparison, not test-first development. If the affect
 
 ## Finish with evidence
 
-Report concisely:
+Compare the expected result with what you actually observed before and after. Mention nearby checks, existing failures, and material gaps separately. Don't infer a pass from missing evidence.
 
-- the test or check and the bug-specific failure observed before the fix;
-- the passing-after result and nearby validation actually run;
-- any skipped check, blocker, or integration behavior still unverified.
+Use a short description or one of these labels when it clarifies the result:
+
+- **Red → Green:** the check failed for the intended reason before implementation and passed afterward.
+- **Red only:** you demonstrated the failure but haven't verified a fix.
+- **Green only:** the check passed on the current version without an observed failure on the earlier version.
+- **Retrospective:** you compared versions after the change existed. Report both results without claiming test-first development.
+- **Inconclusive:** the check ran, but the results don't distinguish the defect from another cause.
+- **Blocked:** a required check couldn't run. Name what's missing.
 
 Name the command or test when it helps reproduce the result. Tests prove only the boundary they exercise.
