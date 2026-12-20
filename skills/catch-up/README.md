@@ -1,14 +1,12 @@
-# Ketchup
+# Catch up
 
 Summarizes chat progress and every decision or action still waiting on the user.
 
 ## Usage
 
-```text
-/ketchup
-```
-
-In Claude Code, use `/ketchup`; in Pi, use `/skill:ketchup`. In OpenCode, ask “Use the ketchup skill”; `/ketchup` is available only when the skill's `opencode/slash` metadata is enabled.
+- Claude Code: `/catch-up`
+- Pi: `/skill:catch-up`
+- OpenCode: “Use the catch-up skill.”
 
 You can narrow the request: “Catch me up on the export fix since the last review. Is the workaround still needed?” The reply can recommend a next step, but it won't resume the work or change anything.
 
