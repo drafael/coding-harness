@@ -103,7 +103,7 @@ The [`blast-radius`](skills/blast-radius) skill is manual-only. Invoke it with a
 /blast-radius Analyze HEAD~1..HEAD.
 ```
 
-It traces what the change could break and reports which assumptions it could verify.
+For example, if an event field changed, it checks which consumers rely on the old name and whether they can read the new payload.
 
 ### Session reflection
 
