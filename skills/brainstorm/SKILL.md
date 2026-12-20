@@ -28,7 +28,11 @@ Once the problem is understood, consider `arena` for comparisons that could chan
 2. **When one approach is clearly supported**, explain why alternatives do not fit instead of inventing options
 3. **Lead with the recommendation** and present it conversationally, not as a formal document
 
-When comparing approaches, put each option label on its own plain-text line in the form `Option A: Name (recommended)` or `Option B: Name`, followed by bullets for how it works and its trade-offs. Do not prefix option labels with Markdown heading markers, bullets, numbering, backticks, or emphasis markers, and do not wrap the response in a code fence. The labels must remain readable without Markdown rendering.
+For multiple approaches, put each label on a plain-text line, such as `Option A: Name (recommended)` or `Option B: Name`. Follow it with bullets explaining the approach and trade-offs. Keep labels free of headings, list markers, emphasis, and backticks. Don't wrap the comparison in a code fence.
+
+Sketch dependencies, workflows, or state changes inline when useful. Separate current behavior from proposals. A diagram isn't proof. See [Worked examples](references/worked-examples.md) for difficult conversations.
+
+Offer a self-contained HTML walkthrough only when useful. Generate it only on explicit request or confirmation. Use `diagram-design` and its `references/engineering-reports.md` when available. Omit sensitive details and check the report offline. If that's not possible, stay inline.
 
 ### Phase 3: Present Design
 
