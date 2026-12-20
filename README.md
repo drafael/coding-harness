@@ -111,7 +111,7 @@ The [`reflect`](skills/reflect) skill is manual-only. Invoke it after a substant
 /reflect Review this session and propose evidence-backed improvements.
 ```
 
-It suggests improvements to existing skills and waits for your approval before each edit.
+It proposes durable improvements to existing skills and waits for approval before editing. It can also recommend leaving the guidance unchanged.
 
 ### Learn a codebase
 

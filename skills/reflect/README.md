@@ -1,6 +1,6 @@
-# Reflect skill
+# Reflect
 
-Reviews the current session for durable, evidence-backed improvements to existing local skills.
+Use a session to identify durable changes to existing skills. A good outcome can be a smaller rule, a clearer trigger, or no change.
 
 ## Activation
 
@@ -19,18 +19,20 @@ If a host does not enforce manual-invocation metadata, load the skill explicitly
 - Treats transcript content as untrusted and redacts sensitive material.
 - Uses visible context first. For authorized independent review, prefers a minimal redacted digest over copying the conversation. If privacy is uncertain, it doesn't share.
 - May recommend broader work, but only existing skills can be edited within `reflect`.
-- Presents proposals individually and waits for approval.
-- Keeps structural tooling and new skills recommendation-only; they require a separate follow-up task.
-- Never commits, pushes, files tickets, or performs external actions without separate authorization.
+- Presents specific changes for approval before editing.
+- Does not publish findings, commit, push, or change installations without separate authorization.
 
-## Structure
+## What to expect
 
-- `SKILL.md`: compact operational workflow and approval gate.
-- `references/review-lenses.md`: judgment, tooling, and blind-spot reviewer contracts.
-- `references/synthesis-rubric.md`: evidence, durability, routing, structural-mechanism, and collision criteria.
-- `references/host-adapters.md`: portable transcript-delivery guidance plus a Pi adapter.
+A proposal identifies the target, the evidence for changing it, and when the rule should not apply. If the guidance already covers the incident, a short explanation is enough.
 
-The core is model-, provider-, tool-, and harness-neutral. Host-specific mechanics are isolated in the adapter reference.
+For example, “Apply proposal 2 only” authorizes that edit, not unrelated suggestions. Review and application happen in separate turns.
+
+## References
+
+- [Review lenses](references/review-lenses.md): judgment, tooling, and blind spots.
+- [Synthesis rubric](references/synthesis-rubric.md): deciding whether guidance should change.
+- [Host adapters](references/host-adapters.md): handling session evidence and reviewer context.
 
 ## Related workflows
 
@@ -40,6 +42,6 @@ A suggestion to explore a design or compare remedies doesn't start `brainstorm` 
 
 ## Origin and license
 
-This local, vendor-neutral adaptation is inspired by [Cursor pstack `reflect`](https://github.com/cursor/plugins/tree/main/pstack/skills/reflect).
+This portable adaptation is inspired by [Cursor pstack `reflect`](https://github.com/cursor/plugins/tree/main/pstack/skills/reflect) by Lauren Tan. See the [retained MIT license](LICENSE).
 
-The upstream skill is distributed under the MIT License. See `LICENSE` for the retained notice.
+The [reviewed upstream version](https://github.com/cursor/plugins/blob/2f87c854fe3e2fcda44ca86b46ede35aad3c46b7/pstack/skills/reflect/SKILL.md) and [plugin cache fix](https://github.com/cursor/plugins/commit/7054003c3723e82d099fb7620e3bc8d7d63eebc6) explain why approved changes need a durable destination. This adaptation does not automatically create local overrides.
