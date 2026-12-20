@@ -67,7 +67,7 @@ Do not inventory every possible surface. Do not invent a caller, consumer, API, 
 
 ## Identify assumptions and risks
 
-State the smallest set of decision-critical facts on which safety depends, usually one or two. Do not force unrelated concerns into a single assumption.
+State only the assumptions that could change the decision. Keep unrelated assumptions separate. For examples of how to connect a risk to a focused check, see [Worked examples](references/worked-examples.md).
 
 For each credible risk, establish:
 
