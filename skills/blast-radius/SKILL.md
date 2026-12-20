@@ -106,18 +106,25 @@ Keep confirmed risks separate from concerns investigated and cleared. Omit specu
 
 A confirmed behavioral difference is not automatically a merge blocker. Tie blocker severity to a supported contract, realistic impact, or explicit user requirement. When product relevance is ambiguous, present it as a decision to resolve rather than a defect to block on. This does not reduce the severity of losing supported data, security failures, or established compatibility violations.
 
-## Grade the evidence
+## Separate evidence from outcome
 
-For every decision-critical assumption, report the strongest level reached:
+For each assumption, say what you checked and what the result means. Use the strongest **relevant** evidence, not the most elaborate test:
 
-1. **Source evidence:** a concrete file, symbol, pinned version, or dependency source establishes the relevant contract.
-2. **Path analysis:** the bad case is traced step by step and shown to reach or not reach affected behavior.
-3. **Focused execution:** an existing test, command, or ephemeral harness exercises the real code and fails clearly when the assumption is false.
-4. **Runtime reproduction:** behavior is observed at the actual application or integration boundary.
+- **Source evidence:** cite the implementation, contract, or pinned dependency that bears on the claim.
+- **Path analysis:** trace the conditions that reach or exclude the affected behavior.
+- **Focused execution:** run a check that exercises the real code and can detect the suspected difference.
+- **Runtime reproduction:** observe the result at the application or integration boundary in question.
 
-An assumption that stops before focused execution is **unverified by execution**. Do not present it as settled because its source explanation sounds convincing. Preserve contradictions and do not round confidence upward.
+Report the outcome separately:
 
-## Run proportionate proof
+- **Verified:** the evidence supports the assumption within the checked boundary.
+- **Disproved:** the evidence contradicts the assumption.
+- **Inconclusive:** the checks conflict or cannot distinguish the cases.
+- **Unverified:** the relevant check did not run.
+
+A source diff can establish that a public field disappeared. It cannot establish how a deployed client reacted. Mark runtime claims supported only by inspection as **unverified by execution**. Preserve conflicting observations.
+
+## Run focused checks
 
 Decide what observation would contradict each important assumption. Run the smallest safe, representative check that could produce that observation. Do not run the entire suite by default.
 
@@ -125,15 +132,11 @@ Bind each command to the intended checkout and verify the inputs it will use. A 
 
 Check for shared build output, databases, ports, and configuration when comparing checkouts. If you cannot exercise the exact target, state what actually ran and leave the target-specific claim unverified.
 
-1. Prefer the smallest existing test or repository command that reaches the boundary.
-2. Exercise the same implementation, configuration, and pinned dependency version the application uses.
-3. For a build-plugin upgrade, trace the goal or task, lifecycle phase, and profile that invoke the changed plugin, then run the smallest command that actually reaches that execution. A passing earlier phase is not proof when it never loads the plugin.
-4. Record the command, relevant output, and exact boundary exercised.
-5. Use mocks only when the claim concerns the mocked boundary.
-6. Do not present source assertions, unit tests, or mocks as proof of native, packaged, external-service, or end-to-end behavior.
-7. Do not add production hooks solely to manufacture proof.
+1. Use the smallest existing test or command that reaches the affected behavior. Verify the active configuration and resolved dependencies. For a build plugin, confirm that the selected task, phase, and profile actually run it.
+2. When attribution matters, compare the same input and observation on the baseline and target under equivalent conditions. Inspect results, errors, and side effects, not just exit codes.
+3. Record the command, relevant output, and what it exercised. Mocks establish only what happened at the simulated boundary. Do not claim packaged, native, external, or end-to-end behavior from a narrower check.
 
-If execution is unsafe, unavailable, disproportionately expensive, or unable to represent the real boundary, state why verification stopped and mark the assumption unverified. Do not substitute an unrelated passing test.
+For ambiguous results, custom checks, or failures on either revision, see [Verification strategies](references/verification-strategies.md). Never add production hooks solely for verification. If a representative check is unsafe, unavailable, or disproportionate, explain the gap rather than substituting an unrelated passing test.
 
 After checks, compare against the initial state. Remove only resources you created. Report unexpected changes or generated files you cannot safely remove.
 
