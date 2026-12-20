@@ -7,7 +7,9 @@ license: See LICENSE
 
 # Blast radius
 
-Find what a concrete change could break outside its obvious diff, then seek proportionate proof for the assumptions that make the change safe.
+Find what a specific change could break beyond the edited lines. Start with the behavior that changed, follow it to the people or systems that depend on it, and check the assumptions that matter to the decision.
+
+For a local change, one caller and one focused check may be enough. Expand the investigation only when evidence points to another affected boundary. Stop when further tracing would not change the assessment or the next useful check requires unavailable evidence.
 
 ## Invocation and target
 
@@ -18,7 +20,7 @@ Run only after explicit invocation. Require a bounded, locally available change:
 - a branch comparison;
 - a locally available patch or PR ref.
 
-Do not analyze a purely hypothetical change. Route future design questions to an available design workflow instead.
+For a hypothetical change, suggest a design discussion instead of analyzing a nonexistent diff. If the user means an existing change but the target is missing, ask for the diff or local reference.
 
 Establish the base, target, changed files, and relevant build or runtime context before drawing conclusions. Distinguish behavior introduced by the target change from pre-existing behavior. Ask one focused question when the comparison boundary is materially ambiguous.
 
@@ -94,7 +96,7 @@ An assumption that stops before focused execution is **unverified by execution**
 
 ## Run proportionate proof
 
-Execute a decision-critical assumption when a focused check is safe, practical, and representative.
+Decide what observation would contradict each important assumption. Run the smallest safe, representative check that could produce that observation. Do not run the entire suite by default.
 
 When validating a branch or alternate worktree, bind each command to an explicit command-local working directory and verify that it resolves to the intended checkout before trusting the output. This is especially important for parallel checks that may otherwise share databases, ports, or generated directories. Do not add redundant directory changes when the execution API already guarantees and reports an immutable working directory.
 
@@ -137,4 +139,4 @@ Separate residual validation needs from confirmed defects. Cite real paths and s
 
 When `unslop` is available, apply it without changing commands, output, technical terms, uncertainty, or evidence strength. Otherwise perform the same final clarity check locally.
 
-Before responding, verify that the target remained bounded, every reported risk has a credible path, every safety assumption names its evidence level, and pre-existing repository work remains untouched.
+Check that the answer names the comparison, connects each risk to a credible path, and distinguishes what you inspected from what you ran. Confirm that the user's work remains intact.
