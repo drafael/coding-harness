@@ -34,7 +34,11 @@ Before undoing edits, compare your changes with the known starting state and cur
 
 “Start over” doesn't authorize resetting history, cleaning a worktree, or restoring whole files. For overlapping edits or uncertain state, see [Recovery and rollback](references/recovery-and-rollback.md).
 
-### 3. Re-investigate the responsible boundary
+### 3. Determine what failed
+
+- If the original symptom persists, reconsider the cause. If a different symptom appears, check for a regression before treating it as a separate issue.
+- A check that missed the relevant behavior or couldn't run is inconclusive. Correct the check within scope or report the blocker. Don't count it as evidence for or against the fix.
+- If evidence conflicts, say what remains unknown and what would settle it.
 
 Read the relevant code, configuration, documentation, errors, or prior evidence. Trace the full path when the earlier answer relied on an incomplete local view.
 
