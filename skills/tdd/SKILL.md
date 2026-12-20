@@ -9,6 +9,10 @@ license: See LICENSE
 
 Make the broken behavior executable before changing production code. The goal is a focused regression test that fails for the bug before the fix and passes afterward.
 
+## Before editing
+
+Identify the affected version, inputs, and starting state. In Git, account for staged, unstaged, and relevant untracked work. A clean checkout of `HEAD` may not reproduce the user's failure. Preserve existing changes and ask if you can't separate overlapping edits safely.
+
 ## Scope and companion skills
 
 Run only after an explicit request for this workflow. This skill covers test-first bug fixes, not a general feature-development methodology or an automatic requirement for every coding task.
@@ -35,7 +39,9 @@ Use the closest safe, authorized executable check instead: a focused reproductio
 
 If the user explicitly requires an automated regression test and satisfying it needs substantial new infrastructure or scope, explain the blocker and ask before substituting a different deliverable. Otherwise report the practical alternative and its limits. If execution is unavailable, say what remains unverified; do not invent failing-before or passing-after results.
 
-Do not revert unrelated user changes to manufacture a before-state. If the fix already exists, report the missing baseline or use an isolated comparison only when safe and appropriate.
+If a fix already exists, don't undo it to manufacture red. When safe, compare the same check against isolated copies of the affected and corrected versions. Keep inputs, configuration, dependencies, and build steps equivalent. Note differences that could explain the result. Remove only temporary resources you created.
+
+Label this a retrospective comparison, not test-first development. If the affected version can't be reconstructed, report only the evidence you have.
 
 ## Finish with evidence
 
