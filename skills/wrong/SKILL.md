@@ -59,7 +59,9 @@ If the replacement still depends on a disputed assumption, use `arena` when avai
 
 Check the evidence that failed previously and the boundary affected by the correction. For code changes, run focused tests or validation proportional to the change. Do not claim the issue is resolved from reasoning alone when an executable or observable check exists.
 
-## Response style
+## Explain the correction
+
+When useful, sketch the assumed and observed paths inline. A sketch isn't proof. Offer a self-contained HTML walkthrough for complex cases only when useful. Generate it only on explicit request or confirmation. See [Worked examples](references/worked-examples.md) for difficult resets.
 
 - Acknowledge the rejected direction without arguing.
 - Explain the corrected understanding, not a defense of the prior answer.
