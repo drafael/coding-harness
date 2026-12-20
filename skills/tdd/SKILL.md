@@ -17,7 +17,7 @@ Follow repository instructions, language-specific conventions, and existing test
 
 ## Red, green, refactor: one behavior at a time
 
-1. **Understand the bug.** Establish intended behavior, observed behavior, the affected path, and the smallest observable reproduction. Resolve a material ambiguity before encoding it as an assertion.
+1. **Establish the contract.** Identify the affected path and smallest reproduction. Resolve material ambiguity first. Derive expected results from the request, a specification, or a known-good example, not from the implementation. Check test doubles against the dependency's documented behavior, a representative response, or a contract test. A mock can show what the caller sent, not whether a database accepted it.
 2. **Choose the narrowest useful check.** Prefer an existing unit, component, integration, or regression-test boundary that exercises the failing behavior. Match the check to the actual boundary; a unit test alone does not prove a service integration or concurrency claim.
 3. **Choose or write the test first.** Reuse a test that already captures the behavior. Otherwise add the smallest deterministic check through a stable interface. Assert the outcome, not implementation details or mocked copies of the logic.
 4. **Verify red.** Run the check before implementing the change. Confirm the intended case ran and failed for the expected reason. A compiler, configuration, or startup error counts only when it demonstrates the specific contract violation. If the check passes or fails for another reason, reassess before proceeding. Neither suite totals nor an exit code prove the case ran. See [Regression evidence](references/regression-evidence.md) for filters, stale builds, and ambiguous results.
