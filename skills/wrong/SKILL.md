@@ -5,7 +5,7 @@ description: Reassess when the user rejects the assistant's answer, plan, implem
 
 # Wrong: reset and re-evaluate
 
-The user has rejected the current approach or the attempted solution has failed. Stop extending or defending it. Return to the last supported facts and reassess the problem.
+Stop extending or defending the rejected direction. For an isolated error, verify and correct it directly. Otherwise use only the steps needed to revisit the disputed decision, investigate a failed fix, or rethink the approach.
 
 ## Boundaries
 
@@ -70,9 +70,8 @@ Confirm the check ran against the intended artifact and could detect the origina
 
 ## Response style
 
-- Acknowledge the rejected direction without arguing.
-- Explain the corrected understanding, not a defense of the prior answer.
-- Name remaining uncertainty.
+- Lead with the correction. A brief acknowledgment is enough. Skip ritual apologies and a recap of every attempt.
+- For substantial corrections, explain what changed your conclusion and what remains uncertain. If blocked, name the smallest useful next step.
 - Keep the reset focused; do not turn a small correction into a redesign.
 - Respect user preferences and requirements. Ask if they conflict with a binding constraint.
 - Separate what the user observed from what you reproduced. Verify material technical claims and evaluate proposed remedies against the goal. If evidence conflicts with the user's premise, explain why and suggest a decisive check instead of pretending agreement.
