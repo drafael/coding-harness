@@ -5,7 +5,9 @@ disable-model-invocation: true
 license: See LICENSE
 ---
 
-# Sharpen
+# Sharpen a prompt
+
+A good rewrite asks for the same work more clearly. Before returning it, silently compare the two versions. Restore dropped constraints and remove unjustified obligations. Keep permission distinct from obligation (“may” versus “must”) and uncertainty distinct from fact (“might be the cause” versus “is the cause”).
 
 Make the task deeper, not bigger. Improve the quality of the investigation and its evidence without adding deliverables or neighboring projects.
 
