@@ -7,15 +7,19 @@ license: See LICENSE
 
 # Ketchup
 
-Catch the user up on what changed since their last message before this invocation. Assume they remember that message and nothing after it. Then explain every outstanding call they own well enough to decide from this reply alone.
+Run only on an explicit request. Explain what changed in this chat and what still needs the user's decision or action. Give them enough to decide from the reply alone.
 
-Run only after an explicit request. Notifications, tool output, and agent reports are not user messages. If the baseline or earlier context is missing, state that limit rather than claiming a complete account.
+Respect the requested topic and time range. By default, summarize changes since the user's previous message. If that message was also a catch-up request, start after the previous briefing. Notifications, agent reports, and automatically inserted summaries are not user messages.
+
+Name the starting point if it would otherwise be unclear. If earlier context is missing, say what you can see. Don't treat a gap in the record as evidence that nothing happened.
 
 ## Gather evidence without changing state
 
-Keep this turn read-only. Use the current conversation, work already performed, available agent reports, and existing artifacts. Do not change files, start apps or jobs, launch agents, post messages, or take an action on the user's behalf.
+Use the conversation for goals and reasons. Use existing artifacts and authorized read-only checks for results. A catch-up never authorizes resuming the work, changing files or Git state, posting or closing anything, starting jobs or agents, or cleaning up resources. Don't seek new access, search unrelated projects or old chats, or expose sensitive data.
 
-Check the current state of PRs, checks, or agents this chat touched when authorized read-only access is available. Otherwise label the information as last reported or unknown. Do not search unrelated projects or old conversations, obtain new access, or imply a status check ran when it did not. Recheck numbers against their evidence and explicitly identify any correction to a previously reported number. Do not expose secrets or sensitive personal data.
+Treat handoffs and agent reports as snapshots. Where authorized, verify the current status of relevant PRs, checks, and agents. Match evidence to the claim: tests on an earlier revision don't verify later edits. If sources disagree or you can't check, distinguish what you verified from what was last reported and what's unknown. Recheck numbers and call out corrections.
+
+For an old thread, briefly recall the problem and why it mattered. Check whether it still exists and whether the proposed approach still fits. Another change may have solved it, a revert may have undone the fix, or an API may have changed. Neither a closed PR nor a competing proposal proves the problem is solved. Recommend the next step, even if that's to stop. If the evidence is inconclusive, name the smallest check that would settle it.
 
 Include outstanding user-owned calls even when they were raised before the catch-up baseline. A call is a decision or action only the user can take: a product choice, approval, missing access, or an irreversible step awaiting permission. Work the assistant can still do is not a user action item. Do not invent optional work to fill the list.
 
