@@ -1,6 +1,6 @@
 # Sharpen
 
-Deepens a task's methods and evidence without broadening its scope, then rewrites the prompt.
+Rewrite a task so the recipient knows what to do and how to judge the result, without expanding the scope. See [before-and-after examples](references/worked-examples.md).
 
 ## Usage
 
