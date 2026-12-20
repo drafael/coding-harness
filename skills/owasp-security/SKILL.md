@@ -39,10 +39,10 @@ When reviewing code, check for these issues:
 - [ ] MFA available for sensitive operations
 
 ### Access Control
-- [ ] Authorization checked on every request
-- [ ] Using object references user cannot manipulate
-- [ ] Deny by default policy
-- [ ] Privilege escalation paths reviewed
+
+Check the actor, action, resource, tenant and fields at a trusted enforcement point. Deny access without the required permission. Check shared policies and data scoping before concluding that a local guard is missing.
+
+Use [Authorization and API security](references/authorization-and-api-security.md) when operations span roles, tenants, services or API versions.
 
 ### Data Protection
 - [ ] Sensitive data encrypted at rest
@@ -86,21 +86,9 @@ from argon2 import PasswordHasher
 PasswordHasher().hash(password)
 ```
 
-### Access Control
-```python
-# UNSAFE - No authorization check
-@app.route('/api/user/<user_id>')
-def get_user(user_id):
-    return db.get_user(user_id)
+### Resource Access
 
-# SAFE - Authorization enforced
-@app.route('/api/user/<user_id>')
-@login_required
-def get_user(user_id):
-    if current_user.id != user_id and not current_user.is_admin:
-        abort(403)
-    return db.get_user(user_id)
-```
+For an invoice update, derive the actor from the authenticated context, check permission for that invoice and operation, and map only editable fields. An opaque invoice ID does not grant access. Check that a denied update leaves the invoice unchanged.
 
 ### Error Handling
 ```python
