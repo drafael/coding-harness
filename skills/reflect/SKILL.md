@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: Review the current session for durable, evidence-backed improvements to existing local skills. Manual invocation only; use when the user explicitly asks to reflect or run a session retrospective. Never edit skills or perform external actions without individual approval.
+description: Manually review the current session for durable improvements to existing skills. Run only on an explicit request for this skill or a session retrospective about future agent behavior. Never infer permission from a correction, an error, or a long session. Propose changes before seeking approval to edit.
 disable-model-invocation: true
 license: See LICENSE
 ---
@@ -11,7 +11,9 @@ Review the current session for durable lessons that should change future agent b
 
 ## Invocation and scope
 
-Run only after an explicit user request, never automatically because a task was long, failed, or received a correction.
+Manual invocation only. Run when the user invokes `reflect` or explicitly requests a session retrospective about future agent behavior. Automatic loading, a correction, a failure, or a request to review the skill itself doesn't authorize reflection.
+
+Review the current conversation in place. No particular host, shell, transcript API, or subagent is required. Resolve references relative to this skill's directory. If you can't inspect a target or a required reference, report the gap and keep the finding provisional. Don't request edit approval for an unverified target or bypass host restrictions.
 
 Only existing, user-controlled skill sources can be edited after approval. Before proposing an edit, resolve links, verify ownership, and show the maintained destination and affected installations. Never patch managed caches, generated copies, or uncertain targets. Read [Safe skill editing](references/safe-skill-editing.md) before proposing or applying an edit.
 

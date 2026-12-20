@@ -2,15 +2,20 @@
 
 Use a session to identify durable changes to existing skills. A good outcome can be a smaller rule, a clearer trigger, or no change.
 
-## Activation
+## Invoke explicitly
 
-Manual only. Use the host’s explicit skill-invocation mechanism. In Pi, run:
+Use the current conversation. For a locally installed skill, start your request with the command or mention for your agent:
 
-```text
-/skill:reflect
-```
+| Agent | Invoke |
+|---|---|
+| Claude Code or GitHub Copilot CLI | `/reflect` |
+| OpenCode v2 | `@reflect` |
+| Codex CLI | `$reflect` |
+| Pi | `/skill:reflect` |
 
-If a host does not enforce manual-invocation metadata, load the skill explicitly before asking it to reflect. It does not run automatically after long tasks, errors, or user corrections.
+For example: `@reflect Review this session for durable improvements to existing skills. Propose changes only.`
+
+On other hosts, select the skill explicitly or ask the agent to read the trusted `reflect/SKILL.md` and review this conversation. If the host doesn't enforce manual activation, it may still load the instructions automatically. Loading alone doesn't authorize a review.
 
 ## Behavior
 
