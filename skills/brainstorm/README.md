@@ -1,26 +1,22 @@
-# Brainstorm Skill
+# Brainstorm
 
-## Description
-Collaborative design skill used before implementation. It turns ideas into practical designs by clarifying goals, comparing alternatives, and validating a chosen direction step by step. It can also accept a handoff from another active skill when consequential design decisions still need exploration. Use `explain-code` for neutral descriptions of current architecture, `architect` for a requested structural design, and `technical-writing`, when available, to structure an agreed design.
+Use `brainstorm` to decide what should change through a conversation. Start with an idea or bring a proposal you want challenged. You don't need to choose a mode.
 
-## Usage Examples
-- "Let’s brainstorm a caching strategy for our API."
-- "Help me design a new notifications module."
-- "Explore options for multi-tenant auth in this project."
-- "Think through this feature architecture before we implement."
+## Examples
+
+- **Explore:** “Let's brainstorm how customers should resume a failed import.”
+- **Challenge:** “Grill me on my plan to split the billing service. Start with the riskiest assumption.”
+
+Ask in plain language on hosts that support automatic selection, or select `brainstorm` explicitly. An ordinary code review, debugging request, or walkthrough doesn't start an interview.
 
 The skill writes an implementation-plan file only when the user requests an artifact and the host supports file editing. Otherwise, it returns an approved plan in the response.
 
 Once the behavior and constraints are clear, ask for the API, types, or module boundaries in plain language or invoke `architect` directly. This optional step builds on approved decisions.
 
-## Origin
-- Original upstream skill: `plugins/brainstorm/skills/brainstorm/SKILL.md`
-- Upstream repository: [umputun/cc-thingz](https://github.com/umputun/cc-thingz)
+## Origin and licenses
 
-## Credits
-- Original author: **Umputun**
-- Local adaptation/usage in this repo: `coding-harness`
+Adapted from [Umputun's brainstorm skill](https://github.com/umputun/cc-thingz/blob/a744764b2b73b6880c351d60c88a15356a971a78/plugins/brainstorm/skills/brainstorm/SKILL.md) in [cc-thingz](https://github.com/umputun/cc-thingz). See the [original MIT notice](LICENSE).
 
-## License
+Matt Pocock's [grill-me](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/grill-me/SKILL.md), [grilling](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/productivity/grilling/SKILL.md), [grill-with-docs](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/grill-with-docs/SKILL.md), [domain-modeling](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/domain-modeling/SKILL.md), and [prototype](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/prototype/SKILL.md) informed the interview and design guidance. See his [MIT notice](LICENSE-Matt-Pocock).
 
-The upstream skill is distributed under the MIT License. See `LICENSE` for the retained notice.
+This adaptation for `coding-harness` doesn't require those skills or a host-specific skill tool.

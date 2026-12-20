@@ -1,10 +1,17 @@
 ---
 name: brainstorm
-description: Explore unresolved future behavior, architecture, ownership, features, or substantive alternatives through collaborative dialogue before implementation. Use when the user explicitly asks to brainstorm, explore options, or think through a future change, or when another active skill identifies consequential decisions that still need exploration. Use explain-code for neutral current-code walkthroughs, architect when the user asks for a concrete structural design, and technical-writing when available to structure an agreed design.
+description: Explore unresolved goals, features, behavior, ownership, or design choices through dialogue. Use for explicit requests to brainstorm, explore options, think through a change, or conduct an interview such as “grill me on this proposal.” Also use when a calling skill needs a consequential requirement resolved. Use arena for a standalone critique or comparison, architect for a requested structural design, and explain-code for current behavior. Ordinary coding, review, and debugging requests don't trigger an interview.
 license: See LICENSE
 ---
 
-# Brainstorm
+# Brainstorm: Explore or Challenge
+
+Match the request without requiring a mode selection:
+
+- **Explore** an open goal or possible approaches. Help the user discover what needs deciding.
+- **Challenge** a proposal when the user wants a rigorous interview. Probe the weakest assumption and follow up on the answer.
+
+Use `arena` for a critique without an interview. Reviewing this skill doesn't start a brainstorm.
 
 Turn ideas into designs through collaborative dialogue before implementation.
 
