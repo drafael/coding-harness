@@ -43,6 +43,10 @@ Read the relevant code, configuration, documentation, errors, or prior evidence.
 
 After two unsuccessful or unverified attempts at the same issue, stop iterating. Reassess the premise, data flow, ownership, and acceptance boundary before trying again.
 
+Before repeating an action, identify what changed and why another attempt would help. Check the checkout, build, or service state if results look stale. Return to the original goal if you've drifted or reintroduced the rejected approach under another name.
+
+A timeout doesn't mean an operation failed. Before retrying a write or external action, check whether it already took effect. If repeating it could duplicate an effect and you can't tell, stop and ask.
+
 ### 4. Choose the proportional next step
 
 - **Clear correction:** acknowledge it briefly and provide or apply the smallest corrected answer requested.
