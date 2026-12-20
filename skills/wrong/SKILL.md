@@ -16,7 +16,7 @@ Look for rejection of your work or evidence that your approach failed. The word 
 - “This endpoint returns the wrong status; why?” → investigate the behavior, not a prior answer.
 - “Explore three designs” → explore options without assuming a previous decision failed.
 
-A rejection does not automatically require several new designs, a formal plan, implementation, or comprehensive tests. Match the response to what the user rejected and requested.
+Honor a stop request immediately. A rejection alone grants no new permissions. If the user asked only for an explanation or proposal, correct it without editing files. If they already requested implementation, continue within that scope unless they narrow or withdraw it. Don't infer permission to roll back, delegate, or access external systems.
 
 ## Workflow
 
