@@ -66,3 +66,5 @@ Use a short description or one of these labels when it clarifies the result:
 - **Blocked:** a required check couldn't run. Name what's missing.
 
 Name the command or test when it helps reproduce the result. Tests prove only the boundary they exercise.
+
+For examples of a misleading pass, a source compatibility failure, and out-of-order responses, see [Worked examples](references/worked-examples.md).
