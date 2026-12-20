@@ -1,7 +1,6 @@
 ---
 name: refactor-code
 description: Refactor, clean up, simplify, or restructure existing code for a concrete benefit while preserving observable behavior. Use explain-code for a walkthrough and code-review to identify problems without editing. A refactoring does not authorize a behavior change.
-allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Focused Refactoring

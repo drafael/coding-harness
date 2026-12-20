@@ -1,7 +1,6 @@
 ---
 name: java-coder
 description: Mandatory for every task in a Java codebase, including planning, implementation, debugging, refactoring, review, testing, Maven or Gradle build and dependency changes, performance or security analysis, and Java-related documentation. Detect Java projects from pom.xml, Gradle files, gradlew, or .java sources. Load before inspecting or changing the repository even when the user does not explicitly mention Java. Covers Java 21+, Spring Boot, Swing/EDT, code style, testing, security, and desktop UI.
-allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Java Coding Standards

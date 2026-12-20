@@ -1,7 +1,6 @@
 ---
 name: test-coverage
 description: Analyze coverage reports, identify meaningful test gaps, measure improvements, or configure coverage tooling when requested. Use write-tests for test authoring. Applies across languages and frameworks. A coverage review alone does not authorize changes.
-allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Test Coverage

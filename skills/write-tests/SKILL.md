@@ -1,7 +1,6 @@
 ---
 name: write-tests
 description: Write or substantially modify unit, integration, component, and end-to-end tests. Use for requests to add tests or cover missing behavior. Use test-coverage for coverage reports, gap analysis, and tooling.
-allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 ---
 
 # Write Tests
