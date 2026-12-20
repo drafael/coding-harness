@@ -1,7 +1,6 @@
 ---
 name: tdd
-description: Fix a bug by proving a focused regression check fails before the fix and passes after it. Manual invocation only; use when the user explicitly invokes tdd or requests this test-first bug-fix workflow. Do not force broad test infrastructure or claim unobserved red/green evidence.
-disable-model-invocation: true
+description: Use only for explicit requests to implement a change test-first, use TDD or red–green–refactor, or demonstrate a failing test before a fix. Do not infer test-first intent from ordinary bug fixes, feature requests, debugging, refactoring, writing tests, coverage analysis, or questions about TDD.
 license: See LICENSE
 ---
 
