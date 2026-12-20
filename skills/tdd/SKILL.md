@@ -27,9 +27,11 @@ Follow repository instructions, language-specific conventions, and existing test
 
 ## When a failing test is impractical
 
-Do not build a broad harness just to satisfy the workflow. Brittle mocks, unrelated fixture churn, production-only state, uncontrolled services, and timing-dependent tests can cost more than they prove.
+Avoid broad harness changes, brittle mocks, and tests that depend on timing or uncontrolled state. For intermittent failures, isolate the trigger and control the relevant event order rather than sleeping or retrying until green. A passing run alone doesn't establish that a race is fixed.
 
-Use the closest safe, authorized executable check instead: a focused reproduction command, targeted script, browser check, snapshot comparison, or controlled integration check. Prefer demonstrating the same failure-before and success-after boundary. Do not update snapshots, weaken assertions, or alter expected behavior merely to make the implementation pass.
+Use the closest safe, authorized executable check if the request allows it. Compare the same operation before and after. A script, browser check, or controlled integration test may be more informative than a unit test. Never weaken assertions or update snapshots just to pass.
+
+See [Difficult reproductions](references/difficult-reproductions.md) for asynchronous work, concurrency, and integration boundaries.
 
 If the user explicitly requires an automated regression test and satisfying it needs substantial new infrastructure or scope, explain the blocker and ask before substituting a different deliverable. Otherwise report the practical alternative and its limits. If execution is unavailable, say what remains unverified; do not invent failing-before or passing-after results.
 
