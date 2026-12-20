@@ -4,9 +4,12 @@ Summarizes chat progress and every decision or action still waiting on the user.
 
 ## Usage
 
-- Claude Code: `/catch-up`
+Invoke `catch-up` explicitly in the conversation you want summarized:
+
+- Claude Code or GitHub Copilot CLI: `/catch-up`
+- OpenCode v2: `@catch-up`
+- Codex CLI: `$catch-up`
 - Pi: `/skill:catch-up`
-- OpenCode: “Use the catch-up skill.”
 
 You can narrow the request: “Catch me up on the export fix since the last review. Is the workaround still needed?” The reply can recommend a next step, but it won't resume the work or change anything.
 

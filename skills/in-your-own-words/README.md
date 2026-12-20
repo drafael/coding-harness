@@ -4,11 +4,12 @@ Restates the user's goals and underlying problem to check understanding before s
 
 ## Usage
 
-```text
-/in-your-own-words
-```
+After describing your goal, invoke the skill explicitly:
 
-In Claude Code, use `/in-your-own-words`; in Pi, use `/skill:in-your-own-words`. In OpenCode, ask “Use the in-your-own-words skill”; `/in-your-own-words` is available only when the skill's `opencode/slash` metadata is enabled.
+- Claude Code or GitHub Copilot CLI: `/in-your-own-words`
+- OpenCode v2: `@in-your-own-words`
+- Codex CLI: `$in-your-own-words`
+- Pi: `/skill:in-your-own-words`
 
 ## Credits
 
