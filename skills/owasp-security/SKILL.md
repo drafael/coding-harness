@@ -67,16 +67,10 @@ Check the actor, action, resource, tenant and fields at a trusted enforcement po
 Use [Authorization and API security](references/authorization-and-api-security.md) when operations span roles, tenants, services or API versions.
 
 ### Data Protection
-- [ ] Sensitive data encrypted at rest
-- [ ] TLS for all data in transit
-- [ ] No sensitive data in URLs/logs
-- [ ] Secrets in environment/vault (not code)
 
-### Error Handling
-- [ ] No stack traces exposed to users
-- [ ] Fail-closed on errors (deny, not allow)
-- [ ] All exceptions logged with context
-- [ ] Consistent error responses (no enumeration)
+Identify sensitive values, who needs them and where copies persist. Minimize collection, protect transport and storage, and keep secrets out of code, responses, logs and artifacts. Use established platform libraries and managed credentials.
+
+For key handling, diagnostics, audit events and redaction checks, see [Data protection and logging](references/data-protection-and-logging.md).
 
 ## Secure Code Patterns
 
@@ -93,37 +87,10 @@ Prefer Argon2id for new password stores where supported. Treat bcrypt as a legac
 For an invoice update, derive the actor from the authenticated context, check permission for that invoice and operation, and map only editable fields. An opaque invoice ID does not grant access. Check that a denied update leaves the invoice unchanged.
 
 ### Error Handling
-```python
-# UNSAFE - Exposes internals
-@app.errorhandler(Exception)
-def handle_error(e):
-    return str(e), 500
 
-# SAFE - Fail-closed, log context
-@app.errorhandler(Exception)
-def handle_error(e):
-    error_id = uuid.uuid4()
-    logger.exception(f"Error {error_id}: {e}")
-    return {"error": "An error occurred", "id": str(error_id)}, 500
-```
+If a required authorization decision is unavailable, do not perform the protected action. Distinguish an unavailable decision from an explicit denial in diagnostics. Preserve the application's error contract without exposing internals.
 
-### Fail-Closed Pattern
-```python
-# UNSAFE - Fail-open
-def check_permission(user, resource):
-    try:
-        return auth_service.check(user, resource)
-    except Exception:
-        return True  # DANGEROUS!
-
-# SAFE - Fail-closed
-def check_permission(user, resource):
-    try:
-        return auth_service.check(user, resource)
-    except Exception as e:
-        logger.error(f"Auth check failed: {e}")
-        return False  # Deny on error
-```
+Log the security event with approved fields and a correlation ID. Raw exceptions, tracebacks and request bodies can contain sensitive data even when the public error is generic.
 
 ## Agentic AI Security (OWASP 2026)
 
