@@ -41,7 +41,9 @@ Classify by ambiguity and learning value, not tool-call count.
 - **Substantial:** several decisions, corrections, dead ends, repeated manual steps, or plausible skill gaps. Use three independent read-only lenses when supported.
 - **Large or compacted:** long history, several agents, conflicting evidence, or summarized context. Use the same three lenses with a privacy-screened context fork or scoped digest. When prior subagent results matter, include a redacted digest of those results because a host may omit orchestration artifacts from forked context. Delegate synthesis only when the combined findings are too large for reliable parent reconciliation.
 
-Subagents are optional. The parent remains the orchestrator, default synthesizer, and final decision-maker. Reviewers cannot write, delegate, or expand the evidence boundary.
+Delegate review or synthesis only when the current request or applicable user or project instructions explicitly authorize it. Session size, complexity, and available tools never grant permission. Otherwise review directly.
+
+When independent review would materially help, use the fewest authorized reviewers needed. Give each a distinct question and read-only evidence. Reviewers cannot edit, contact services, delegate, or expand scope. The parent checks their claims and owns the final proposals.
 
 ## Obtain current-session context
 
