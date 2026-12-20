@@ -16,7 +16,7 @@ Use `wrong` when the object of rejection is the assistant's work or the active s
 - “This endpoint returns the wrong status; why?” → `clarify`
 - “Explore three alternative architectures” → `brainstorm`
 
-A rejection does not automatically require several new designs, a formal plan, implementation, or comprehensive tests. Match the response to what the user rejected and requested.
+Honor a stop request immediately. A rejection alone grants no new permissions. If the user asked only for an explanation or proposal, correct it without editing files. If they already requested implementation, continue within that scope unless they narrow or withdraw it. Don't infer permission to roll back, delegate, or access external systems.
 
 ## Workflow
 

@@ -16,7 +16,7 @@ Resets the active approach when the user rejects the assistant’s answer, plan,
 - Use `brainstorm` when the user wants several new designs or alternatives.
 - Use `reflect` after the task when the correction may contain a durable lesson for future skills.
 
-A rejection does not automatically require multiple proposals, formal planning, implementation, or comprehensive tests. The response should be proportional to the failed claim and the user’s request.
+“Start over” means reconsider the approach. It doesn't authorize discarding changes. Ask explicitly for a rollback or implementation if you want one. Existing permissions still apply unless you change them. “Stop, don't edit anything else” takes precedence.
 
 ## Origin
 
