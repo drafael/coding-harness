@@ -4,19 +4,14 @@ Use `architect` to decide how to implement an understood requirement. Start with
 
 ## Activation
 
-Ask for a structural design in natural language on hosts that support automatic selection. You can also invoke the skill directly. In Pi:
+Select `architect` explicitly or ask for a structural design in plain language if your host supports automatic selection. For example:
 
-```text
-/skill:architect Architect the retry scheduler before implementation.
-```
-
-Other example requests:
-
+- "Architect the retry scheduler before implementation."
 - "Architect the types, signatures, and ownership for this approved caching design."
 - "Define the caller API and module boundaries for the import pipeline."
 - "Architect and implement this change, stopping if the agreed shape is disproven."
 
-The first two requests authorize design only. The third explicitly includes implementation. Requesting a design file authorizes that artifact, not production changes.
+Only the last request includes implementation. Requesting a design file authorizes that artifact, not production changes.
 
 “Explain the architecture,” “review this service,” and “refactor this class” do not request a new design. Nor does an implementation task qualify merely because it is complex.
 
