@@ -57,7 +57,9 @@ If the replacement still depends on a disputed assumption, use `arena` when avai
 
 ### 5. Validate the new direction
 
-Check the evidence that failed previously and the boundary affected by the correction. For code changes, run focused tests or validation proportional to the change. Do not claim the issue is resolved from reasoning alone when an executable or observable check exists.
+Recheck the original claim with fresh evidence. Check facts against the source, designs against the disputed constraint, fixes against the user's symptom, and performance against a comparable baseline. For code, run focused checks within scope and check affected behavior for regressions.
+
+Confirm the check ran against the intended artifact and could detect the original error. Don't weaken acceptance criteria to get a pass. Limit claims to what you verified. Name any gaps.
 
 ## Response style
 
