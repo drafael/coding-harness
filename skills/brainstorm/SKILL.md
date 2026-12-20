@@ -20,7 +20,9 @@ Check project context first, then ask questions one at a time:
 
 Do not overwhelm with multiple questions. One question per message. If a topic needs more exploration, break it into multiple questions.
 
-### Phase 2: Explore Approaches
+### Phase 2: Test the premise
+
+Identify the problem behind a proposed solution. In a challenge interview, test the most consequential assumption with a concrete counterexample. Say what would change your view. Keep the proposal if it holds up. For disputed or costly commitments, see [Challenging assumptions](references/challenging-assumptions.md).
 
 Once the problem is understood, consider `arena` for comparisons that could change the recommendation, if the skill is available. Reuse the user's constraints and any alternatives already explored. Keep the discussion interactive: present the trade-offs below and leave the decision to the user.
 
