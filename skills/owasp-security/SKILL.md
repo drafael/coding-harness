@@ -126,7 +126,17 @@ Lead with the answer or actionable findings, ordered by impact. Connect the loca
 
 For consequential or disputed findings, use [Verification and reporting](references/verification-and-reporting.md).
 
-**For any language not listed:** Research its specific CWE patterns, CVE history, and known footguns. The examples above are entry points, not complete coverage.
+## Use Companion Skills Selectively
+
+Keep responsibility for the security decision. Reuse the caller's findings and constraints. Do not invoke the caller again or require a companion to complete a routine check.
+
+- Follow applicable language guidance such as `java-coder` and `typescript-coder`. Reuse `code-review` findings without restarting a general review.
+- Use `architect` for requested structural design, `brainstorm` for unresolved alternatives and `arena` to challenge a consequential assumption when it could change the decision.
+- Use `blast-radius` for requested downstream impact analysis and `verify-and-show-evidence` for material source or runtime claims within scope.
+- Use `test-coverage` for relevant gaps and `write-tests` for authorized regression tests. Use `debug-error` for requested diagnosis and repair, or `refactor-code` for an approved behavior-preserving change.
+- Use `technical-writing` for requested documentation and `unslop` to edit substantial prose without changing the evidence.
+
+If a skill is unavailable, use project conventions, local evidence and the smallest appropriate check. No handoff grants permission to edit, delegate, access credentials, start infrastructure, download dependencies, contact services or publish findings. Keep the stricter authorization boundary.
 
 ## When to Apply This Skill
 
