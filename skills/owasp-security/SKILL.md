@@ -44,9 +44,13 @@ Use these web risk categories to orient a review, not to grade compliance or ass
 | A09 Security Logging and Alerting Failures | Can operators detect and act on important events without exposing sensitive data? |
 | A10 Mishandling of Exceptional Conditions | Does failure preserve authorization and data integrity? |
 
-## Security Code Review Checklist
+## Choose Relevant Controls
 
-When reviewing code, check for these issues:
+### Configuration and Software Delivery
+
+Check effective settings and the privileges available to build, test and release code. For a dependency advisory, establish the resolved version, affected use and available correction. A scanner result alone does not establish impact.
+
+Use [Configuration and supply chain](references/configuration-and-supply-chain.md) for deployment settings, dependencies, CI, packaging and updates. Do not install, upgrade or execute untrusted code as part of a review.
 
 ### Input Handling
 
