@@ -12,7 +12,7 @@ Finds actionable defects and risks across correctness, architecture, security, p
 ## Boundaries
 
 - `code-review` owns general defect and risk review.
-- `blast-radius`, when explicitly invoked and available, owns cross-boundary consequence tracing and executable safety proof for a concrete change.
+- Use `blast-radius`, when available, if the user asks what a concrete change could break for downstream consumers.
 - `explain-code` owns explanation-only requests.
 
 ## Origin (Custom Command Conversion)
