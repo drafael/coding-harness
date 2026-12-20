@@ -83,7 +83,7 @@ Reconcile duplicate and conflicting findings. Classify each as:
 - **Rejected:** one-off, weak, duplicate, already covered, vague, drifting, non-decision-changing, or collision-prone.
 - **Unknown:** the session does not establish enough evidence.
 
-Before proposing an existing-skill edit, re-read that skill. Confirm the guidance is absent or too weak to change behavior. Inspect neighboring skill descriptions for activation collisions.
+Re-read the target and relevant neighboring descriptions. For a missed skill, distinguish installation, discovery, selection, loading, and compliance. Verify what the host exposed and what the agent actually used when evidence permits. A manual-only skill missing from the automatic prompt is expected. Don't tune its description or enable automatic activation merely because it didn't run.
 
 One success is usually a candidate, not a rule. A direct correction can support a narrow edit when its scope is clear. Summaries and digests are secondary evidence; without a retained turn or safely reconstructed active-branch entry, find corroboration or classify the finding as unknown. Prefer the smallest change to an existing skill.
 
