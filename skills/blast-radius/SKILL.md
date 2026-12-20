@@ -1,7 +1,6 @@
 ---
 name: blast-radius
-description: Analyze a concrete code change for credible breakage beyond the obvious diff and seek executable proof for the assumptions that make it safe. Manual invocation only; use for an explicitly requested blast-radius analysis of a local diff, commit range, branch comparison, or local patch.
-disable-model-invocation: true
+description: Trace what a concrete change could break when the user asks about its blast radius, downstream impact, compatibility, or rollback safety. Use a local diff, commit, branch comparison, or patch. Do not trigger on ordinary review, explanation, implementation, or refactoring requests alone. Analyze without fixing.
 license: See LICENSE
 ---
 
@@ -13,7 +12,9 @@ For a local change, one caller and one focused check may be enough. Expand the i
 
 ## Invocation and target
 
-Run only after explicit invocation. Require a bounded, locally available change:
+Run when invoked directly or when the user explicitly asks for impact analysis in natural language. “What could this change break?” and “Can older clients still read this output?” qualify when tied to an identifiable change. A risky-looking diff alone does not trigger this skill.
+
+Require a bounded, locally available target:
 
 - an uncommitted or staged diff;
 - a commit or commit range;

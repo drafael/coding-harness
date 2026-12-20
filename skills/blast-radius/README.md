@@ -4,7 +4,7 @@ Use `blast-radius` to find out what a specific change could break beyond the edi
 
 ## Activation
 
-Manual only. Use the host's explicit skill-invocation mechanism. In Pi, provide a bounded local target:
+On hosts that support automatic selection, ask about the impact of a specific change in plain language. You can also invoke the skill directly. In Pi:
 
 ```text
 /skill:blast-radius Analyze HEAD~1..HEAD.
@@ -12,12 +12,14 @@ Manual only. Use the host's explicit skill-invocation mechanism. In Pi, provide 
 
 Accepted targets include uncommitted or staged changes, commits, commit ranges, branch comparisons, and locally available patches or PR refs. The skill does not analyze a purely hypothetical future change.
 
-Example requests:
+Examples:
 
-- "Analyze the blast radius of the staged changes."
-- "What could commit `abc123` break outside the modified files?"
-- "Check the blast radius of `main...feature/cache-cleanup` and prove the critical safety assumptions."
-- "Analyze this local PR ref for serialized-contract and lifecycle effects."
+- “What could the staged changes break?”
+- “Which consumers depend on the field removed in this patch?”
+- “Is the migration in `main...feature/orders-schema` compatible with older writers?”
+- “Can the previous release read the data this change writes if we roll back?”
+
+A request to review, explain, fix, or refactor code does not by itself request a blast-radius analysis. A reference to a remote PR does not grant permission to fetch it.
 
 ## What to expect
 
@@ -41,8 +43,8 @@ Evidence stays local by default. Remote PRs, dependency sources, services, and r
 
 ## Boundaries
 
-- `code-review` owns general defect and risk review.
-- `blast-radius` owns explicitly invoked cross-boundary impact tracing and executable safety proof for a concrete change.
+- [code-review](../code-review/SKILL.md) identifies defects and risks in a diff.
+- `blast-radius` traces the consequences of a specific change for other callers or systems when requested.
 - `explain-code` owns ordinary current-code walkthroughs.
 - [clarify](../clarify/SKILL.md) investigates a mismatch or a past decision.
 - [debug-error](../debug-error/SKILL.md) diagnoses and fixes observed failures.

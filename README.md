@@ -97,10 +97,10 @@ code review uncommitted changes
 
 ### Blast-radius analysis
 
-The [`blast-radius`](skills/blast-radius) skill is manual-only. Invoke it with a bounded local comparison:
+Ask [`blast-radius`](skills/blast-radius) what a specific local change could break, or invoke it directly:
 
 ```text
-/blast-radius Analyze HEAD~1..HEAD.
+What could HEAD~1..HEAD break for existing callers?
 ```
 
 For example, if an event field changed, it checks which consumers rely on the old name and whether they can read the new payload.

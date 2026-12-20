@@ -14,7 +14,7 @@ Use available companions only for the part of the task that needs them:
 
 - `explain-code` can trace callers and effects. Use `clarify` if behavior conflicts with the expected contract. A suspected bug is not permission to fix it.
 - Use `test-coverage` to find material gaps and `write-tests` when adding or changing tests. Use `verify-and-show-evidence` for consequential runtime claims within the approved scope.
-- Use `blast-radius` only when explicitly invoked for a concrete change. It analyzes the effects of a diff rather than implementing it.
+- Use `blast-radius` when the user asks for impact analysis of a concrete change. A refactoring request alone does not call for a separate investigation.
 - If a local edit cannot solve the problem, explain why and ask before expanding scope. Use `brainstorm` for unresolved requirements or `architect` for a separately requested structural design. A design does not authorize a larger implementation.
 
 Reuse earlier findings and the caller's acceptance checks. Do not invoke the caller again. If a companion is unavailable, inspect the relevant code and run the smallest suitable checks locally. No handoff grants additional authority to edit, delegate, or access other systems.
