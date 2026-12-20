@@ -520,6 +520,14 @@ When reviewing any language, think like a senior security researcher:
 
 **For any language not listed:** Research its specific CWE patterns, CVE history, and known footguns. The examples above are entry points, not complete coverage.
 
+## Explain a Security Boundary Visually
+
+Use an inline trust-boundary sketch, sequence or permission table when it clarifies who acts, what data crosses the boundary and where a decision is enforced. Distinguish observed behavior from assumptions. If the reader is still unsure, follow one concrete operation instead of repeating the diagram.
+
+For a complex assessment, offer a self-contained HTML report when `diagram-design` is available and a visual comparison would help. Wait for an explicit request or confirmation before creating it. A request for more detail is not permission to write a file.
+
+Treat an approved report as a separate deliverable. Follow the diagram skill's profile checks and `references/engineering-reports.md`. Keep it readable offline, link claims to evidence, redact sensitive data including attachments and verify the offline copy. A diagram does not prove enforcement. If files are not permitted or the skill is unavailable, continue inline.
+
 ## When to Apply This Skill
 
 Use this skill when:
