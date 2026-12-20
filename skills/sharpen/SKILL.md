@@ -9,7 +9,11 @@ license: See LICENSE
 
 Make the smallest edit that helps the recipient understand, execute, or verify the task. If the prompt is already precise, return it unchanged. Keep useful structure in a complex prompt. Don't add planning, research, tests, or reporting just to make a simple request sound more rigorous.
 
-Run only after an explicit request. Use the supplied task or the clearly identified task in the conversation. If neither is available, ask for the prompt to sharpen.
+## Identify the prompt
+
+Run only on an explicit request. Use the supplied prompt or the task clearly identified in this conversation. If the target is missing or ambiguous, ask which prompt to rewrite and stop.
+
+If different interpretations would change the goal, deliverable, or permitted actions, ask one focused question and wait. Otherwise keep unknowns explicit. If the recipient can establish a missing fact within scope, explain how to check it instead of guessing.
 
 Before rewriting it, give four concrete answers:
 
