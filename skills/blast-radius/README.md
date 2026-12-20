@@ -31,16 +31,11 @@ Example requests:
 
 The skill prefers existing focused checks. It may use an ephemeral harness outside tracked project files when practical and removes only resources it created. Persistent tests, scripts, fixtures, and production hooks require explicit approval and an appropriate implementation workflow.
 
-## Optional composition
+## Optional integrations
 
-When installed and loadable, `blast-radius` can use:
+The skill can reuse existing investigations, design constraints, and behavior checks. It can ask `arena` to challenge a key assumption or use `verify-and-show-evidence` for a focused runtime check. If those skills are unavailable, it works from local evidence.
 
-- `explain-code` for current mechanics;
-- `clarify` for relevant rationale or expectation mismatches;
-- project coding skills for language, framework, build, and test semantics;
-- `unslop` for its final prose pass.
-
-These integrations are optional. The core includes local fallbacks and does not fail or claim a companion ran when one is unavailable. Wide changes may use independent read-only reviewers when the host supports them, but one parent retains responsibility for synthesis.
+An integration grants no additional access. Infrastructure startup, downloads, and network operations require explicit authorization. Delegation also requires authorization, even when the host supports parallel reviewers.
 
 ## Access and privacy
 

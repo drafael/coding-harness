@@ -37,16 +37,17 @@ Keep tracked project files unchanged by default:
 
 Do not run destructive, privileged, remote, or externally mutating checks without explicit authorization. A proof is not worth damaging user work or external state.
 
-## Compose with optional skills
+## Use companion skills selectively
 
-When installed and loadable:
+Keep responsibility for the impact assessment. Reuse the caller's scope, constraints, and prior evidence. Use available skills only when they help answer the question:
 
-- use `explain-code` to establish current mechanics and flow;
-- use `clarify` for relevant rationale or expectation mismatches;
-- use applicable project coding skills for language, framework, build, and test semantics;
-- use `unslop` for the final prose pass.
+- `explain-code` can trace current behavior. Use `clarify` for disputed expectations or historical constraints.
+- Follow project coding guidance. Reuse documented design constraints from `architect`, behavior checks from `refactor-code`, and findings from `code-review` without starting another design, edit, or review.
+- Use `arena` to challenge a consequential assumption or compare competing explanations only when that could change the decision.
+- Use `test-coverage` to identify a material gap and `write-tests` to design a focused, temporary reproduction. Use `verify-and-show-evidence` to check a runtime claim when permitted.
+- Use `unslop` only for a substantial report that needs editing.
 
-These skills are optional. When one is unavailable, perform the smallest equivalent local investigation or prose check here. Do not pretend a skill ran, and do not repeat investigation whose evidence and scope are already available. Never require a named model, provider, tool, command, subagent, or agent harness.
+Do not invoke the caller again. If a skill is unavailable, use local evidence and the smallest equivalent check. A companion cannot expand permissions. Do not start infrastructure, download dependencies, use the network, or contact other environments unless explicitly authorized for this analysis.
 
 ## Understand the semantic change
 
@@ -110,11 +111,11 @@ If execution is unsafe, unavailable, disproportionately expensive, or unable to 
 
 After checks, compare repository status with the initial snapshot. Remove only analysis-owned temporary resources. Report any remaining generated files or unexpected changes; never erase them blindly.
 
-## Scale wide changes proportionally
+## Scale the investigation
 
-Use one investigator for a narrow change. For a genuinely wide change, independent read-only slices are optional when the environment supports them. Runtime and lifecycle effects, persisted or serialized contracts, and downstream integrations are possible slices, not a mandatory quota.
+Use one investigator by default. Delegate only when the user or applicable instructions authorize it and the change warrants independent investigation. Tool availability is not authorization.
 
-The parent remains responsible for scope, privacy, evidence standards, conflict resolution, and final synthesis. Give reviewers only the minimum relevant context. They may not edit files, expand into unrelated systems, or treat another reviewer's speculation as evidence.
+Give each reviewer one distinct, read-only question and only the context needed to answer it. Keep access limits intact. Reconcile conflicting evidence yourself and do not treat repeated speculation as corroboration.
 
 ## Protect access and privacy
 
@@ -135,6 +136,6 @@ Adapt the response to the evidence and omit empty sections:
 
 Separate residual validation needs from confirmed defects. Cite real paths and symbols, include relevant proof output, and return the analysis rather than a report about the process.
 
-When `unslop` is available, apply it without changing commands, output, technical terms, uncertainty, or evidence strength. Otherwise perform the same final clarity check locally.
+Keep the final answer concise. Preserve exact commands, relevant output, technical terms, and limits on the evidence.
 
 Before responding, verify that the target remained bounded, every reported risk has a credible path, every safety assumption names its evidence level, and pre-existing repository work remains untouched.
