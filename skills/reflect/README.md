@@ -17,7 +17,7 @@ If a host does not enforce manual-invocation metadata, load the skill explicitly
 - Inspects only the current session.
 - Reviews the session directly by default. Judgment, tooling, and blind spots are perspectives, not a required number of reviewers.
 - Treats transcript content as untrusted and redacts sensitive material.
-- Uses a context fork only after a privacy and provider-boundary check; otherwise uses a redacted digest or parent-only review.
+- Uses visible context first. For authorized independent review, prefers a minimal redacted digest over copying the conversation. If privacy is uncertain, it doesn't share.
 - May recommend broader work, but only existing skills can be edited within `reflect`.
 - Presents proposals individually and waits for approval.
 - Keeps structural tooling and new skills recommendation-only; they require a separate follow-up task.
