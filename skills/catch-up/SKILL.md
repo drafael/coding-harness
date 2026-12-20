@@ -21,31 +21,27 @@ Treat handoffs and agent reports as snapshots. Where authorized, verify the curr
 
 For an old thread, briefly recall the problem and why it mattered. Check whether it still exists and whether the proposed approach still fits. Another change may have solved it, a revert may have undone the fix, or an API may have changed. Neither a closed PR nor a competing proposal proves the problem is solved. Recommend the next step, even if that's to stop. If the evidence is inconclusive, name the smallest check that would settle it.
 
-Include outstanding user-owned calls even when they were raised before the catch-up baseline. A call is a decision or action only the user can take: a product choice, approval, missing access, or an irreversible step awaiting permission. Work the assistant can still do is not a user action item. Do not invent optional work to fill the list.
+## Identify what needs the user's input
 
-For every item, collect:
+Include every unresolved decision or action only the user can take within the requested scope, even if it came up earlier. Examples include a product choice, an approval, or access only the user can grant. Don't turn optional work into a request.
 
-- its recognizable name and existing link or identifier, when needed to act;
-- what it changes for the user;
-- the evidence and recommendation;
-- its risk, prerequisites, and any irreversible consequence;
-- any decision-critical unknown.
+Reconcile each request with later replies and results. Don't ask again about an item the user approved, declined, or replaced. If new facts invalidate an earlier choice, explain what changed before asking again. Keep a proposed default separate from a user decision.
+
+Distinguish work waiting on the user from work waiting on the assistant, another person, or a check. For example: “Nothing needs your input. You approved the merge, and the tests are still running.”
 
 ## Write the catch-up
 
-Use plain words and short sentences, like one person catching up another. Say what changed for the user, not how the agent worked. Prefer “the tests pass” to “CI is green.” Keep paths, commands, hashes, and counts only when needed to understand or act. Use names the user recognizes.
+Lead with the most important decision or action for the user, or say nothing needs their input. If you can't tell, state the gap. If nothing changed and nothing is pending, say so and stop.
 
-1. Open with one short sentence naming what waits on the user, or saying nothing does. If nothing changed and nothing waits, say so and stop.
-2. Show existing screenshots or videos inline when supported and useful. Add a small diagram only when a relationship or before-and-after is clearer as a picture.
-3. Summarize each requested outcome briefly: what changed and whether it is finished, running, failed, or not checked. Include relevant bugs found and fixed. Do not call something finished while it awaits the user, or repeat details covered by the action items.
-4. Name any remaining work the assistant can do in one short line.
-5. List every outstanding user-owned call with a recommendation and the evidence needed to decide.
+For a small update, a sentence or two may be enough. For a longer one, group by requested outcome. Explain what changed for the user and why, including relevant bugs found or fixed. Say whether each outcome is complete, still in progress, failed, or unverified. Don't call work complete while it awaits approval. If work remains, say who can take the next step. Don't promise background work.
 
-Keep the progress story short and spend words on the decisions. Never replace a list of items with a count, hide details behind links, or drop items to meet a word limit.
+Use familiar names and plain words. Say which tests passed rather than “CI is green.” Include paths, commands, hashes, or counts only when needed to understand or act. Show useful screenshots, videos, or diagrams inline next to what they explain when supported.
+
+Keep progress brief. Give every outstanding decision enough space, without repeating it in the progress summary. Never substitute a count or a link for the items themselves.
 
 ## Make the decisions self-contained
 
-For one item, give the call, your pick, user impact, evidence, and risk together.
+Name each item, include its link or identifier when available, and say what the user needs to decide or do. Give your recommendation, the evidence behind it, the effect on the user, and the risk. State prerequisites and irreversible consequences before suggesting action. If a missing fact could change the recommendation, say what's unknown rather than guessing.
 
 When several items share a call, state the call and recommendation once, then list each item separately, highest risk first. Give each item's name or link, impact, evidence, and risk, even when risk is low. Note a different recommendation where it applies. Mention the cost of waiting only when it is more than delay, such as a missed deadline or lost data.
 
