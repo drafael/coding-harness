@@ -20,22 +20,27 @@ Run only after explicit invocation. Require a bounded, locally available change:
 
 Do not analyze a purely hypothetical change. Route future design questions to an available design workflow instead.
 
-Establish the base, target, changed files, and relevant build or runtime context before drawing conclusions. Distinguish behavior introduced by the target change from pre-existing behavior. Ask one focused question when the comparison boundary is materially ambiguous.
+Identify the base, target, changed files, and relevant environment. Distinguish new behavior from existing behavior. Resolve moving references to commit IDs. For a patch, establish the base it applies to. Ask one focused question if different comparisons would change the answer.
 
-Record the initial repository status before running checks or creating temporary resources. This skill analyzes and verifies; it does not fix findings, refactor code, or commit changes.
+| Requested change | What to compare |
+|---|---|
+| Unstaged tracked edits | `git diff`: index to working tree. |
+| Staged edits | `git diff --cached`: normally HEAD to index. |
+| All uncommitted tracked edits | `git diff HEAD`: HEAD to working tree. |
+| Two endpoints | `git diff A..B`: tree at A to tree at B. |
+| Branch contribution | `git diff A...B`: merge base of A and B to B. |
+
+Staged and unstaged edits can cancel each other in `git diff HEAD`. Check untracked files separately when they could affect execution. Do not silently include unrelated edits.
+
+For a merge commit, identify which parent to compare with the result. If a rename affects your conclusion, inspect both paths. Git can infer a rename from identical content even when the files are unrelated.
 
 ## Preserve the repository
 
-Keep tracked project files unchanged by default:
+Keep tracked files unchanged. Do not fix, refactor, stage, or commit changes. Persistent tests, scripts, fixtures, or production hooks require separate approval and an implementation workflow.
 
-- Prefer existing focused tests and repository commands.
-- When a custom harness is necessary, create it outside tracked files when practical.
-- Remove only temporary resources created by this analysis.
-- Never reset, clean, overwrite, stage, or delete pre-existing work.
-- Report normal generated output according to repository policy when it cannot be removed safely.
-- Obtain explicit approval before handing persistent tests, scripts, fixtures, or production hooks to an implementation workflow.
-
-Do not run destructive, privileged, remote, or externally mutating checks without explicit authorization. A proof is not worth damaging user work or external state.
+- Record the initial repository state before running checks. Isolate checks that could overwrite existing work. Where a check might modify an already changed file, compare its contents before and after, not just its status.
+- Prefer existing tests. Keep temporary harnesses outside the checkout when practical. Never reset, clean, overwrite, or delete pre-existing work to isolate a target.
+- Do not run destructive, privileged, remote, or externally mutating checks without explicit authorization.
 
 ## Compose with optional skills
 
@@ -96,7 +101,9 @@ An assumption that stops before focused execution is **unverified by execution**
 
 Execute a decision-critical assumption when a focused check is safe, practical, and representative.
 
-When validating a branch or alternate worktree, bind each command to an explicit command-local working directory and verify that it resolves to the intended checkout before trusting the output. This is especially important for parallel checks that may otherwise share databases, ports, or generated directories. Do not add redundant directory changes when the execution API already guarantees and reports an immutable working directory.
+Bind each command to the intended checkout and verify the inputs it will use. A correct working directory alone is not enough. An unstaged fix can hide a staged regression. For a staged target, exercise an isolated snapshot of the index if the working tree differs in a way that matters. A fresh worktree at HEAD omits staged edits too.
+
+Check for shared build output, databases, ports, and configuration when comparing checkouts. If you cannot exercise the exact target, state what actually ran and leave the target-specific claim unverified.
 
 1. Prefer the smallest existing test or repository command that reaches the boundary.
 2. Exercise the same implementation, configuration, and pinned dependency version the application uses.
@@ -108,7 +115,7 @@ When validating a branch or alternate worktree, bind each command to an explicit
 
 If execution is unsafe, unavailable, disproportionately expensive, or unable to represent the real boundary, state why verification stopped and mark the assumption unverified. Do not substitute an unrelated passing test.
 
-After checks, compare repository status with the initial snapshot. Remove only analysis-owned temporary resources. Report any remaining generated files or unexpected changes; never erase them blindly.
+After checks, compare against the initial state. Remove only resources you created. Report unexpected changes or generated files you cannot safely remove.
 
 ## Scale wide changes proportionally
 
