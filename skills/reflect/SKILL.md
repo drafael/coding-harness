@@ -11,7 +11,9 @@ Review the current session for durable lessons that should change future agent b
 
 ## Invocation and scope
 
-Manual invocation only. If the host ignores manual-only metadata, still require an explicit request to reflect on the session for future guidance. Don't start on task completion, an error, a correction, a recap request, or an ordinary code review.
+Manual invocation only. Run when the user invokes `reflect` or explicitly requests a session retrospective about future agent behavior. Automatic loading, a correction, a failure, or a request to review the skill itself doesn't authorize reflection.
+
+Review the current conversation in place. No particular host, shell, transcript API, or subagent is required. Resolve references relative to this skill's directory. If you can't inspect a target or a required reference, report the gap and keep the finding provisional. Don't request edit approval for an unverified target or bypass host restrictions.
 
 After approval, this version may edit existing local skills. Structural and new-skill candidates remain recommendations.
 

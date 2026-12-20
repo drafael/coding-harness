@@ -4,13 +4,18 @@ Reviews the current session for durable, evidence-backed improvements to existin
 
 ## Invoke explicitly
 
-- Claude Code: `/reflect`
-- Pi: `/skill:reflect`
-- Other hosts: explicitly load `reflect` and request a retrospective focused on future skill behavior.
+Use the current conversation. For a locally installed skill, start your request with the command or mention for your agent:
 
-For example: “Review this session for durable improvements to existing skills. Propose changes only.”
+| Agent | Invoke |
+|---|---|
+| Claude Code or GitHub Copilot CLI | `/reflect` |
+| OpenCode v2 | `@reflect` |
+| Codex CLI | `$reflect` |
+| Pi | `/skill:reflect` |
 
-Reflection stays manual even on hosts that ignore the metadata. A long task, correction, or failure never starts a review.
+For example: `@reflect Review this session for durable improvements to existing skills. Propose changes only.`
+
+On other hosts, select the skill explicitly or ask the agent to read the trusted `reflect/SKILL.md` and review this conversation. If the host doesn't enforce manual activation, it may still load the instructions automatically. Loading alone doesn't authorize a review.
 
 ## Behavior
 
