@@ -24,7 +24,9 @@ Default to one focused question at a time. Follow the user's preferred pace. To 
 
 Offer choices when helpful. Accept another answer or “I don't know.” If the user wants options without an interview, state assumptions and give conditional advice.
 
-### Phase 2: Explore Approaches
+### Phase 2: Test the premise
+
+Identify the problem behind a proposed solution. In a challenge interview, test the most consequential assumption with a concrete counterexample. Say what would change your view. Keep the proposal if it holds up. For disputed or costly commitments, see [Challenging assumptions](references/challenging-assumptions.md).
 
 Once the problem is understood, consider `arena` for comparisons that could change the recommendation, if the skill is available. Reuse the user's constraints and any alternatives already explored. Keep the discussion interactive: present the trade-offs below and leave the decision to the user.
 
