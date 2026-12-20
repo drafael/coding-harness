@@ -5,7 +5,7 @@ description: Reset after the user rejects the assistant's current answer, plan, 
 
 # Wrong: reset and re-evaluate
 
-The user has rejected the current approach or the attempted solution has failed. Stop extending or defending it. Return to the last supported facts and reassess the problem.
+Stop extending or defending the rejected direction. For an isolated error, verify and correct it directly. Otherwise use only the steps needed to revisit the disputed decision, investigate a failed fix, or rethink the approach.
 
 ## Boundaries
 
@@ -61,8 +61,7 @@ Check the evidence that failed previously and the boundary affected by the corre
 
 ## Response style
 
-- Acknowledge the rejected direction without arguing.
-- Explain the corrected understanding, not a defense of the prior answer.
-- Name remaining uncertainty.
+- Lead with the correction. A brief acknowledgment is enough. Skip ritual apologies and a recap of every attempt.
+- For substantial corrections, explain what changed your conclusion and what remains uncertain. If blocked, name the smallest useful next step.
 - Keep the reset focused; do not turn a small correction into a redesign.
 - If the evidence still conflicts with the user's premise, show that evidence respectfully instead of pretending agreement.
