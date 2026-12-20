@@ -38,7 +38,9 @@ Before undoing edits, compare your changes with the known starting state and cur
 
 Read the relevant code, configuration, documentation, errors, or prior evidence. Trace the full path when the earlier answer relied on an incomplete local view.
 
-After two unsuccessful or unverified attempts at the same issue, stop iterating. Reassess the premise, data flow, ownership, and acceptance boundary before trying again.
+After two unsuccessful or unverified attempts at the same issue, stop editing. What did both assume? Trace the full path, including who owns the behavior and how success was measured. Identify a check that would disprove the shared assumption or distinguish the remaining explanations.
+
+Run the smallest permitted check that can settle the question. Resume editing only when new evidence justifies a materially different action and you know how to verify it. Otherwise report the gap and the next useful check.
 
 ### 4. Choose the proportional next step
 
