@@ -14,9 +14,9 @@ Run only after an explicit request. Use the supplied task or the clearly identif
 Before rewriting it, give four concrete answers:
 
 1. **Professional standard:** What would a strong practitioner in this field do here that the task does not yet ask for?
-2. **Raw material:** What primary evidence would they start from instead of an already-digested account? Name the relevant source code, records, observations, data, or original sources.
-3. **Methods and tools:** Which specific techniques and available tools fit this task? Distinguish suggestions from capabilities or access actually available.
-4. **Independent check:** What observable result, reproducible check, external criterion, or qualified review would establish correctness beyond either person's opinion?
+2. **Evidence:** Which source best supports the claim for this version, environment, or audience? Prefer directly applicable evidence. A specification can establish what was promised, while a reproduction can show what happened.
+3. **Method:** Which method would resolve the uncertainty within the stated limits? Prefer the smallest useful check. Don't assume access to a tool, system, or dataset.
+4. **Verification:** What would distinguish a correct result from a plausible mistake? Match the check to the claim. Source code can explain a change, but a speedup needs comparable measurements. If the available evidence can't establish the result, ask the recipient to state that limit.
 
 Then provide a rewritten prompt that asks for exactly that deeper work. Preserve the original goal, constraints, effort budget, and user-owned choices. Mark necessary unknowns rather than inventing requirements, evidence, access, or acceptance criteria.
 
