@@ -18,13 +18,11 @@ Check the conversation and relevant, permitted sources before asking. A contract
 
 No repository is required. Keep investigation read-only. Exploration doesn't authorize external access, sharing project data, or delegation.
 
-Check project context first, then ask questions one at a time:
+Identify the goal, constraints, success criteria, and integration points. Ask only what could change the direction.
 
-1. **Gather context** - check files, docs, recent commits relevant to the idea
-2. **Ask questions one at a time** - prefer multiple choice when possible
-3. **Focus on**: purpose, constraints, success criteria, integration points
+Default to one focused question at a time. Follow the user's preferred pace. To save turns, group a few numbered questions only if no answer would change another question or its recommendation. Wait before asking dependent questions. Don't assume answers to skipped items.
 
-Do not overwhelm with multiple questions. One question per message. If a topic needs more exploration, break it into multiple questions.
+Offer choices when helpful. Accept another answer or “I don't know.” If the user wants options without an interview, state assumptions and give conditional advice.
 
 ### Phase 2: Explore Approaches
 
@@ -57,9 +55,7 @@ When `technical-writing` is installed and loadable, apply it to a substantial pl
 
 ## Key Principles
 
-- **One question at a time** - do not overwhelm with multiple questions
-- **Multiple choice preferred** - easier to answer than open-ended when possible
-- **YAGNI ruthlessly** - remove unnecessary features from all designs, keep scope minimal
+- Keep the scope small. Drop features that don't serve the stated goal.
 - **Explore real alternatives** - compare credible options without inventing choices to fill a quota
 - **Incremental validation** - present design in sections, validate each
 - **Be flexible** - go back and clarify when something doesn't make sense
