@@ -65,14 +65,28 @@ Start with a real caller, implementation, override, or registration. Cite the co
 
 When a path crosses components or a symbol search misses an implicit dependency, use [Impact tracing](references/impact-tracing.md). Check only the surfaces the change could affect:
 
-- serialized data, wire formats, API fields, and event names;
-- persisted values, database schemas, and migration assumptions;
-- feature flags, environment variables, and configuration keys;
-- asynchronous ordering, lifecycle, teardown, caching, and concurrency;
+- API fields, serialized data, event names, stored values, and migrations;
+- feature flags, defaults, environment variables, and configuration keys;
+- async ordering, concurrency, caching, shutdown, and cleanup;
 - reflection, dependency injection, plugin registration, and generated code;
-- pinned dependency behavior, lockfiles, and local patches;
-- distributed dependency metadata such as third-party notices, SBOMs, license manifests, packaged classpaths, and dependency inventories, when the repository maintains them;
-- cross-language or separately deployed consumers.
+- resolved dependencies, lockfiles, local patches, and packaged classpaths;
+- shipped notices, license manifests, software bills of materials (SBOMs), and dependency inventories the project maintains;
+- consumers in other languages or release cycles.
+
+### Check compatibility across releases
+
+When versions can coexist or data outlives a release, check the combinations the project actually supports:
+
+| Writer | Reader | What to establish |
+|---|---|---|
+| Old | Old | Baseline behavior for the same input. |
+| Old | New | Can the new reader handle existing records and delayed messages? |
+| New | Old | Can a consumer that upgrades later or rolls back read the new output? |
+| New | New | Does the current pair meet the intended contract? |
+
+Use this reasoning for APIs, migrations, queues, configuration, CLI output, and plugin contracts where relevant. Testing only the latest versions cannot establish backward compatibility.
+
+Trace what survives a partial rollout or rollback. Reverting code does not undo a schema change, restore overwritten data, or recall a published event. Check whether the previous version can resume safely with the state left behind. Use isolated fixtures, not a live rollback.
 
 Stop when you can show that a boundary preserves the contract, or identify the next unverified link. A search with no matches rules out only the references covered by that search. Do not invent consumers or assume that an external consumer is unaffected.
 
