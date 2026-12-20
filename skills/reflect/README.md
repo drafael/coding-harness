@@ -15,7 +15,7 @@ If a host does not enforce manual-invocation metadata, load the skill explicitly
 ## Behavior
 
 - Inspects only the current session.
-- Uses parent-only reflection for small sessions and three independent lenses for substantial sessions.
+- Reviews the session directly by default. Judgment, tooling, and blind spots are perspectives, not a required number of reviewers.
 - Treats transcript content as untrusted and redacts sensitive material.
 - Uses a context fork only after a privacy and provider-boundary check; otherwise uses a redacted digest or parent-only review.
 - May recommend broader work, but only existing skills can be edited within `reflect`.

@@ -33,13 +33,13 @@ This file is sufficient for small parent-only reflections.
 - Read [references/synthesis-rubric.md](references/synthesis-rubric.md) when reconciling findings or evaluating persistent edits.
 - Read [references/host-adapters.md](references/host-adapters.md) for host-dependent transcript access or reviewer orchestration.
 
-## Choose a proportional mode
+## Choose the review depth
 
-Classify by ambiguity and learning value, not tool-call count.
+Work in the current conversation by default. Judgment, tooling, and blind spots are perspectives, not separate jobs. Choose the depth by what could change a decision, not by session length or tool count.
 
-- **Small:** a short session or one clear correction. The parent applies all three lenses directly.
-- **Substantial:** several decisions, corrections, dead ends, repeated manual steps, or plausible skill gaps. Use three independent read-only lenses when supported.
-- **Large or compacted:** long history, several agents, conflicting evidence, or summarized context. Use the same three lenses with a privacy-screened context fork or scoped digest. When prior subagent results matter, include a redacted digest of those results because a host may omit orchestration artifacts from forked context. Delegate synthesis only when the combined findings are too large for reliable parent reconciliation.
+- **One clear incident:** examine the decision, outcome, and most plausible counterexample. Stop if existing guidance covers it.
+- **Several issues:** group related events by cause. Check each group from the relevant perspectives before drawing conclusions.
+- **Compacted or disputed history:** separate retained evidence from summaries. Report consequential gaps instead of reconstructing a complete story from fragments.
 
 Subagents are optional. The parent remains the orchestrator, default synthesizer, and final decision-maker. Reviewers cannot write, delegate, or expand the evidence boundary.
 
@@ -56,13 +56,13 @@ Never discover transcripts directory-wide. If the active branch is uncertain, us
 
 ## Review
 
-Apply three distinct lenses:
+Consider the relevant perspectives:
 
 1. **Judgment:** corrections, decisions, scope choices, user preferences, and reusable reasoning principles.
 2. **Tooling:** commands, workflow facts, retrieval opportunities, validation paths, and structural mechanisms that would prevent repeated manual work.
 3. **Blind spots:** skipped checks, lucky success, second-order effects, late skill activation, and assumptions that should have been challenged.
 
-Zero findings is valid. Do not force each lens to produce a quota.
+Stop when further review is unlikely to change a recommendation. No perspective needs to produce a finding.
 
 Every finding must include:
 
