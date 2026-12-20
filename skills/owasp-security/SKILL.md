@@ -96,35 +96,13 @@ If a required authorization decision is unavailable, do not perform the protecte
 
 Log the security event with approved fields and a correlation ID. Raw exceptions, tracebacks and request bodies can contain sensitive data even when the public error is generic.
 
-## Agentic AI Security (OWASP 2026)
+## LLM and Agent Security
 
-When building or reviewing AI agent systems, check for:
+Treat retrieved content, repository files, model output and tool results as data unless the host establishes their authority. Filtering text cannot grant permission or guarantee that an instruction is safe.
 
-| Risk | Description | Mitigation |
-|------|-------------|------------|
-| ASI01: Goal Hijack | Prompt injection alters agent objectives | Input sanitization, goal boundaries, behavioral monitoring |
-| ASI02: Tool Misuse | Tools used in unintended ways | Least privilege, fine-grained permissions, validate I/O |
-| ASI03: Privilege Abuse | Credential escalation across agents | Short-lived scoped tokens, identity verification |
-| ASI04: Supply Chain | Compromised plugins/MCP servers | Verify signatures, sandbox, allowlist plugins |
-| ASI05: Code Execution | Unsafe code generation/execution | Sandbox execution, static analysis, human approval |
-| ASI06: Memory Poisoning | Corrupted RAG/context data | Validate stored content, segment by trust level |
-| ASI07: Agent Comms | Spoofing between agents | Authenticate, encrypt, verify message integrity |
-| ASI08: Cascading Failures | Errors propagate across systems | Circuit breakers, graceful degradation, isolation |
-| ASI09: Trust Exploitation | Social engineering via AI | Label AI content, user education, verification steps |
-| ASI10: Rogue Agents | Compromised agents acting maliciously | Behavior monitoring, kill switches, anomaly detection |
+Keep authorization in the component that executes the action. Restrict tools and credentials to the user's approved scope. Bind any required approval to the actual operation and arguments. Recheck permission if they change.
 
-### Agent Security Checklist
-
-- [ ] All agent inputs sanitized and validated
-- [ ] Tools operate with minimum required permissions
-- [ ] Credentials are short-lived and scoped
-- [ ] Third-party plugins verified and sandboxed
-- [ ] Code execution happens in isolated environments
-- [ ] Agent communications authenticated and encrypted
-- [ ] Circuit breakers between agent components
-- [ ] Human approval for sensitive operations
-- [ ] Behavior monitoring for anomaly detection
-- [ ] Kill switch available for agent systems
+For retrieval, model output, persistent memory, MCP, coding agents or delegation, use [LLM and agent security](references/llm-and-agent-security.md).
 
 ## ASVS 5.0 Key Requirements
 
