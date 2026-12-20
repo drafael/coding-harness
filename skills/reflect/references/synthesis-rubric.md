@@ -68,9 +68,19 @@ If a script, validator, test, metadata rule, type system, or runtime control can
 
 Compare the proposed trigger with neighboring descriptions. Identify both a request the target should own and a similar one the neighbor should keep. Preserve explicit-only boundaries. Do not broaden triggers to compensate for installation or loading problems.
 
-### Proportionality
+### Proportionality and validation
 
-The expected benefit must justify permanent prompt weight. Prefer a narrow sentence change over a new section, and a lazy reference over expanding every activation.
+The expected benefit must justify permanent prompt weight. Prefer a narrow wording change, deletion, or optional reference to another mandatory step.
+
+Before proposing a consequential rule, describe how to tell whether it helps. Revisit the relevant cases after an approved edit:
+
+- **Original incident:** what decision should change, and when?
+- **Positive case:** would the rule help in another task with the same underlying condition?
+- **Negative case:** would it stay out of a similar but unrelated task?
+- **Exception:** would a legitimate user constraint or authorization still take precedence?
+- **Neighbor and regression:** would nearby skills and previously correct behavior remain intact?
+
+Use synthetic, non-sensitive examples. Match effort to risk, not a fixed case count. A static walkthrough checks the wording. A loader can check discovery. Neither predicts what a live model will do. Run live evaluations only within separate authorization and report their actual scope.
 
 ## Confidence in the lesson
 
