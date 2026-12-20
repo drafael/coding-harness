@@ -8,8 +8,16 @@ Fixes a bug with a focused regression check that fails before the fix and passes
 /tdd Fix this parser bug: a quoted comma must stay inside its field.
 ```
 
-In Claude Code, use `/tdd`; in Pi, use `/skill:tdd`. In OpenCode, ask “Use the tdd skill”; `/tdd` is available only when the skill's `opencode/slash` metadata is enabled.
+- Claude Code: `/tdd`
+- Pi: `/skill:tdd`
+- OpenCode: “Use the tdd skill.”
+
+The reply identifies the check and what happened before and after the change. If the fix already exists, ask for a comparison with the affected version. That can show whether the test catches the bug, but not whether the test came first.
+
+For tests alone, use `write-tests`. For coverage gaps, use `test-coverage`. To investigate an unexpected result without changing code, use `clarify`.
 
 ## Credits
 
 Adapted from [Cursor pstack `tdd`](https://github.com/cursor/plugins/blob/eb4db2b55b2b7dec3d9282754cddf0a56bf4ff10/pstack/skills/tdd/SKILL.md) by Lauren Tan. [MIT License](LICENSE).
+
+[Matt Pocock’s TDD skill](https://github.com/mattpocock/skills/blob/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/tdd/SKILL.md) informed the guidance on independent expectations, realistic test doubles, and one behavior per cycle.
