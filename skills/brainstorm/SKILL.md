@@ -28,7 +28,9 @@ Offer choices when helpful. Accept another answer or “I don't know.” If the 
 
 Identify the problem behind a proposed solution. In a challenge interview, test the most consequential assumption with a concrete counterexample. Say what would change your view. Keep the proposal if it holds up. For disputed or costly commitments, see [Challenging assumptions](references/challenging-assumptions.md).
 
-Once the problem is understood, consider `arena` for comparisons that could change the recommendation, if the skill is available. Reuse the user's constraints and any alternatives already explored. Keep the discussion interactive: present the trade-offs below and leave the decision to the user.
+Clarify terms that affect behavior or ownership. Check existing definitions. If “account” means a person at sign-in and an organization in billing, ask which meaning governs the action. Preserve valid local distinctions. Don't edit a glossary without approval.
+
+When available, use `arena` for comparisons that could change the recommendation. Reuse the user’s constraints and any prior comparison.
 
 1. **Compare 2-3 approaches when several are credible** and explain their trade-offs
 2. **When one approach is clearly supported**, explain why alternatives do not fit instead of inventing options
