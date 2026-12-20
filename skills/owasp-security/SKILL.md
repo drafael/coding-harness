@@ -116,20 +116,15 @@ Use the project's language and framework guidance first. Check the installed ver
 
 For runtime-specific examples and their limits, read the applicable section of [Language-specific security](references/language-specific-security.md).
 
-## Deep Security Analysis Mindset
+## Verify and Report
 
-When reviewing any language, think like a senior security researcher:
+State the guarantee and choose the smallest safe check that can distinguish correct behavior from failure. Use existing focused tests or an isolated temporary check with synthetic data. Confirm the intended artifact and configuration. Check permitted and denied behavior and relevant side effects.
 
-1. **Memory Model:** How does the language handle memory? Managed vs manual? GC pauses exploitable?
-2. **Type System:** Weak typing = type confusion attacks. Look for coercion exploits.
-3. **Serialization:** Every language has its pickle/Marshal equivalent. All are dangerous.
-4. **Concurrency:** Race conditions, TOCTOU, atomicity failures specific to the threading model.
-5. **FFI Boundaries:** Native interop is where type safety breaks down.
-6. **Standard Library:** Historic CVEs in std libs (Python urllib, Java XML, Ruby OpenSSL).
-7. **Package Ecosystem:** Typosquatting, dependency confusion, malicious packages.
-8. **Build System:** Makefile/gradle/npm script injection during builds.
-9. **Runtime Behavior:** Debug vs release differences (Rust overflow, C++ assertions).
-10. **Error Handling:** How does the language fail? Silently? With stack traces? Fail-open?
+Preserve existing work. Remove only temporary resources you created. A review does not authorize persistent changes, use of real credentials, infrastructure startup, installations, downloads, external testing or publication. If a representative check is unavailable or outside scope, name the gap.
+
+Lead with the answer or actionable findings, ordered by impact. Connect the location, trigger and existing protections to the consequence. Recommend the smallest correction and a check for it. Separate severity from evidence and uncertainty. If nothing actionable was found, say so without claiming the system is secure.
+
+For consequential or disputed findings, use [Verification and reporting](references/verification-and-reporting.md).
 
 **For any language not listed:** Research its specific CWE patterns, CVE history, and known footguns. The examples above are entry points, not complete coverage.
 
