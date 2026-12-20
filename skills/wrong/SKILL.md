@@ -40,7 +40,7 @@ Before undoing edits, compare your changes with the known starting state and cur
 - A check that missed the relevant behavior or couldn't run is inconclusive. Correct the check within scope or report the blocker. Don't count it as evidence for or against the fix.
 - If evidence conflicts, say what remains unknown and what would settle it.
 
-Read the relevant code, configuration, documentation, errors, or prior evidence. Trace the full path when the earlier answer relied on an incomplete local view.
+Recheck the relevant source, contract, or prior evidence. For technical failures, compare expected and observed behavior. Trace the actual inputs, version, configuration, and callers to the first divergence. Compare working and failing cases when possible. Check whether the system or the observation method caused the discrepancy.
 
 After two unsuccessful or unverified attempts at the same issue, stop editing. What did both assume? Trace the full path, including who owns the behavior and how success was measured. Identify a check that would disprove the shared assumption or distinguish the remaining explanations.
 
