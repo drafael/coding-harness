@@ -74,7 +74,9 @@ Recheck the original claim with fresh evidence. Check facts against the source, 
 
 Confirm the check ran against the intended artifact and could detect the original error. Don't weaken acceptance criteria to get a pass. Limit claims to what you verified. Name any gaps.
 
-## Response style
+## Explain the correction
+
+When useful, sketch the assumed and observed paths inline. A sketch isn't proof. Offer a self-contained HTML walkthrough for complex cases only when useful. Generate it only on explicit request or confirmation. See [Worked examples](references/worked-examples.md) for difficult resets.
 
 - Lead with the correction. A brief acknowledgment is enough. Skip ritual apologies and a recap of every attempt.
 - For substantial corrections, explain what changed your conclusion and what remains uncertain. If blocked, name the smallest useful next step.
