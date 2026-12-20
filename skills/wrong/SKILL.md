@@ -37,7 +37,11 @@ Stop layering fixes on the rejected approach. Remove it from the working hypothe
 
 If changes were already made, inspect the actual diff before deciding whether to revise or revert them. Do not preserve failed machinery as compatibility scaffolding.
 
-### 3. Re-investigate the responsible boundary
+### 3. Determine what failed
+
+- If the original symptom persists, reconsider the cause. If a different symptom appears, check for a regression before treating it as a separate issue.
+- A check that missed the relevant behavior or couldn't run is inconclusive. Correct the check within scope or report the blocker. Don't count it as evidence for or against the fix.
+- If evidence conflicts, say what remains unknown and what would settle it.
 
 Read the relevant code, configuration, documentation, errors, or prior evidence. Trace the full path when the earlier answer relied on an incomplete local view.
 
