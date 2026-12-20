@@ -2,15 +2,15 @@
 
 Reviews the current session for durable, evidence-backed improvements to existing local skills.
 
-## Activation
+## Invoke explicitly
 
-Manual only. Use the host’s explicit skill-invocation mechanism. In Pi, run:
+- Claude Code: `/reflect`
+- Pi: `/skill:reflect`
+- Other hosts: explicitly load `reflect` and request a retrospective focused on future skill behavior.
 
-```text
-/skill:reflect
-```
+For example: “Review this session for durable improvements to existing skills. Propose changes only.”
 
-If a host does not enforce manual-invocation metadata, load the skill explicitly before asking it to reflect. It does not run automatically after long tasks, errors, or user corrections.
+Reflection stays manual even on hosts that ignore the metadata. A long task, correction, or failure never starts a review.
 
 ## Behavior
 

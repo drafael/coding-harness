@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: Review the current session for durable, evidence-backed improvements to existing local skills. Manual invocation only; use when the user explicitly asks to reflect or run a session retrospective. Never edit skills or perform external actions without individual approval.
+description: Manually review the current session for durable improvements to existing skills. Run only on an explicit request for this skill or a session retrospective about future agent behavior. Never infer permission from a correction, an error, or a long session. Propose changes before seeking approval to edit.
 disable-model-invocation: true
 license: See LICENSE
 ---
@@ -11,7 +11,7 @@ Review the current session for durable lessons that should change future agent b
 
 ## Invocation and scope
 
-Run only after an explicit user request, never automatically because a task was long, failed, or received a correction.
+Manual invocation only. If the host ignores manual-only metadata, still require an explicit request to reflect on the session for future guidance. Don't start on task completion, an error, a correction, a recap request, or an ordinary code review.
 
 After approval, this version may edit existing local skills. Structural and new-skill candidates remain recommendations.
 

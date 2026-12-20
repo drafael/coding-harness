@@ -105,7 +105,7 @@ For example, if an event field changed, it checks which consumers rely on the ol
 
 ### Session reflection
 
-The [`reflect`](skills/reflect) skill is manual-only. Invoke it after a substantial session:
+Invoke [`reflect`](skills/reflect) manually when you want to identify lessons from the current session:
 
 ```text
 /reflect Review this session and propose evidence-backed improvements.
