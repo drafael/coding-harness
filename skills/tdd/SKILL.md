@@ -15,15 +15,17 @@ Run only after an explicit request for this workflow. This skill covers test-fir
 
 Follow repository instructions, language-specific conventions, and existing test conventions. Companion skills are optional: use an applicable language skill, `debug-error` for unresolved root-cause investigation, or `write-tests` for runner guidance only when installed and loadable. Otherwise inspect the relevant implementation, test setup, and representative tests directly. Use the project's available test runner and execution tools; do not require a particular runtime, shell, or tool API. Do not repeat investigation already established in the conversation.
 
-## Red, green, then validate
+## Red, green, refactor: one behavior at a time
 
 1. **Understand the bug.** Establish intended behavior, observed behavior, the affected path, and the smallest observable reproduction. Resolve a material ambiguity before encoding it as an assertion.
 2. **Choose the narrowest useful check.** Prefer an existing unit, component, integration, or regression-test boundary that exercises the failing behavior. Match the check to the actual boundary; a unit test alone does not prove a service integration or concurrency claim.
 3. **Write the regression test first.** Add the smallest deterministic test that would have caught the bug. Assert intended behavior through a stable boundary, not implementation details or mocked copies of the production logic.
 4. **Run it before fixing.** Confirm it fails for the intended reason. A compilation error, missing dependency, unavailable service, or unrelated failure is not red evidence for the bug. If it passes, reassess the reproduction or test before editing production code.
 5. **Make the smallest fix.** Change the responsible production boundary while preserving nearby behavior, validation order, side effects, and error contracts. Do not redesign adjacent code or introduce production hooks solely for the test.
-6. **Run it again.** Confirm the same regression test passes. Then run the smallest relevant nearby checks, expanding validation when the affected boundary warrants it.
-7. **Refactor only if needed.** Keep cleanup local and behavior-preserving, with the regression test staying green. Do not turn the cycle into unrelated cleanup or coverage expansion.
+6. **Verify green.** Rerun the same check under equivalent conditions. Confirm the intended case ran and passed. If it still fails, use the failure to reassess the cause. Don't adjust the expectation to fit the result.
+7. **Refactor only if needed.** Once green, simplify locally without changing behavior. Rerun the focused check after cleanup. Check nearby behavior, including earlier cases, and run the validation required by the project.
+
+Let each result guide the next case. Repeat only for remaining requested behavior. If two attempts to fix the same issue fail or remain unverified, stop editing, trace the full path, and identify what would verify the next change.
 
 ## When a failing test is impractical
 
