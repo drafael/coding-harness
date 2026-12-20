@@ -73,7 +73,11 @@ Every finding must include:
 - confidence;
 - whether prose or structural enforcement is the better mechanism.
 
-## Synthesize
+## Diagnose before proposing changes
+
+Identify the decision that mattered. What should have happened, what happened instead, and what evidence connects that difference to the guidance? Check the strongest competing explanation against the same evidence. If the rule was clear and ignored, more prose is unlikely to help.
+
+Prefer removing a misleading instruction, simplifying a rule, or moving it to the decision point over adding another warning. Leave adequate guidance unchanged. For uncertain causes, use [Evidence and diagnosis](references/evidence-and-diagnosis.md).
 
 Reconcile duplicate and conflicting findings. Classify each as:
 

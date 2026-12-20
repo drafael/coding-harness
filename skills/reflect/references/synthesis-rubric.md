@@ -32,7 +32,9 @@ Route to the skill that owns the demonstrated workflow. A new-skill candidate is
 
 ### Current-content check
 
-Read the target skill before accepting the proposal. If clear, prominent guidance already covers it, reject as already covered. If the rule exists but failed because it is buried or ambiguous, propose a placement or wording improvement rather than duplication.
+Read the target and any relevant reference. Compare what was available at the decision point with what the skill says now. If the session used an older version and the current rule already addresses the issue, don't propose it again.
+
+Identify how the proposed edit would have changed that decision. For buried guidance, explain why placement mattered. For conflicting instructions, establish which rule governed before proposing a correction. A failure to follow clear instructions isn't by itself a reason to repeat them.
 
 ### Trigger relevance
 
