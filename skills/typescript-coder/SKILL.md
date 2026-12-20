@@ -130,7 +130,7 @@ Use one formatting authority per file set. Do not make ESLint, Prettier, and Bio
 
 ## Testing and Validation
 
-When writing or substantially modifying tests, use the **write-tests** skill, its TypeScript reference, and every matching runner reference when available; this skill continues to govern the project/runtime-specific rules.
+When writing or substantially modifying tests, use **write-tests** if available. Resolve it by name through the host and read its TypeScript and matching runner references from its own directory. Otherwise follow the project's tests, runner configuration, and validation commands. This skill governs project and runtime rules.
 
 Use existing scripts. Validate the smallest relevant scope first, then expand as warranted:
 

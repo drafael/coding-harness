@@ -177,7 +177,7 @@ Never impose personal formatting preferences. The goal is consistency with what 
 
 ## Testing
 
-When writing tests, use **write-tests** and its [JUnit guidance](../write-tests/references/junit.md) when available. Use **test-coverage** for coverage analysis.
+For test authoring, use **write-tests** when available. For JUnit suites, read its `references/junit.md`. For coverage analysis, use **test-coverage** if available. Resolve each companion by name through the host, not by assuming adjacent directories. If a companion is missing, follow the rules below, the module's build configuration, and its existing tests.
 
 **Assertions**
 - Prefer AssertJ in suites that use it. Follow the established assertion library elsewhere; do not add a dependency just to change assertion style.

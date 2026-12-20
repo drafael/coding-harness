@@ -14,7 +14,7 @@ Identify which important behaviors lack evidence: **$ARGUMENTS**
 - **Improve coverage:** identify consequential gaps, then use **write-tests** when available to implement the requested tests. Recheck the affected behavior and compare equivalent measurements. Do not refactor production code just to expose a branch.
 - **Configure coverage:** change tooling, reports, or gates only as requested. Preserve existing runners and build conventions. If measurement requires installing a provider or changing configuration outside the request, explain what is missing and ask first.
 
-Follow repository instructions and the applicable language skill. **java-coder** and **typescript-coder** govern their respective project and validation rules. This skill guides measurement and prioritization, not assertion libraries, mocking, or test structure. If a companion skill is unavailable, follow the project's existing conventions.
+Follow repository instructions. Resolve **java-coder** or **typescript-coder** by name through the host for project and validation rules. Use **write-tests** only for requested test changes. If a companion is unavailable, use the project's build, test, and coverage conventions. This skill governs measurement and prioritization, not test structure.
 
 ## Establish the baseline
 
