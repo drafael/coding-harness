@@ -5,7 +5,9 @@ disable-model-invocation: true
 license: See LICENSE
 ---
 
-# Sharpen
+# Sharpen a prompt
+
+A good rewrite asks for the same work more clearly. Before returning it, silently compare the two versions. Restore dropped constraints and remove unjustified obligations. Keep permission distinct from obligation (“may” versus “must”) and uncertainty distinct from fact (“might be the cause” versus “is the cause”).
 
 Make the smallest edit that helps the recipient understand, execute, or verify the task. If the prompt is already precise, return it unchanged. Keep useful structure in a complex prompt. Don't add planning, research, tests, or reporting just to make a simple request sound more rigorous.
 
