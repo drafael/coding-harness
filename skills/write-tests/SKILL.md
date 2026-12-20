@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 
 # Write Tests
 
-Write tests for the requested behavior: **$ARGUMENTS**
+Write tests for the behavior the user requested.
 
 Follow the repository's instructions and the applicable language skill. **java-coder** and **typescript-coder** define project, language, and validation rules. This skill guides test design; runner references explain runner APIs. Apply them together without overriding the language rules or reloading guidance already in context.
 

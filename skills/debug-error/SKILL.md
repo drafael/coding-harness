@@ -10,7 +10,7 @@ Systematically debug and fix errors.
 
 ## Instructions
 
-Follow this comprehensive debugging methodology to resolve: **$ARGUMENTS**
+Investigate the error the user described. Use the relevant symptoms, messages, and reproduction steps from the conversation.
 
 1. **Error Information Gathering**
    - Collect the complete error message, stack trace, and error code
