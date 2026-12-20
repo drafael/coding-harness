@@ -53,17 +53,13 @@ It should not activate automatically for a JavaScript-only project with no maint
 - Framework and tool defaults change quickly; installed-version documentation still governs migrations and version-specific APIs.
 - Organization-specific architecture, compliance, deployment, and release policy takes precedence.
 
-## Installation
+## Installation and activation
 
-The skill is installed globally at:
+Install the whole `typescript-coder` directory in a skill location your host supports, such as `~/.agents/skills/` for Pi or `~/.claude/skills/` for Claude Code. Keep `references/` beside `SKILL.md`.
 
-```text
-~/.agents/skills/typescript-coder/
-```
+The standards apply to every task in a TypeScript or mixed TypeScript project. Discovery alone doesn't guarantee the agent loads them. Invoke `typescript-coder` before work starts or add a rule to the project instructions your host reads: “Load `typescript-coder` before inspecting or changing this TypeScript project.”
 
-Pi and other Agent Skills-compatible harnesses discover the `SKILL.md` file from that location.
-
-For Pi, `~/.pi/agent/extensions/auto-typescript-coder.ts` detects TypeScript and mixed TypeScript repositories and injects this skill into every agent turn automatically. It recognizes `tsconfig*.json`, a declared TypeScript dependency, or maintained `.ts`/`.tsx`/`.mts`/`.cts` source while excluding declaration-only and JavaScript-only evidence. Use `/reload` after changing the extension or start a new Pi session.
+The optional Pi extension `~/.pi/agent/extensions/auto-typescript-coder.ts` detects TypeScript projects and supplies the skill at the start of an agent run. It looks for `tsconfig*.json`, a declared TypeScript dependency, or maintained TypeScript sources. Declaration files alone don't qualify. In Pi, use `/reload` after changing the extension or start a new session.
 
 ## Maintenance
 
