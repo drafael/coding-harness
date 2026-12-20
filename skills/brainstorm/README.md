@@ -9,7 +9,9 @@ Collaborative design skill used before implementation. It turns ideas into pract
 - "Explore options for multi-tenant auth in this project."
 - "Think through this feature architecture before we implement."
 
-The skill writes an implementation-plan file only when the user requests an artifact and the host supports file editing. Otherwise, it returns an approved plan in the response.
+Ask for a plan if you want one. It stays in the conversation unless you request a file. The fallback filename is `YYYY-MM-DD-<topic>.md`. Saved plans stay out of version control by default.
+
+Approving a design doesn't authorize implementation. After implementation, check whether the change needs an architecture decision record or documentation updates. Once any needed work is complete, the agent suggests deleting the generated plan file, if any. It waits for your approval before deleting it.
 
 Once the behavior and constraints are clear, ask for the API, types, or module boundaries in plain language or invoke `architect` directly. This optional step builds on approved decisions.
 

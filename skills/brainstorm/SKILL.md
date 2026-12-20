@@ -56,7 +56,21 @@ Stop when another question is unlikely to change the decision, the user asks to 
 
 If a material choice still needs evidence or someone else's input, name the blocker and smallest next step. Don't claim agreement or pursue unrelated branches.
 
-Create an implementation plan only when the user requested one or approves it after the design. When the host can write files and the user wants an artifact, use `YYYY-MM-DD-<topic>.md`; otherwise return the plan in the response.
+Brainstorming is read-only by default. Design agreement alone doesn't authorize planning, writing files, or implementation. Honor work explicitly requested up front once material choices are settled. Otherwise wait for approval.
+
+#### Implementation plans
+
+Create a plan only when requested or approved. Return it in the conversation unless the user asks for a file and the host permits writing. Use the user's filename first, then project conventions. If needed, suggest `YYYY-MM-DD-<topic>.md`.
+
+Keep plan files out of version control by default. Verify that the approved destination is outside version control or both ignored and untracked. If the path doesn't qualify, you can't verify it, or a file would be overwritten, explain and ask before writing. Never change ignore rules, stage, commit, or publish the plan without explicit permission.
+
+#### After implementation
+
+Include a final documentation check in the plan. Compare the implemented behavior with existing guidance. Suggest updates where guidance on behavior, usage, or operations is missing or stale. Consider an architecture decision record (ADR) for each lasting trade-off whose rationale would be hard to recover.
+
+Reuse existing records and project conventions. Skip unnecessary updates. Write ADRs only with explicit approval and other docs only within scope. Document the implemented outcome, not the working plan.
+
+If you generated a plan file, include this final step in the plan: once implementation is complete and any needed ADRs and documentation updates are finished, suggest deleting the plan file. Name its path and wait for explicit approval before deleting it.
 
 When the user asks for a structural design and `architect` is available, pass along the agreed behavior and constraints. A design request can be in plain language. Do not make this handoff mandatory or reopen approved choices.
 
