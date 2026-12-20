@@ -61,7 +61,7 @@ Consider:
 - skipped validation or evidence accepted at the wrong boundary;
 - callers, sibling consumers, or downstream effects not checked;
 - a local fix masking a broader but demonstrated failure class;
-- a skill that activated too late or collided with another skill;
+- a skill that was unavailable, shadowed, selected too late, or loaded but ignored;
 - an assumption about user intent, authority, or scope;
 - a solution that worked for a reason different from the one claimed;
 - an avoided anti-pattern worth preserving only if the session demonstrates the decision point;

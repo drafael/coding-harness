@@ -46,7 +46,15 @@ Identify how the proposed edit would have changed that decision. For buried guid
 
 ### Trigger relevance
 
-A body edit normally requires that the target skill was used in the session. A skill that should have activated but did not may receive a description-tuning proposal. Do not route generic findings to skills unrelated to the session.
+A body edit needs a demonstrated link between the skill's guidance and the decision. For a missed workflow, find the first stage that could explain it:
+
+1. **Availability:** Did the intended installation exist? Check the resolved path, symlinks, duplicates, and any shadowing.
+2. **Discovery:** Did the host load it without diagnostics? Was it intentionally manual, disabled, or absent from the active configuration?
+3. **Selection:** Did the request fit its trigger rather than a neighbor's? Was the description visible at that point?
+4. **Loading:** Is there evidence that the agent received the actual instructions in time?
+5. **Compliance:** If loaded, was the relevant rule clear and followed?
+
+Do not infer historical state from today's installation. A loader check proves visibility, not model selection or compliance. If a stage is unobserved, label it unknown. Tune wording only for a demonstrated routing gap. Changing activation policy is a distinct decision, not a side effect of editing a description.
 
 ### Structural-mechanism check
 
@@ -54,7 +62,7 @@ If a script, validator, test, metadata rule, type system, or runtime control can
 
 ### Collision check
 
-Compare the target description and behavior with neighboring skills. The proposal must sharpen ownership rather than create overlapping triggers or contradictory workflows.
+Compare the proposed trigger with neighboring descriptions. Identify both a request the target should own and a similar one the neighbor should keep. Preserve explicit-only boundaries. Do not broaden triggers to compensate for installation or loading problems.
 
 ### Proportionality
 
