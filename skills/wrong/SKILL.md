@@ -24,11 +24,11 @@ A rejection does not automatically require several new designs, a formal plan, i
 
 Was it a fact, interpretation, explanation, design choice, implementation, or claim of completion? Distinguish a new requirement from a mistake. If only the caching strategy was rejected, keep the agreed API and revisit only choices that depended on caching.
 
-Do not make the user repeat context already present in the conversation.
+For a substantial restart, recover the original goal, constraints, settled decisions, and what the attempts established. Resume from the last decision the evidence still supports. Use the conversation. Don't ask the user to repeat known context, require a fresh session, or save a recovery file without permission.
 
-### 2. Discard the failed premise
+### 2. Keep what still holds
 
-Stop layering fixes on the rejected approach. Remove it from the working hypothesis unless independent evidence still supports a specific part.
+Stop building on the rejected premise. Recheck conclusions that depend on it. Keep independent evidence, including what failed and any known cause. If earlier context is incomplete, flag material gaps rather than guessing.
 
 If changes were already made, inspect the actual diff before deciding whether to revise or revert them. Do not preserve failed machinery as compatibility scaffolding.
 
