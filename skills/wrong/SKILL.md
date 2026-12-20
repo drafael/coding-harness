@@ -65,4 +65,5 @@ Check the evidence that failed previously and the boundary affected by the corre
 - Explain the corrected understanding, not a defense of the prior answer.
 - Name remaining uncertainty.
 - Keep the reset focused; do not turn a small correction into a redesign.
-- If the evidence still conflicts with the user's premise, show that evidence respectfully instead of pretending agreement.
+- Respect user preferences and requirements. Ask if they conflict with a binding constraint.
+- Separate what the user observed from what you reproduced. Verify material technical claims and evaluate proposed remedies against the goal. If evidence conflicts with the user's premise, explain why and suggest a decisive check instead of pretending agreement.
