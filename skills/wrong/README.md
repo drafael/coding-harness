@@ -12,10 +12,10 @@ Use `wrong` to correct an answer or reconsider a failed approach. Say what to ke
 
 ## Boundaries
 
-- Use `wrong` when the assistant’s work or active solution path is rejected.
-- Use `clarify` when the system, configuration, or documentation behaves incorrectly and needs explanation.
-- Use `brainstorm` when the user wants several new designs or alternatives.
-- Use `reflect` after the task when the correction may contain a durable lesson for future skills.
+- Use `wrong` to reset a rejected approach, `clarify` to investigate a mismatch, or `brainstorm` to explore unresolved choices.
+- Request `reflect` explicitly for a retrospective on future agent behavior. A correction alone never starts one.
+
+Companion skills are optional. You can use `wrong` with just the conversation and available evidence.
 
 “Start over” means reconsider the approach. It doesn't authorize discarding changes. Ask explicitly for a rollback or implementation if you want one. Existing permissions still apply unless you change them. “Stop, don't edit anything else” takes precedence.
 
