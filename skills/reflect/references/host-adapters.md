@@ -1,15 +1,12 @@
 # Host adapters
 
-The core workflow is capability-based. Use the safest available method to give reviewers the current session without searching unrelated transcripts.
+Start with the parent conversation. Read more only to resolve a material gap in the current session, and only through a trusted, read-only view of its active branch. Do not scan history, search for transcripts, or assume the latest record is active.
 
-## Generic capability order
+## Context for authorized review
 
-1. **Current-context fork or branch:** preferred only after confirming that inherited context contains no material requiring redaction and that the reviewer stays within the established provider and privacy boundary.
-2. **Scoped parent digest:** the parent redacts sensitive material, summarizes only evidence relevant to reflection, and includes specific anchors or safe short quotes.
-3. **Current-transcript API or path:** use when the host exposes one directly.
-4. **Raw session storage:** last resort. Restrict processing to the active branch and redact sensitive material.
+Keep the review in the parent when possible. Otherwise prefer a fresh reviewer with a minimal digest. Consider a fork only when the reviewer needs information that cannot be conveyed reliably in a digest and the entire inherited context is safe to share.
 
-If none is available, the parent can reflect from its current context without subagents.
+Account for provider changes, automatic fallback, context summarization, retained session copies, access to tools, and inherited instructions. If the privacy boundary is uncertain, don't share even a redacted digest.
 
 Reviewers should be read-only or least-privilege where the host supports capability restriction. Reviewer prompts must include the lens, evidence boundary, no-project-write rule, no-external-action rule, and expected finding format. Verify that reviewer execution does not introduce an unapproved provider boundary; use a redacted digest or parent-only review when that cannot be established. Do not hardcode model or provider identifiers.
 
@@ -17,28 +14,21 @@ Reviewers should be read-only or least-privilege where the host supports capabil
 
 Invoke the manual skill with `/skill:reflect`. Pi honors `disable-model-invocation: true`, so the skill is not advertised for automatic model activation.
 
-### Preferred: forked context
+### Fresh context by default
 
-Pi subagents can inherit the active persisted conversation through forked context. This preserves Pi’s active branch and compaction semantics and avoids transcript-file discovery, but fork filtering can omit earlier parent orchestration calls and results. When prior subagent work is material, attach a scoped, redacted digest of its relevant results to every lane.
+For an authorized reviewer receiving a digest, explicitly select fresh context when supported. A profile or global default can otherwise select a fork. Check the installed host's behavior rather than assuming that a fresh conversation isolates tools or repository access.
 
 Before delegation, load the local `pi-subagents` guidance and list available executable agents. Confirm the selected reviewer stays within the approved provider boundary and that inherited context is safe to share; otherwise use a redacted digest or parent-only review. Use one parent-owned workflow with three distinct review-only lanes. Set `mission: false`, `artifacts: false`, and disable child output files where supported so reflection does not create optional project artifacts. Each lane receives one lens from `review-lenses.md`; the parent synthesizes their outputs. Do not allow reviewers to modify project or skill files or launch nested subagents.
 
-Forking requires a persisted parent session and current leaf. If those preconditions are absent, use a fresh reviewer with a scoped digest or reflect in the parent.
+### What to share
 
-Use asynchronous orchestration when appropriate. Reflection must still stop for user approval before any skill edit.
+Give reviewers only the relevant decision, observed result, correction, and safe anchors. Include prior reviewer outcomes only when material. Label summaries as secondary. Omit raw credentials, private content, and irrelevant tool output. A digest cannot by itself justify a persistent change.
 
-### Digest fallback
+### Exceptional use of a fork
 
-Create a digest from the current conversational context. Preserve:
+Pi forks require a persisted parent session and current leaf. They can inherit more than the visible messages, including system instructions, and can omit some earlier orchestration details. Verify the full material and retention policy before sharing. If you cannot do so, stay in the parent.
 
-- user corrections and explicit preferences;
-- important decisions and alternatives;
-- failed and successful workflow transitions;
-- relevant tool or validation evidence;
-- skills actually loaded or clearly missed;
-- unresolved gaps.
-
-Remove secrets, raw credentials, unrelated source content, and verbose tool output. Mark summarized or reconstructed evidence as secondary. A digest is evidence input, not a conclusion; reviewers must still apply their lens independently, and synthesis must not persist a lesson supported only by summary text.
+In pi-subagents 0.90.0, a fork creates a child session copy even when optional missions and artifacts are disabled. Check the installed version's context and retention settings. If that copy isn't authorized, don't fork. Never export transcripts or manage session files as part of reflection.
 
 ### Session-file fallback
 
