@@ -87,16 +87,11 @@ Before proposing an existing-skill edit, re-read that skill. Confirm the guidanc
 
 One success is usually a candidate, not a rule. A direct correction can support a narrow edit when its scope is clear. Summaries and digests are secondary evidence; without a retained turn or safely reconstructed active-branch entry, find corroboration or classify the finding as unknown. Prefer the smallest change to an existing skill.
 
-## Present and stop for approval
+## Present the decision
 
-Present numbered proposals. For each, show:
+Lead with the most useful change. Number only actionable existing-skill proposals. For each, name the target and section, the safe evidence, the proposed behavior change, and why it should last. Include confidence, an exception, and any material collision or better enforcement mechanism. Use plain language, not an invented diff.
 
-- evidence;
-- target skill and section;
-- intended change, not a fabricated exact diff;
-- why it is durable;
-- confidence and boundary;
-- collision or structural-enforcement considerations.
+Keep recommendations that require separate work apart from eligible edits. Mention rejected or uncertain findings only when they affect a decision. If no edit is warranted, say so, briefly explain why, and stop without asking for approval.
 
 Summarize other classifications concisely. Ask the user to approve proposals by number, then stop. Never modify a skill in the turn that first presents proposals.
 
