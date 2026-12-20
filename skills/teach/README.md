@@ -4,14 +4,9 @@ Use `teach` to learn how a project works through examples and follow-up question
 
 ## Activation
 
-To start a lesson directly, use your host's skill command. In Pi:
+Select `teach` explicitly or ask for a lesson in plain language if your host supports automatic selection. For example:
 
-```text
-/skill:teach Show me how a request moves through this service, one step at a time.
-```
-
-On hosts that support automatic selection, ask for a lesson in plain language:
-
+- “Show me how a request moves through this service, one step at a time.”
 - “Teach me how request retries work in this service.”
 - “Help me learn this subsystem one concept at a time.”
 - “Give me practice predicting how this state machine responds to events.”
