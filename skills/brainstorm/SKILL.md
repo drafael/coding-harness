@@ -12,7 +12,11 @@ Turn ideas into designs through collaborative dialogue before implementation.
 
 Start with the outcome. Which unresolved choice could eliminate the most work? Resolve it before asking dependent questions. After each reply, drop irrelevant branches and revisit only choices whose premises changed. For tangled dependencies, see [Decision exploration](references/decision-exploration.md).
 
-### Phase 1: Understand the Idea
+### Phase 1: Separate facts from decisions
+
+Check the conversation and relevant, permitted sources before asking. A contract, test, or implementation can establish current behavior, not necessarily what the user wants. Explain material gaps or conflicts. Don't ask the user for facts you can verify yourself.
+
+No repository is required. Keep investigation read-only. Exploration doesn't authorize external access, sharing project data, or delegation.
 
 Check project context first, then ask questions one at a time:
 
