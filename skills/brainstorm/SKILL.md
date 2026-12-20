@@ -24,9 +24,9 @@ Do not overwhelm with multiple questions. One question per message. If a topic n
 
 Once the problem is understood, consider `arena` for comparisons that could change the recommendation, if the skill is available. Reuse the user's constraints and any alternatives already explored. Keep the discussion interactive: present the trade-offs below and leave the decision to the user.
 
-1. **Compare 2-3 approaches when several are credible** and explain their trade-offs
-2. **When one approach is clearly supported**, explain why alternatives do not fit instead of inventing options
-3. **Lead with the recommendation** and present it conversationally, not as a formal document
+Compare the strongest credible options against the same constraints. Consider doing nothing, addressing the cause, reusing existing capabilities, or deferring an irreversible choice. Require a concrete benefit for added complexity.
+
+Lead with the recommendation and decisive trade-off. Explain if only one approach fits. If none fits, name the conflicting constraints.
 
 When comparing approaches, put each option label on its own plain-text line in the form `Option A: Name (recommended)` or `Option B: Name`, followed by bullets for how it works and its trade-offs. Do not prefix option labels with Markdown heading markers, bullets, numbering, backticks, or emphasis markers, and do not wrap the response in a code fence. The labels must remain readable without Markdown rendering.
 
