@@ -6,7 +6,7 @@ license: See LICENSE
 
 # Brainstorm
 
-Turn ideas into designs through collaborative dialogue before implementation.
+For consequential questions, recommend an answer when the evidence supports one. Explain the reason and trade-off. Ask neutrally when only the user knows the preference. Don't treat your recommendation, silence, or an ambiguous “yes” as a decision.
 
 ## Find the next decision
 
