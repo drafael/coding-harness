@@ -94,17 +94,17 @@ Stop when you can show that a boundary preserves the contract, or identify the n
 
 State the smallest set of decision-critical facts on which safety depends, usually one or two. Do not force unrelated concerns into a single assumption.
 
-For each credible risk, establish:
+For each credible risk, identify the condition that triggers it, who is exposed, the observable impact, and how difficult recovery would be. Cite the path and evidence. Describe likelihood using actual deployment or usage conditions, not numerical guesses.
 
-- the failure path and affected boundary;
-- the conditions that make it reachable;
-- realistic likelihood and plausible impact;
-- concrete evidence and location;
-- the cheapest check that would distinguish safe from unsafe behavior.
+Prioritize by the action needed:
 
-Keep confirmed risks separate from concerns investigated and cleared. Omit speculative risks without a reachable path or credible conditions. A result with no confirmed risk is valid.
+- **Blocker:** the evidence shows a consequential violation of a supported contract or an unacceptable risk, such as loss of supported data.
+- **Needs verification:** a specific unanswered question could change whether it is safe to proceed.
+- **Decision required:** the difference is real, but the desired behavior or supported scope is unclear.
+- **Non-blocking:** the concern is supported, but its impact does not prevent proceeding. Explain why.
+- **Cleared:** evidence rules out the concern for the cases examined.
 
-A confirmed behavioral difference is not automatically a merge blocker. Tie blocker severity to a supported contract, realistic impact, or explicit user requirement. When product relevance is ambiguous, present it as a decision to resolve rather than a defect to block on. This does not reduce the severity of losing supported data, security failures, or established compatibility violations.
+A behavioral difference alone is not a blocker. Do not downplay security failures, data loss, or established incompatibilities. Omit speculation and distinguish unresolved risks from confirmed defects.
 
 ## Separate evidence from outcome
 
@@ -152,18 +152,15 @@ Use local evidence by default. Access remote PRs, dependency sources, services, 
 
 Do not reproduce credentials, tokens, private keys, cookies, sensitive personal data, or unrelated proprietary content. Use a redacted placeholder and report an exposure without restating the value.
 
-## Return the result
+## Lead with the assessment
 
-Adapt the response to the evidence and omit empty sections:
+Answer the user's question first. Name the affected behavior and the most important consequence or remaining uncertainty. A narrow change may need only a paragraph.
 
-- **Change:** the concrete behavioral difference and comparison boundary.
-- **Safety assumptions:** each decision-critical assumption, evidence level, proof performed, and verification status.
-- **Confirmed risks:** failure path, location, conditions, likelihood, impact, and cheapest check.
-- **Cleared concerns:** what was investigated and the evidence that ruled it out.
-- **Before merge:** the smallest remaining test or reproduction that would materially reduce uncertainty.
-- **Scope and gaps:** inaccessible boundaries, contradictory evidence, and anything left unverified.
+For a wider change, give the comparison and affected consumers, then list findings in order of impact. For each, connect the trigger to the consequence, cite the location, and describe the evidence and outcome. Include cleared concerns only if the reader needs to know why they were ruled out.
 
-Separate residual validation needs from confirmed defects. Cite real paths and symbols, include relevant proof output, and return the analysis rather than a report about the process.
+Finish with the smallest check or decision that could change the assessment. Name any inaccessible boundary or conflicting evidence. Do not approve a merge on the strength of a passing suite.
+
+Example: “Needs verification before merge. The current HTTP client passed the response tests, but the previous client was not exercised. Run its decoder against the new error payload before rolling out the server.”
 
 When `unslop` is available, apply it without changing commands, output, technical terms, uncertainty, or evidence strength. Otherwise perform the same final clarity check locally.
 
