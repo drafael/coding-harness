@@ -61,10 +61,10 @@ Use the project's identity provider or maintained authentication library. Check 
 Use [Authentication and sessions](references/authentication-and-sessions.md) for password policy, MFA, passkeys, reference tokens, cookies and self-contained tokens.
 
 ### Access Control
-- [ ] Authorization checked on every request
-- [ ] Using object references user cannot manipulate
-- [ ] Deny by default policy
-- [ ] Privilege escalation paths reviewed
+
+Check the actor, action, resource, tenant and fields at a trusted enforcement point. Deny access without the required permission. Check shared policies and data scoping before concluding that a local guard is missing.
+
+Use [Authorization and API security](references/authorization-and-api-security.md) when operations span roles, tenants, services or API versions.
 
 ### Data Protection
 - [ ] Sensitive data encrypted at rest
@@ -102,21 +102,9 @@ subprocess.run(["convert", filename, "output.png"], shell=False)
 
 Prefer Argon2id for new password stores where supported. Treat bcrypt as a legacy choice. Use library verification against the stored hash. Preserve existing accounts during upgrades and rehash only after successful verification when the policy requires it.
 
-### Access Control
-```python
-# UNSAFE - No authorization check
-@app.route('/api/user/<user_id>')
-def get_user(user_id):
-    return db.get_user(user_id)
+### Resource Access
 
-# SAFE - Authorization enforced
-@app.route('/api/user/<user_id>')
-@login_required
-def get_user(user_id):
-    if current_user.id != user_id and not current_user.is_admin:
-        abort(403)
-    return db.get_user(user_id)
-```
+For an invoice update, derive the actor from the authenticated context, check permission for that invoice and operation, and map only editable fields. An opaque invoice ID does not grant access. Check that a denied update leaves the invoice unchanged.
 
 ### Error Handling
 ```python
