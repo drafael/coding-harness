@@ -27,10 +27,10 @@ Apply these security standards when writing or reviewing code.
 When reviewing code, check for these issues:
 
 ### Input Handling
-- [ ] All user input validated server-side
-- [ ] Using parameterized queries (not string concatenation)
-- [ ] Input length limits enforced
-- [ ] Allowlist validation preferred over denylist
+
+Validate data at the trusted boundary against the business contract. Use safe APIs or encoding appropriate to the destination. A valid value may still require authorization or escaping.
+
+For browser, file, URL and process boundaries, see [Input and output security](references/input-and-output-security.md).
 
 ### Authentication & Sessions
 - [ ] Passwords hashed with Argon2/bcrypt (not MD5/SHA1)
@@ -58,23 +58,9 @@ When reviewing code, check for these issues:
 
 ## Secure Code Patterns
 
-### SQL Injection Prevention
-```python
-# UNSAFE
-cursor.execute(f"SELECT * FROM users WHERE id = {user_id}")
+### Queries and Commands
 
-# SAFE
-cursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))
-```
-
-### Command Injection Prevention
-```python
-# UNSAFE
-os.system(f"convert {filename} output.png")
-
-# SAFE
-subprocess.run(["convert", filename, "output.png"], shell=False)
-```
+Bind query values using the actual driver's parameter API. Map dynamic identifiers and sort directions to approved options. Prefer a library to a subprocess. When a process is necessary, use a fixed executable and separate arguments. Disabling the shell does not constrain how the program interprets an argument.
 
 ### Password Storage
 ```python
