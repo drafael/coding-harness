@@ -154,7 +154,7 @@ Debug this error: <stack trace or log excerpt>
 Why did the endpoint return HTTP 500 instead of 201?
 ```
 
-For an explicit test-first bug fix, invoke [`tdd`](skills/tdd):
+Ask for a test-first fix in plain language, or invoke [`tdd`](skills/tdd) directly:
 
 ```text
 /tdd Fix the parser bug and demonstrate a regression test failing before the fix and passing afterward.
