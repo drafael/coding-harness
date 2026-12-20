@@ -34,9 +34,13 @@ A future agent would do something observably different. Additional prose that me
 
 The proposal states when it applies and when it does not. Reject absolute guidance derived from a narrow incident.
 
-### Existing-home-first
+### Find the owner
 
-Route to the skill that owns the demonstrated workflow. A new-skill candidate is justified only when no existing skill is a credible home and the pattern is stable enough to deserve its own activation boundary.
+State where the lesson applies: one task, one project, a runtime, a particular workflow, a personal preference, or general practice. Preserve that scope even when the session spans several projects or skills.
+
+Prefer the existing skill that governs the decision, not every skill mentioned. A project command belongs with the project. A personal writing preference belongs in personal guidance. A runner-specific assertion rule belongs in that runner's reference. A general testing principle should not be copied into every language skill.
+
+Only propose a new skill when a recurring workflow has a distinct trigger and no credible home. Other destinations are suggestions, not permission to edit them.
 
 ### Current-content check
 
@@ -86,36 +90,14 @@ When findings conflict, compare the original evidence and the instructions that 
 
 ## Classifications
 
-### Proposed existing-skill edit
+- **Proposed skill edit:** name the existing skill, section, and smallest justified change. Await approval.
+- **Structural candidate:** describe the more reliable mechanical control without implementing it.
+- **New-skill candidate:** describe the recurring need and distinct trigger without creating the skill.
+- **Other destination:** identify the appropriate project, personal, or configuration owner. Do not edit it.
+- **Clarification needed:** ask only if a user decision would materially affect a proposal.
+- **No edit:** distinguish adequate guidance or a rejected proposal from an unknown conclusion. For the latter, name the missing evidence if useful.
 
-Passes the rubric and targets an existing skill body or description. Pending individual user approval.
-
-### Structural candidate
-
-Better enforced mechanically. Describe the suggested mechanism, but do not implement it in the first version.
-
-### New-skill candidate
-
-No credible existing home. Describe the activation boundary and repeated need, but do not create it in the first version.
-
-### Rejected
-
-Use one concise reason:
-
-- weak evidence;
-- one-off or overfit;
-- already covered;
-- duplicate finding;
-- vague or non-decision-changing;
-- drifting implementation detail;
-- wrong target;
-- structural mechanism preferred;
-- activation collision;
-- outside current-session scope.
-
-### Unknown
-
-The session raises a useful question but cannot support a durable conclusion. Name the missing evidence rather than inventing it.
+Do not turn a past approval into a standing permission. A correction about the scope of one README edit does not establish a ban on restructuring documentation.
 
 ## Presentation format
 
