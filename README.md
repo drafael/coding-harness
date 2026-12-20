@@ -41,7 +41,7 @@ Copy or symlink the `skills` directory to a project or user location below. If t
 
 ## Usage and workflow
 
-Describe the task in plain language or invoke a skill directly. Slash commands below use Claude Code’s `/<name>` syntax. In Pi, use `/skill:<name>`. In OpenCode, ask for the skill by name or define a [custom command](https://opencode.ai/docs/commands/).
+Describe the task in plain language unless the skill requires explicit invocation. For local skills, the examples use `/<name>` (Claude Code and GitHub Copilot CLI). Use `@<name>` in OpenCode v2, `$<name>` in Codex CLI, or `/skill:<name>` in Pi.
 
 ### Check understanding and sharpen a task
 
