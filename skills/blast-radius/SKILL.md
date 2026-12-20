@@ -55,11 +55,15 @@ When installed and loadable:
 
 These skills are optional. When one is unavailable, perform the smallest equivalent local investigation or prose check here. Do not pretend a skill ran, and do not repeat investigation whose evidence and scope are already available. Never require a named model, provider, tool, command, subagent, or agent harness.
 
-## Understand the semantic change
+## Trace the change to a consumer
 
-Read both sides of the diff. Trace affected symbols, callers, implementations, overrides, registrations, imports, tests, configuration, and documented contracts. Explain what now behaves differently, including effects that changed lines do not state directly.
+Read both sides of the diff. State the difference in behavior, not just the symbols that changed. Follow this chain until you can explain the consequence or name the missing evidence:
 
-A symbol search is a starting point, not proof of complete impact. Follow implicit contracts only when the change makes them credible. Relevant surfaces may include:
+**Change → affected contract → consumer → observable consequence → check**
+
+Start with a real caller, implementation, override, or registration. Cite the code or contract that connects the consumer to the change.
+
+When a path crosses components or a symbol search misses an implicit dependency, use [Impact tracing](references/impact-tracing.md). Check only the surfaces the change could affect:
 
 - serialized data, wire formats, API fields, and event names;
 - persisted values, database schemas, and migration assumptions;
@@ -70,7 +74,7 @@ A symbol search is a starting point, not proof of complete impact. Follow implic
 - distributed dependency metadata such as third-party notices, SBOMs, license manifests, packaged classpaths, and dependency inventories, when the repository maintains them;
 - cross-language or separately deployed consumers.
 
-Do not inventory every possible surface. Do not invent a caller, consumer, API, or risk to make the analysis look comprehensive. A relevant search with no matches establishes only the scope searched, not universal absence.
+Stop when you can show that a boundary preserves the contract, or identify the next unverified link. A search with no matches rules out only the references covered by that search. Do not invent consumers or assume that an external consumer is unaffected.
 
 ## Identify assumptions and risks
 
