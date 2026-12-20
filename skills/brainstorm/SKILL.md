@@ -30,7 +30,11 @@ Once the problem is understood, consider `arena` for comparisons that could chan
 
 When comparing approaches, put each option label on its own plain-text line in the form `Option A: Name (recommended)` or `Option B: Name`, followed by bullets for how it works and its trade-offs. Do not prefix option labels with Markdown heading markers, bullets, numbering, backticks, or emphasis markers, and do not wrap the response in a code fence. The labels must remain readable without Markdown rendering.
 
-### Phase 3: Present Design
+### Phase 3: Check the proposed direction
+
+If discussion can't settle a question, propose the smallest useful check and the result that would change the choice. For example, compare representative workloads against a baseline before promising a speedup.
+
+Keep the answer conditional until checked. Don't build prototypes, install dependencies, start services, or run experiments without authorization.
 
 After approach is selected:
 
