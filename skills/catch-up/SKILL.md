@@ -1,11 +1,11 @@
 ---
-name: ketchup
-description: Catch the user up on changes in the current chat and every decision or action still waiting on them. Manual invocation only; use when the user explicitly invokes ketchup or requests this catch-up workflow. Read-only; distinguish verified state from reports and unknowns.
+name: catch-up
+description: Give a read-only recap of the current chat. Explain what changed, what is verified, and which decisions or actions still need the user. Use only when the user explicitly requests a catch-up.
 disable-model-invocation: true
 license: See LICENSE
 ---
 
-# Ketchup
+# Catch up
 
 Catch the user up on what changed since their last message before this invocation. Assume they remember that message and nothing after it. Then explain every outstanding call they own well enough to decide from this reply alone.
 
