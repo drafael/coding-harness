@@ -8,7 +8,9 @@ license: See LICENSE
 
 Turn ideas into designs through collaborative dialogue before implementation.
 
-## Process
+## Find the next decision
+
+Start with the outcome. Which unresolved choice could eliminate the most work? Resolve it before asking dependent questions. After each reply, drop irrelevant branches and revisit only choices whose premises changed. For tangled dependencies, see [Decision exploration](references/decision-exploration.md).
 
 ### Phase 1: Understand the Idea
 
