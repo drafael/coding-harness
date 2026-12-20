@@ -19,6 +19,8 @@ If different interpretations would change the goal, deliverable, or permitted ac
 
 Start with the user's goal, scope, and unresolved decisions. Use the questions below only where they help. They guide the rewrite, not the response format or a list of new requirements.
 
+Adapt the rewrite to the work. A review needs a clear target, while a guide needs a reader and an outcome. Consult [Task-specific guidance](references/task-specific-guidance.md) only when the distinction matters.
+
 1. **Professional standard:** What would a strong practitioner in this field do here that the task does not yet ask for?
 2. **Evidence:** Which source best supports the claim for this version, environment, or audience? Prefer directly applicable evidence. A specification can establish what was promised, while a reproduction can show what happened.
 3. **Method:** Which method would resolve the uncertainty within the stated limits? Prefer the smallest useful check. Don't assume access to a tool, system, or dataset.
