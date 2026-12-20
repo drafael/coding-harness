@@ -109,19 +109,12 @@ When findings conflict, compare the original evidence and the instructions that 
 
 Do not turn a past approval into a standing permission. A correction about the scope of one README edit does not establish a ban on restructuring documentation.
 
-## Presentation format
+## Presentation
 
-Present proposed edits as a numbered list:
+Start with what the user can decide. For a simple proposal, one numbered paragraph is enough:
 
-```text
-1. <short proposal title>
-   Evidence: <session anchor, redacted where needed; label secondary evidence>
-   Target: <skill path and section>
-   Change: <intended behavior change>
-   Why durable: <reason>
-   Confidence: <level>
-   Boundary: <applies / does not apply>
-   Checks: <collision and mechanism assessment>
-```
+> 1. **Check the selected case in the testing skill’s validation step.** A filtered run reported success without executing the regression. Require confirmation that the intended case ran. This applies to filtered test runs, not every shell command. High confidence: the runner can report success without selecting the intended case, and the existing rule doesn't check selection.
 
-Then summarize structural candidates, new-skill candidates, rejected findings, and unknowns. Ask the user to approve proposal numbers and stop before editing.
+Name the actual target path and section for real proposals. Add any necessary caveat about scope, confidence, neighboring skills, or a better enforcement mechanism. Avoid repeating the same evidence for each reviewer.
+
+Keep recommendations outside the current editing scope separate and unnumbered. When nothing needs editing, explain the decisive reason in a sentence. Don't request approval for an empty list.

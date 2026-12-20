@@ -83,16 +83,11 @@ Re-read the target and relevant neighboring descriptions. For a missed skill, di
 
 Count independent events, not retellings. A correction, its summary, and several reviewers quoting it are one observation. A direct correction can justify a narrow proposal, not a universal preference. A summary or digest alone cannot justify an edit. Corroborate it with a retained original turn or a verified active-branch entry, or mark the conclusion unknown.
 
-## Present and stop for approval
+## Present the decision
 
-Present numbered proposals. For each, show:
+Lead with the most useful change. Number only actionable existing-skill proposals. For each, name the target and section, the safe evidence, the proposed behavior change, and why it should last. Include confidence, an exception, and any material collision or better enforcement mechanism. Use plain language, not an invented diff.
 
-- evidence;
-- target skill and section;
-- intended change, not a fabricated exact diff;
-- why it is durable;
-- confidence and boundary;
-- collision or structural-enforcement considerations.
+Keep recommendations that require separate work apart from eligible edits. Mention rejected or uncertain findings only when they affect a decision. If no edit is warranted, say so, briefly explain why, and stop without asking for approval.
 
 Ask which numbered edits to apply, then stop. Never edit in the turn that first proposes a change. If there are no eligible edits, don't ask for approval.
 
