@@ -1,6 +1,6 @@
 ---
 name: owasp-security
-description: Use when reviewing code for security vulnerabilities, implementing authentication/authorization, handling user input, or discussing web application security. Covers OWASP Top 10:2025, ASVS 5.0, and Agentic AI security (2026).
+description: Use for security reviews, OWASP or ASVS assessments, hardening, and security-sensitive implementation or design involving authentication, authorization, sessions, secrets, cryptography, untrusted data crossing a privilege boundary, supply chains, LLM data access, or AI tool permissions. Ordinary reviews, routine input handling, and dependency or AI work alone do not call for a security assessment.
 ---
 
 # OWASP Security Best Practices Skill
@@ -522,14 +522,6 @@ When reviewing any language, think like a senior security researcher:
 
 ## When to Apply This Skill
 
-Use this skill when:
-- Writing authentication or authorization code
-- Handling user input or external data
-- Implementing cryptography or password storage
-- Reviewing code for security vulnerabilities
-- Designing API endpoints
-- Building AI agent systems
-- Configuring application security settings
-- Handling errors and exceptions
-- Working with third-party dependencies
-- **Working in any language** - apply the deep analysis mindset above
+Use this skill when named or when the request concerns a security guarantee. “Can another tenant read this invoice?”, “Implement password recovery” and “Restrict the agent's file access” qualify without naming OWASP.
+
+Routine CRUD, UI changes, refactoring, explanations, dependency maintenance and general reviews do not by themselves call for a separate security assessment. Keep normal secure coding practices in place. If one operation needs security guidance, focus on that operation.
