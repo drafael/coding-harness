@@ -27,7 +27,7 @@ Do not send transcript content to external tools or services, query unrelated sy
 
 ## Load references only when needed
 
-This file is sufficient for small parent-only reflections.
+Start here for a straightforward review. For examples of what to change, simplify, or leave alone, see [Worked examples](references/worked-examples.md).
 
 - Read [references/review-lenses.md](references/review-lenses.md) before independent review.
 - Read [references/synthesis-rubric.md](references/synthesis-rubric.md) when reconciling findings or evaluating persistent edits.
