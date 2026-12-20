@@ -34,12 +34,9 @@ When comparing approaches, put each option label on its own plain-text line in t
 
 After approach is selected:
 
-1. **Break design into sections** of 200-300 words each
-2. **Ask after each section** whether it looks right
-3. **Cover relevant concerns** - for example, architecture, components, data flow, failure handling, and validation
-4. **Be ready to backtrack** if something doesn't make sense
+A reversible choice may need a sentence. For complex designs, group related decisions and pause where an answer would change what follows. Give the complete design when requested.
 
-Do not present entire design at once. Incremental validation catches misunderstandings early.
+Cover ownership, data flow, failures, and validation only where relevant. Confirm consequential choices, not every section. Revise affected parts when a premise changes.
 
 ### Phase 4: Next steps
 
@@ -55,8 +52,6 @@ When `technical-writing` is installed and loadable, apply it to a substantial pl
 - **Multiple choice preferred** - easier to answer than open-ended when possible
 - **YAGNI ruthlessly** - remove unnecessary features from all designs, keep scope minimal
 - **Explore real alternatives** - compare credible options without inventing choices to fill a quota
-- **Incremental validation** - present design in sections, validate each
-- **Be flexible** - go back and clarify when something doesn't make sense
-- **Lead with recommendation** - have an opinion, explain why, but let user decide
-- **Duplication vs abstraction** - discuss the trade-off only when both options are credible; prefer the simplest option that meets current needs
+- Explain your recommendation, but let the user decide.
+- Discuss duplication versus abstraction only when both are credible. Prefer the simplest option that meets current needs.
 
