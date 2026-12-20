@@ -5,9 +5,9 @@ disable-model-invocation: true
 license: See LICENSE
 ---
 
-# TDD bug fix
+# Test-driven development
 
-Make the broken behavior executable before changing production code. The goal is a focused regression test that fails for the bug before the fix and passes afterward.
+Write or select a check for one missing or broken behavior. Demonstrate the failure, implement the behavior, and show that the same check passes.
 
 ## Before editing
 
@@ -15,7 +15,11 @@ Identify the affected version, inputs, and starting state. In Git, account for s
 
 ## Scope and companion skills
 
-Run only after an explicit request for this workflow. This skill covers test-first bug fixes, not a general feature-development methodology or an automatic requirement for every coding task.
+Use this workflow only for explicitly requested test-first bug fixes or features. A request to explain TDD, plan tests, or write tests alone doesn't authorize production edits.
+
+For a feature, start with the smallest useful outcome and a concrete acceptance example. Apply the cycle below to missing behavior instead of a defect. For a warning required below 48 hours, first demonstrate the missing warning at 24 hours. Implement it, then check the exact cutoff. If that check already passes, don't manufacture a failure. Don't invent policy or design the entire feature up front.
+
+Write and run the test first, even if the interface is new. A missing symbol can show an API is absent, but it doesn't demonstrate a runtime failure. If needed and in scope, add only enough of the interface to run the test. Report that setup and demonstrate the behavioral failure before implementing the feature.
 
 Follow repository instructions, the applicable language rules, and the project's test conventions. Reuse established findings. When available and relevant:
 

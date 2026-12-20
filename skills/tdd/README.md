@@ -1,6 +1,6 @@
-# TDD bug fix
+# Test-driven development
 
-Fixes a bug with a focused regression check that fails before the fix and passes afterward.
+Use TDD for a test-first bug fix or a new feature. For example: “Use TDD to warn users when access expires in less than 48 hours. Start with a user who has one day left.”
 
 ## Usage
 
