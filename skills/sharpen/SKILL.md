@@ -7,7 +7,7 @@ license: See LICENSE
 
 # Sharpen
 
-Make the task deeper, not bigger. Improve the quality of the investigation and its evidence without adding deliverables or neighboring projects.
+Make the smallest edit that helps the recipient understand, execute, or verify the task. If the prompt is already precise, return it unchanged. Keep useful structure in a complex prompt. Don't add planning, research, tests, or reporting just to make a simple request sound more rigorous.
 
 Run only after an explicit request. Use the supplied task or the clearly identified task in the conversation. If neither is available, ask for the prompt to sharpen.
 
