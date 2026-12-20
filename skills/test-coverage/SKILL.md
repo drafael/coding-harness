@@ -6,7 +6,7 @@ allowed-tools: Read, Grep, Glob, Bash, Write, Edit
 
 # Test Coverage
 
-Identify which important behaviors lack evidence: **$ARGUMENTS**
+Identify which important behaviors lack test coverage within the scope of the user's request.
 
 ## Match the request
 
