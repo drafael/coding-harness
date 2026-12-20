@@ -49,7 +49,7 @@ Invoke these skills explicitly:
 
 - [`in-your-own-words`](skills/in-your-own-words): restate your goals and the problem to check understanding, without solving it.
 - [`sharpen`](skills/sharpen): rewrite a prompt to clarify the approach and evidence needed without expanding the task.
-- [`ketchup`](skills/ketchup): summarize the conversation and flag decisions or actions waiting on you.
+- [`catch-up`](skills/catch-up): summarize the conversation and flag decisions or actions waiting on you.
 
 ```text
 /sharpen Review this migration plan for correctness, keeping its scope unchanged.
