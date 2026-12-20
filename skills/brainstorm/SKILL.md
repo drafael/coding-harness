@@ -50,7 +50,11 @@ A reversible choice may need a sentence. For complex designs, group related deci
 
 Cover ownership, data flow, failures, and validation only where relevant. Confirm consequential choices, not every section. Revise affected parts when a premise changes.
 
-### Phase 4: Next steps
+### Phase 4: Conclude or pause
+
+Stop when another question is unlikely to change the decision, the user asks to wrap up, or time runs out. Give the direction, reason, and remaining conditions. No change is a valid recommendation.
+
+If a material choice still needs evidence or someone else's input, name the blocker and smallest next step. Don't claim agreement or pursue unrelated branches.
 
 Create an implementation plan only when the user requested one or approves it after the design. When the host can write files and the user wants an artifact, use `YYYY-MM-DD-<topic>.md`; otherwise return the plan in the response.
 
