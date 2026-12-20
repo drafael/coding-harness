@@ -116,6 +116,14 @@ Use one investigator for a narrow change. For a genuinely wide change, independe
 
 The parent remains responsible for scope, privacy, evidence standards, conflict resolution, and final synthesis. Give reviewers only the minimum relevant context. They may not edit files, expand into unrelated systems, or treat another reviewer's speculation as evidence.
 
+## Show an impact path when it helps
+
+Use an inline dependency sketch, sequence, or compatibility table if it makes the consequence easier to follow. Label observed behavior separately from inferred paths. If a step remains unclear, trace one affected input through it.
+
+For a complex change, offer a self-contained HTML report when `diagram-design` is available and a visual comparison would help. Wait for an explicit request or confirmation before generating HTML. A request for more detail is not permission to create a file.
+
+Treat an approved report as a separate deliverable, not a project edit. Follow the skill's profile checks and `references/engineering-reports.md`. Show the assessment, relevant paths, supporting evidence, and gaps. Redact sensitive data and check the report offline. A diagram does not prove execution. If files are not permitted or the skill is unavailable, continue inline.
+
 ## Protect access and privacy
 
 Use local evidence by default. Access remote PRs, dependency sources, services, or running environments only when the user explicitly requested it and the access and privacy boundary permits it.
