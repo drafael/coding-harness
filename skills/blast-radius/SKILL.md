@@ -92,7 +92,7 @@ Stop when you can show that a boundary preserves the contract, or identify the n
 
 ## Identify assumptions and risks
 
-State the smallest set of decision-critical facts on which safety depends, usually one or two. Do not force unrelated concerns into a single assumption.
+State only the assumptions that could change the decision. Keep unrelated assumptions separate. For examples of how to connect a risk to a focused check, see [Worked examples](references/worked-examples.md).
 
 For each credible risk, identify the condition that triggers it, who is exposed, the observable impact, and how difficult recovery would be. Cite the path and evidence. Describe likelihood using actual deployment or usage conditions, not numerical guesses.
 
