@@ -72,9 +72,16 @@ Reuse existing records and project conventions. Skip unnecessary updates. Write 
 
 If you generated a plan file, include this final step in the plan: once implementation is complete and any needed ADRs and documentation updates are finished, suggest deleting the plan file. Name its path and wait for explicit approval before deleting it.
 
-When the user asks for a structural design and `architect` is available, pass along the agreed behavior and constraints. A design request can be in plain language. Do not make this handoff mandatory or reopen approved choices.
+## Work with other skills
 
-When `technical-writing` is installed and loadable, apply it to a substantial plan without reopening approved design decisions.
+Use these only when relevant and available:
+
+- `explain-code` for current behavior, `clarify` for a discrepancy, `wrong` for a rejected approach.
+- `arena` for a comparison or critique, `architect` for a requested structural design.
+- `blast-radius` for downstream effects of a concrete change, `owasp-security` for security decisions, `verify-and-show-evidence` for material factual checks.
+- `technical-writing` for agreed plans or documents, `diagram-design` for complex visuals.
+
+Pass on settled decisions and constraints. Return findings to the caller without invoking it again. Without companions, use the conversation and available evidence. No handoff authorizes edits, experiments, delegation, or external access.
 
 ## Preserve decisions across turns
 

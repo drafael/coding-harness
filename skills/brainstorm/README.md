@@ -13,7 +13,7 @@ Ask for a plan if you want one. It stays in the conversation unless you request 
 
 Approving a design doesn't authorize implementation. After implementation, check whether the change needs an architecture decision record or documentation updates. Once any needed work is complete, the agent suggests deleting the generated plan file, if any. It waits for your approval before deleting it.
 
-Once the behavior and constraints are clear, ask for the API, types, or module boundaries in plain language or invoke `architect` directly. This optional step builds on approved decisions.
+Use `arena` for a comparison or critique that doesn't require an interview. Ask `architect` for an API, types, or module boundaries once the requirements are clear. Use `technical-writing` for a substantial document. These skills are optional. You can brainstorm in a conversation without a repository or additional tools.
 
 ## Origin
 - Original upstream skill: `plugins/brainstorm/skills/brainstorm/SKILL.md`
