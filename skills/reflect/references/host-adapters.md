@@ -40,15 +40,19 @@ Create a digest from the current conversational context. Preserve:
 
 Remove secrets, raw credentials, unrelated source content, and verbose tool output. Mark summarized or reconstructed evidence as secondary. A digest is evidence input, not a conclusion; reviewers must still apply their lens independently, and synthesis must not persist a lesson supported only by summary text.
 
-### Session-file fallback
+### Verify the active Pi branch without writing
 
-Commands launched through Pi’s callable shell may receive `PI_SESSION_FILE` for the current persistent session. Prefer this exact path over any directory search.
+Prefer the live host's read-only session view. If the host exposes the current leaf and its ancestry, use only that path. Distinguish retained original messages from compaction and branch summaries. A summary isn't an original turn.
 
-Pi session files are JSONL trees, not necessarily one linear conversation. They may contain alternate branches, compaction entries, branch summaries, custom entries, and tool results. Do not analyze every line as though it belonged to the active branch.
+These examples use synthetic session data and Pi 1.10.0. Verify the installed version before relying on its file handling:
 
-When programmatic access is available, use Pi’s session manager to open the file and build the active context entries. This honors parent links and compaction, but a compaction summary remains secondary evidence rather than an original turn. If active-branch reconstruction cannot be established reliably, abandon raw parsing and use a scoped digest.
+- A shell may receive `PI_SESSION_FILE`. It identifies a file, not the live leaf. Navigating to another branch can move the in-memory leaf without changing the file. Reopening the same bytes can select a different branch.
+- An unknown leaf passed to `buildSessionContext` can fall back to the last entry. Confirm that the live leaf exists before projecting context. Don't infer it from file order.
+- `SessionManager.open` can migrate and rewrite older sessions. Opening a version 2 fixture changed its file to version 3. Never open the original through a potentially mutating API for review.
 
-Never glob `~/.pi/agent/sessions/` or inspect another working directory’s sessions. Do not persist copied transcript data under the skill directory.
+Only consider file-backed evidence if the host supplies a verified current file and live leaf, and read-only inspection is authorized and necessary. Check that they belong to the same session. Follow unique parent links to the root. Stop on missing, duplicate, cyclic, or inconsistent entries, an unknown or changed leaf, or unsupported data. Never substitute a nearby branch. Use visible evidence and note the limitation instead.
+
+Never search session directories for candidate files, inspect other sessions, or save transcript copies under a skill.
 
 ### Pi reviewer orchestration
 
