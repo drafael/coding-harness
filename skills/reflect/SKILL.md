@@ -108,8 +108,8 @@ After explicit approval of individual items:
 2. Confirm the proposal still fits and does not duplicate current guidance.
 3. Make the smallest edit that changes future behavior.
 4. Keep detailed workflows in references rather than expanding the core unnecessarily.
-5. Validate frontmatter, descriptions, links, manual activation, portability, neighboring-skill boundaries, duplicate guidance, and the complete diff.
-6. Report changed files, validation performed, and any approved proposal not applied with its reason.
+5. Check the complete diff, frontmatter, local links, references, portability, and intended activation. Compare the original scenario and a nearby counterexample against the revised rule. Check that a neighboring skill still owns its tasks.
+6. Report changed files, actual checks, remaining uncertainty, and any skipped proposal with its reason. Distinguish static walkthroughs, loader checks, and observed model behavior. Don't claim an evaluation ran unless it did.
 
 Within `reflect`, structural and new-skill candidates remain recommendations only. Their implementation requires a separate follow-up task. Do not commit, push, or perform external actions unless separately requested.
 
