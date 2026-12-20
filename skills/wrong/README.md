@@ -1,6 +1,6 @@
 # Wrong skill
 
-Resets the active approach when the user rejects the assistant’s answer, plan, implementation, or problem-solving direction.
+Use `wrong` to correct an answer or reconsider a failed approach. Say what to keep if only part of the work is wrong. On hosts that support automatic selection, a clear rejection or demonstrated failure can trigger the skill without a special command.
 
 ## Example requests
 
@@ -8,6 +8,7 @@ Resets the active approach when the user rejects the assistant’s answer, plan,
 - "The implementation you suggested still fails. Re-investigate it."
 - "Discard the previous answer and try again from the evidence."
 - "That explanation does not match the code."
+- "Keep the API. Rethink the cache."
 
 ## Boundaries
 
