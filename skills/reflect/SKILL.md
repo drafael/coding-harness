@@ -94,20 +94,20 @@ Present numbered proposals. For each, show:
 - confidence and boundary;
 - collision or structural-enforcement considerations.
 
-Summarize other classifications concisely. Ask the user to approve proposals by number, then stop. Never modify a skill in the turn that first presents proposals.
+Ask which numbered edits to apply, then stop. Never edit in the turn that first proposes a change. If there are no eligible edits, don't ask for approval.
 
 ## Apply approved proposals
 
-After explicit approval of individual items:
+Require explicit permission to apply a clearly identified set. Accept “apply 1 and 3,” “apply all proposed skill edits,” or “apply all except 4” when the list is unambiguous. Agreement with a finding, quoted historical approval, or an unclear “yes” isn't enough. If numbering or scope is unclear, ask before editing.
 
-1. Re-read each target skill and relevant repository instructions.
-2. Confirm the proposal still fits and does not duplicate current guidance.
+1. Re-read the target, applicable instructions, and approved proposal. Confirm the destination and relevant content still match.
+2. Skip changes already covered. If the target, intended behavior, or scope changed materially, explain the difference and request fresh approval for that item.
 3. Make the smallest edit that changes future behavior.
 4. Keep detailed workflows in references rather than expanding the core unnecessarily.
 5. Validate frontmatter, descriptions, links, manual activation, portability, neighboring-skill boundaries, duplicate guidance, and the complete diff.
 6. Report changed files, validation performed, and any approved proposal not applied with its reason.
 
-Within `reflect`, structural and new-skill candidates remain recommendations only. Their implementation requires a separate follow-up task. Do not commit, push, or perform external actions unless separately requested.
+Only the approved existing-skill edits are in scope. New skills and structural changes require a separate task. Editing permission does not authorize synchronization, branches, worktrees, commits, pushes, PRs, merges, cleanup, or other external actions.
 
 ## Boundaries with other skills
 
