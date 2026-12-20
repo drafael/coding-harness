@@ -3,9 +3,29 @@ name: owasp-security
 description: Use when reviewing code for security vulnerabilities, implementing authentication/authorization, handling user input, or discussing web application security. Covers OWASP Top 10:2025, ASVS 5.0, and Agentic AI security (2026).
 ---
 
-# OWASP Security Best Practices Skill
+# OWASP Security
 
-Apply these security standards when writing or reviewing code.
+Start with the guarantee the user needs. Identify the asset, who can act on it, what crosses a trust boundary, and where the application enforces the decision. Check the deployment model and existing protections before recommending changes.
+
+## Choose the Task
+
+- **Review:** Inspect the requested change or control, including relevant framework defaults and shared enforcement. Distinguish new problems from existing ones. Report findings without editing.
+- **Implement:** Use established project and platform controls. Preserve legitimate behavior and test both permitted and denied operations.
+- **Design:** Identify who owns each security decision, which component can enforce it, and what happens on failure. Design approval does not authorize implementation.
+- **Verify:** State a specific claim, choose an observation that could contradict it, and report what the check established.
+- **Assess compliance:** Agree on the standard, version, scope and applicable requirements. Separate implementation evidence from assumptions about deployment or operations.
+
+Infer the task from the request. Ask a focused question only if missing context would change the recommendation or the permitted work.
+
+## Match the Response to the Risk
+
+Trace a representative operation from the producer through the existing controls to the protected action or data. Include background jobs, stored data and other entry points only when they affect the guarantee.
+
+For example, a single-user CLI reading its owner's file does not need a web login. A desktop renderer asking a privileged process to open a file does need a clear boundary on what the process may open.
+
+Prefer the smallest control that enforces the contract. Justify limits with exposure, cost or an existing requirement. Do not build a new security layer around an already effective control. Stop when the evidence answers the question or identify the specific gap.
+
+Use only the checks and references relevant to the task. Do not turn a narrow question into a full audit.
 
 ## Quick Reference: OWASP Top 10:2025
 
