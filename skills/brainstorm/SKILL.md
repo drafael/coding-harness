@@ -32,7 +32,7 @@ When comparing approaches, put each option label on its own plain-text line in t
 
 ### Phase 3: Present Design
 
-After approach is selected:
+Test the proposal against a normal case and a boundary that matters. If orders can be canceled, what can the customer cancel after one item ships? Confirm what must and must not happen. A hypothetical case isn't evidence of current behavior.
 
 1. **Break design into sections** of 200-300 words each
 2. **Ask after each section** whether it looks right
