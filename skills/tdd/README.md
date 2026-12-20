@@ -4,13 +4,14 @@ Use TDD for a test-first bug fix or a new feature. For example: “Use TDD to wa
 
 ## Usage
 
-```text
-/tdd Fix this parser bug: a quoted comma must stay inside its field.
-```
+For example: “Use TDD to fix this parser bug: a quoted comma must stay inside its field.”
 
-- Claude Code: `/tdd`
+To invoke the skill directly, start your request with:
+
+- Claude Code or GitHub Copilot CLI: `/tdd`
+- OpenCode v2: `@tdd`
+- Codex CLI: `$tdd`
 - Pi: `/skill:tdd`
-- OpenCode: “Use the tdd skill.”
 
 The reply identifies the check and what happened before and after the change. If the fix already exists, ask for a comparison with the affected version. That can show whether the test catches the bug, but not whether the test came first.
 
