@@ -1,8 +1,25 @@
 diff --git a/skills/diagram-design/SKILL.md b/skills/diagram-design/SKILL.md
-index aa44a9e..6078afe 100644
+index 77743cf..9ae2863 100644
 --- a/skills/diagram-design/SKILL.md
 +++ b/skills/diagram-design/SKILL.md
-@@ -298,6 +298,12 @@ Run before producing any diagram.
+@@ -3,7 +3,7 @@ name: diagram-design
+ description: Create branded architecture, architecture delta, IT current-state, flowchart, sequence, state machine, ER/data model, steps, timeline, git graph, swimlane, quadrant, radar/spider, polar chart (radial lollipop), loop/flywheel, nested, tree, org chart, layer stack, exploded axonometric, axonometric plan, Venn, pyramid/funnel, treemap and marimekko, unit grid, heatmap, bar and dumbbell, waterfall, line (slopegraph, ridgeline, streamgraph, bump), Gantt and scatter charts (bubble, beeswarm, box plot), high-level, process, medallion, data flow, DP integration, DP security matrix, Sankey, fishbone, Wardley map, kanban, user journey, service blueprint, deployment, dependency graph (arc diagram), UML class, story map, database schema, SBGN, requirement traceability, event modeling, schedule network, packet structure, or procedure chart diagrams as HTML/SVG/PNG, with interactive maps, .drawio/Mermaid/.excalidraw/PlantUML import, plus lifecycle phase maps, block decomposition trees, and onboarding.
+ license: MIT
+ metadata:
+-  version: "2.6"
++  version: "2.7"
+ ---
+
+ # Diagram Design
+@@ -146,6 +146,7 @@ The pattern owns semantic primitives and its tighter budget; the type owns layou
+
+ Rules of thumb:
+
++- For code-level execution walkthroughs, prefer **Sequence** for current and proposed interactions; keep Architecture for topology, Flowchart for dense local decisions, and tables for mappings. For portable evidence, syntax-highlighted citations, XML transformations, or broker detail, load [engineering-reports.md](references/engineering-reports.md).
+ - If a 3-column table communicates the same thing, pick the table.
+ - If two types seem useful, pick the dominant axis; a semantic pattern may add behavior-specific primitives, not a second layout grammar.
+ - If you're past the complexity budget (§7), split into an overview + detail.
+@@ -303,6 +304,14 @@ Run before producing any diagram.
  - [ ] Node origins, dimensions, gaps, padding on the 4px grid; type sizes on the role ramp?
  - [ ] If animated, does the complete static/no-JS frame work, does reduced motion hide/disable playback, and is the controller copied verbatim from `assets/template-motion.html`? From a repository checkout, also run `python3 <repo-root>/scripts/verify-motion.py path/to/generated.html` plus the skin linter; from an installed skill, manually check print and static-query states on top of the self-check.
 
@@ -11,25 +28,114 @@ index aa44a9e..6078afe 100644
 +- [ ] Requirement/source URLs and available commit IDs are actual `<a href>` links in the HTML, including footers and cards, rather than plain or monospace text? Commit IDs link to commit pages; code references prefer HTTPS repository permalinks pinned to the inspected revision and line range when known.
 +- [ ] Link targets come from confirmed repository/source metadata? Explain unavailable links and local-only evidence; never invent a repository URL or present older committed content as evidence of uncommitted changes.
 +- [ ] If `verify-and-show-evidence` is installed, load its `references/source-evidence.md` portable-link rules. Inspect the emitted anchors and browser DOM before delivery; a screenshot cannot prove link targets or clickability.
++- [ ] Required local evidence is embedded, not merely linked to a sidecar? For single-file reports, copy only the HTML to an isolated directory and test the actual evidence download with networking and JavaScript disabled. Compare the downloaded payload with the intended bytes; follow [engineering-reports.md](references/engineering-reports.md).
++- [ ] When highlighting code, theme CSS and token markup are inline, source text/line numbers remain unchanged, and printed/no-JS evidence is readable?
 +
  **Typography:**
 
  - [ ] Names in Geist sans; ports, commands, and URLs in Geist Mono; page title in Instrument Serif; annotation callouts in *italic* Instrument Serif ([primitive-annotation.md](references/primitive-annotation.md)); no JetBrains Mono anywhere?
+@@ -376,6 +385,7 @@ Always produce a single self-contained `.html` file:
+ - Embedded CSS (no external except Google Fonts)
+ - Inline SVG (no external images)
+ - Static by default; one pinned inline controller for requested motion or connection exploration
++- Required local evidence travels inside the HTML; JSON downloads may use `data:application/json;base64,...` anchors. An optional sidecar is not a substitute. Generate requested syntax highlighting as escaped static markup with inline, scoped theme CSS; see [engineering-reports.md](references/engineering-reports.md).
+
+ Renders correctly in any modern browser. Motion-enabled output must render its complete meaning without JavaScript; under `prefers-reduced-motion: reduce` it shows the complete static frame and hides/disables playback controls.
+
+diff --git a/skills/diagram-design/references/engineering-reports.md b/skills/diagram-design/references/engineering-reports.md
+new file mode 100644
+index 0000000..66480b9
+--- /dev/null
++++ b/skills/diagram-design/references/engineering-reports.md
+@@ -0,0 +1,50 @@
++# Engineering reports: portable evidence and code-level explanations
++
++Use this reference for code walkthroughs, implementation deep dives, migration reports, and evidence-rich architecture documents. Keep the diagrams' existing layout and source qualifications unless the request changes them.
++
++## A single-file report must carry its evidence
++
++A relative `evidence.json` link is still a dependency on a second file. Calling it “local-only” explains the limitation but does not make a standalone report portable.
++
++- Keep claim-linked source excerpts visible in the HTML and retain confirmed HTTPS file/line permalinks, inspected revisions, dates, hashes, and execution limits.
++- Embed supporting local evidence in the HTML when the report is meant to travel as one file. For JSON, a script-free download is sufficient:
++
++  ```html
++  <a download="evidence.json" href="data:application/json;base64,BASE64_OF_UTF8_JSON">Download embedded evidence</a>
++  ```
++
++  Generate the base64 from the real evidence bytes; do not paste a placeholder into the deliverable. This is encoding, not encryption. Review the payload for secrets before embedding it. Private source stays private: do not upload it just to obtain a public URL.
++- A separate JSON copy may be convenient, but the HTML must not require that copy. Do not substitute `file://`, absolute workstation paths, a local web server, or a CDN.
++- Avoid provenance hash cycles: an embedded bundle cannot contain the final hash of the whole HTML that contains that bundle. Hash the evidence payload, identify older report checks as historical, or keep the final HTML hash in a separate verification record. Do not carry a stale hash as the new report's verification.
++- Test the actual download after copying **only the HTML** to a fresh directory, with networking blocked and JavaScript disabled. Parse the downloaded JSON and compare its bytes/hash with the intended payload. Check all local anchors too. Browser navigation to authenticated repository citations may still require access; distinguish that from the embedded report's offline usability.
++
++## Highlight source without changing it
++
++When requested, render language-aware syntax highlighting at generation time. Inline the small theme stylesheet and emit escaped token spans; a reader should not need a syntax-highlighting script, CDN, package installation, or network access. Reuse an available lexer rather than inventing a regex lexer for Java/XML.
++
++- State the theme explicitly. IntelliJ IDEA-style light colours suit light reports; use Darcula when requested. These are lexical colours, not IntelliJ's project-aware semantic analysis.
++- Scope theme CSS to code blocks. An IDE code theme does not replace the diagram palette, name font, or annotation typography.
++- Preserve line numbers, whitespace, omissions, quoted identifiers and source links. Highlighting must never execute source text or turn it into HTML elements accidentally.
++- Lex source separately from decorative line-number prefixes where practical. Keep omission markers distinct from source.
++- Compare each highlighted block's DOM `textContent` with its original unhighlighted text. Inspect Java keywords, comments and strings, plus XML elements and attributes. Preserve the highlighter/theme attribution and applicable licence when redistributing its assets.
++- Keep readable print and no-JavaScript output. Do not hide evidence in a default-closed panel to reduce page length.
++
++## Prefer sequence diagrams for code execution
++
++For an engineering audience asking how current or proposed code runs, start with sequence diagrams. Keep architecture diagrams for topology, flowcharts for a dense local decision, and tables for field-by-field mapping; do not force every concern into one visual type.
++
++- Separate **current/source-confirmed** execution from **required/proposed** execution. A sequence reconstructed from code is not a captured runtime trace.
++- Name actual callers, converters, dispatchers, queues, and external systems. Show the trigger, significant calls, transformations, asynchronous handoffs, and outcome. Put full symbols and source IDs beside the figure when arrow labels would become unreadable.
++- Use the message kinds, fragments and budgets in `type-sequence.md`: solid filled calls; dashed filled returns; dashed open asynchronous events; explicit `alt`/`opt`/`loop` frames; at most five lifelines and twelve messages.
++- Never draw an ACK, commit, HTTP success, publisher confirmation, retry, or completion order just because a framework commonly supplies one. Mark an untraced boundary and say what would verify it.
++- Split broker routing, XML construction, and HTTP dispatch when one view would exceed the budget. A proposed phase is not a requirement for a new production class.
++
++## XML and message-broker detail
++
++When transformations or messaging carry the change, include details beyond service boxes:
++
++**XML:** source property → exact namespaced element/attribute path; current versus required value; defaults and missing-data rules; category/action selection; container versus parcel identity; omitted versus empty versus `xsi:nil`; event time versus sending time and timezone/DST; repeated parameters; examples of each materially different case. Label fragments, illustrative fixtures, schema checks, actual serialized output, and server-accepted requests accurately. Parsing well-formed XML is not JAXB/XSD or API validation.
++
++**Broker:** exchange type/name, queue name, binding keys, routing-key word structure, retained bindings, declaration ownership and properties; fan-out to independent queues versus competing consumers; representative match/non-match examples; ACK/reject/requeue, DLX and TTL boundaries, prefetch, persistence, publisher confirms, and application-level retries. Distinguish a topic exchange routing to several queues from an exchange of type `fanout`. Do not infer end-to-end durability or HTTP completion from a durable queue, a requeue header, or an in-process handoff. Source-controlled defaults are not deployed configuration.
++
++Use applicable official protocol/framework documentation for general semantics and inspected application source for actual configuration. Preserve unresolved queue/exchange names and version-specific gaps. Do not operate shared brokers, install services, or change application behaviour merely to complete a documentation example.
+diff --git a/skills/diagram-design/references/type-sequence.md b/skills/diagram-design/references/type-sequence.md
+index 0a26f9c..60c6254 100644
+--- a/skills/diagram-design/references/type-sequence.md
++++ b/skills/diagram-design/references/type-sequence.md
+@@ -77,6 +77,7 @@ Dark mode: the roles invert with the skin, so only the frame fill changes, to `i
+ - Frame left/right inset ≥12px from the outermost participating lifeline centers (so activation bars stay inside the frame).
+ - ≥24px between consecutive message y-levels inside a region (4px grid).
+ - Guard sits in the first ~20px under the tab; first message in that region is ≥24px below the guard baseline.
++- Draw the frame behind lifelines, but render the operator tab and guard text on opaque paper masks **after** lifelines. A lifeline must not run through `ALT` / `OPT` lettering or a guard; mask only the caption, not a message.
+ - Divider y on the 4px grid; ≥16px clear of messages above and below.
+ - Nested fragments: **max 1 level**. Prefer two separate diagrams over deep nesting.
+ - Default: **one** fragment per diagram. A second only if both stay under the complexity budget.
 diff --git a/skills/diagram-design/scripts/self_check.py b/skills/diagram-design/scripts/self_check.py
-index a5062c8..bcdb083 100644
+index 834a033..43d5a11 100644
 --- a/skills/diagram-design/scripts/self_check.py
 +++ b/skills/diagram-design/scripts/self_check.py
-@@ -488,6 +488,9 @@ def reference_error(tag: str, rel: str, value: str) -> str | None:
+@@ -239,6 +239,10 @@ class DiagramParser(HTMLParser):
+             data.setdefault(key, value)
+         if data.get("id"):
+             self.ids[data["id"]] += 1
++        if tag == "a" and "download" in data:
++            target = data.get("href", "").strip().casefold()
++            if target and not target.startswith(("data:", "https://", "http://", "#")):
++                self.unsafe.append("local download is not portable; embed the attachment or use its confirmed HTTPS URL")
+         if tag in {"base", "embed", "object", "iframe"}:
+             self.unsafe.append(f"<{tag}> is not allowed in a diagram file")
+         for key, value in normalized_attrs:
+@@ -578,6 +582,9 @@ def reference_error(tag: str, rel: str, value: str) -> str | None:
          return None
      if lowered.startswith("javascript:") or lowered.startswith("data:text/html"):
          return f"executable URL on <{tag}>: {stripped[:80]}"
-+    # Navigation links are not resources loaded while rendering the diagram.
-+    if tag == "a" and lowered.startswith(("http://", "https://")):
++    # Navigation links and embedded JSON downloads are not rendering resources.
++    if tag == "a" and lowered.startswith(("http://", "https://", "data:application/json;base64,")):
 +        return None
      remote = lowered.startswith(("http://", "https://", "//")) or (
          ":" in stripped.split("/", 1)[0] and not lowered.startswith("data:")
      )
-@@ -1185,7 +1188,7 @@ def verify(path: Path, offline: bool = False) -> list[str]:
+@@ -1556,7 +1563,7 @@ def verify(path: Path, offline: bool = False) -> list[str]:
          finding = reference_error(tag, rel, value)
          if finding:
              errors.append(finding)
@@ -40,10 +146,10 @@ index a5062c8..bcdb083 100644
              )
 diff --git a/skills/diagram-design/scripts/test_self_check_links.py b/skills/diagram-design/scripts/test_self_check_links.py
 new file mode 100644
-index 0000000..ec98019
+index 0000000..64b57b7
 --- /dev/null
 +++ b/skills/diagram-design/scripts/test_self_check_links.py
-@@ -0,0 +1,76 @@
+@@ -0,0 +1,93 @@
 +#!/usr/bin/env python3
 +"""Check that citation navigation does not weaken single-file resource checks."""
 +
@@ -107,6 +213,23 @@ index 0000000..ec98019
 +                self.assertTrue(any("executable URL" in finding for finding in findings), findings)
 +        findings = subject.verify(self.document('<a href="https://example.org" onclick="alert(1)">Source</a>'))
 +        self.assertTrue(any("executable attribute" in finding for finding in findings), findings)
++
++    def test_embedded_json_evidence_download_passes_offline(self):
++        path = self.document(
++            '<a download="evidence.json" '
++            'href="data:application/json;base64,eyJwYXNzZWQiOjI0fQ==">Evidence</a>'
++        )
++        self.assertEqual(subject.verify(path, offline=True), [])
++
++    def test_local_download_dependencies_are_not_portable(self):
++        for url in ('evidence.json', '/tmp/evidence.json', 'file:///tmp/evidence.json'):
++            with self.subTest(url=url):
++                findings = subject.verify(self.document(f'<a download="evidence.json" href="{url}">Evidence</a>'))
++                self.assertTrue(any('local download is not portable' in finding for finding in findings), findings)
++
++    def test_json_data_is_not_a_rendering_resource(self):
++        findings = subject.verify(self.document('<img src="data:application/json;base64,e30=">'))
++        self.assertTrue(any('non-image data URL' in finding for finding in findings), findings)
 +
 +    def test_remote_css_images_remain_rejected(self):
 +        findings = subject.verify(self.document(head='<style>rect { fill: url(https://example.org/image.svg); }</style>'))

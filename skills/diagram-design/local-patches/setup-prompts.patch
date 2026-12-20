@@ -1,0 +1,125 @@
+diff --git a/skills/diagram-design/SKILL.md b/skills/diagram-design/SKILL.md
+index b06165b..0f3b9b9 100644
+--- a/skills/diagram-design/SKILL.md
++++ b/skills/diagram-design/SKILL.md
+@@ -19,19 +19,18 @@ Fifty-four visual types. Semantic patterns describe behavior; type references de
+ ## 0. First-time setup — style guide gate
+
+-**Before generating your first diagram in a new project, verify the style guide has been customized.**
++Resolve the project `.diagram-design` marker and any active or customized style guide first, following [profiles.md](references/profiles.md). Respect explicit branding instructions and prior choices. Never substitute the default for a missing named profile.
+
+-Do not silently ship default-skinned diagrams into a branded project.
++If [the style guide](references/style-guide.md) is still pristine and no branding is selected, recommend the built-in `default` profile before the first diagram. Wait for the user’s answer in interactive runs:
+
+-First resolve any project `.diagram-design` marker per [`references/profiles.md`](references/profiles.md); a successfully resolved marker selects its profile and bypasses this gate. That reference owns failures, the protected default, and save behavior.
++> I recommend the default profile: warm paper, dark ink, and a restrained coral accent. Use it for this project’s diagrams in this conversation? (Yes/No)
+
+-Open [`references/style-guide.md`](references/style-guide.md) and check the default tokens. If they are still the shipped defaults (paper `#f5f5f5`, ink `#2d3142`, accent `#bf4520`), **pause and ask the user**:
+-
+-> *"This is your first diagram in this project and the style guide is still default. Customize now? Options: (a) website URL, (b) installed skill, (c) local folder/design-system, (d) paste tokens, (e) keep default, (f) load saved profile or shipped preset (blueprint, mono-print, graphite)."*
+-
+-Then branch per the matching section of [`references/onboarding.md`](references/onboarding.md); for **(f)** follow [`references/profiles.md`](references/profiles.md).
++- **Yes:** use the shipped style (option **e**) without editing the guide, saving a profile, or writing a marker. Don't ask again for this project in the same conversation.
++- **No:** ask what branding to use instead. Offer a website, installed skill, local design system, or pasted tokens per [onboarding.md](references/onboarding.md), or a saved profile or preset (`blueprint`, `mono-print`, `graphite`) per [profiles.md](references/profiles.md).
+
+ **Unattended runs** (no user can answer during the run: an autonomous session, batch pipeline, or scheduled agent): do not stall on the question. Take **(e)** without writing a marker or editing `style-guide.md`, and state beside the deliverable that it uses the shipped default skin and can be restyled on request. Never ship it silently. If a user can answer, ask. See [`references/onboarding.md`](references/onboarding.md#unattended-runs).
+
+-**Once the style guide has been customized** (or the user explicitly chose default), skip this gate on later runs. A leading profile header names the copied-in active profile. Without a header, any semantic-role value or typography family differing from shipped defaults means **custom-unsaved**: skip the gate and offer to save it as a profile. All-default tokens with no marker/header trigger the gate. After onboarding, offer to save as a named client profile per `references/profiles.md`.
++### Browser rendering
++
++Before a visual preview, PNG, or PDF, check the renderer as described in [export.md](references/export.md#detection). If Python Playwright is missing, automatically offer the dedicated environment at `~/.venvs/diagram-design/` using the [setup prompt](references/export.md#renderer-setup). Ask separately from branding. Wait for explicit approval before any setup. HTML generation and SVG export alone don't require Playwright.
+
+ ---
+@@ -351,5 +350,5 @@ Every diagram ships in three variants (see `assets/`):
+ 4. If motion is requested, load `animation.md`; for exploration copy only the exploration controller; ordinary static diagrams use no script.
+ 5. Check, then fix from the messages. From this skill's directory, run `python3 scripts/self_check.py <file>` and `python3 scripts/verify_geometry.py <file>`. Each finding names the parts by their labels, gives the measured overlap or distance in px, and says what to move where, for example `'API' (line 41) and 'Cache' overlap by 12x64px - move 'Cache' right 36px (to x=284)`. Apply each fix as written (move the box's text and its connectors with it), then run both again until they report nothing. You do not need the picture for this step.
+-6. Render and look. From this skill's directory, run `python3 scripts/export_png.py <file> <scratch-dir>/preview.png 1` into a temporary folder (scale `1`, so the preview is judged at real size), not beside the deliverable: this preview is not an export. Open the PNG and look for these defects: clipped or overlapping text; a label that sits away from its own connector; a connector crossing a box it does not attach to, or ending in empty space; stacked or converging connectors; uneven gaps between peers; a dense cluster beside an empty band; content cut at the viewBox edge; text too small to read at 100%. Name at least one defect, or say for each item why it does not apply; anything you would have to explain apologetically is a defect. Fix by restructuring before nudging coordinates: change the flow direction, regroup, shorten labels, merge parallel edges. Re-render after fixes, at most twice; when the image is ambiguous about geometry, trust `scripts/verify_geometry.py` over your eyes. If Playwright or its browser is missing, skip the step and write "automated checks passed; not visually reviewed" in your report.
++6. Render and look. From this skill's directory, run `python3 scripts/export_png.py <file> <scratch-dir>/preview.png 1` into a temporary folder (scale `1`, so the preview is judged at real size), not beside the deliverable: this preview is not an export. Open the PNG and look for these defects: clipped or overlapping text; a label that sits away from its own connector; a connector crossing a box it does not attach to, or ending in empty space; stacked or converging connectors; uneven gaps between peers; a dense cluster beside an empty band; content cut at the viewBox edge; text too small to read at 100%. Name at least one defect, or say for each item why it does not apply; anything you would have to explain apologetically is a defect. Fix by restructuring before nudging coordinates: change the flow direction, regroup, shorten labels, merge parallel edges. Re-render after fixes, at most twice; when the image is ambiguous about geometry, trust `scripts/verify_geometry.py` over your eyes. If rendering is unavailable after the setup check (§0), skip the preview. Report the actual automated results and “not visually reviewed.”
+ 7. Run the §9 taste gate.
+
+diff --git a/skills/diagram-design/references/doctor.md b/skills/diagram-design/references/doctor.md
+index 926ef50..b2c7391 100644
+--- a/skills/diagram-design/references/doctor.md
++++ b/skills/diagram-design/references/doctor.md
+@@ -84,7 +84,6 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
+ - The exporter discovers Python Playwright environments and probes Playwright-managed or system Chromium-family browsers, including headless-shell-only installations. Do not duplicate that logic with an active-interpreter import check or browser-cache heuristic.
+ - If the command passes, report the selected Python interpreter, browser, and browser version from its output.
+-- If it fails, mark `warn` and preserve its interpreter-specific install commands or `DIAGRAM_DESIGN_CHROMIUM` override guidance in the fix.
+-- Append the host-specific hint for the resolved profile, in parentheses after
+-  that report, so silent PNG failures get a one-shot fix:
++- If it fails, mark `warn` and explain the diagnostic. For missing Playwright, offer the [dedicated environment](export.md#renderer-setup) as a separate follow-up. If only the browser is missing, mention `DIAGRAM_DESIGN_CHROMIUM` or offer the browser download instead. Keep diagnostics read-only.
++- For a host-managed installation rather than the dedicated environment, include the relevant hint if needed:
+   - `claude-code`: provision it in the Python environment Claude Code invokes, then `/reload-plugins`.
+   - `cowork`: provision it inside the Cowork session environment; sandboxed sessions do not see host-machine packages.
+@@ -236,6 +235,5 @@ Doctor summary: WARN (8 pass, 1 warn, 0 fail)
+
+ Next actions
+-- Install PNG export dependencies: /usr/bin/python3 -m pip install playwright
+-- Install managed Chromium if no system browser is available: /usr/bin/python3 -m playwright install chromium
++- Previews and PNG/PDF exports need Python Playwright. May I create ~/.venvs/diagram-design/ to isolate it from your projects, install Playwright there, and download Chromium only if needed? (Yes/No)
+ - Reload the Claude Code plugin with /reload-plugins. If export still fails after a marketplace install, restart the session.
+ - Re-run: /diagram-design:doctor --strict
+diff --git a/skills/diagram-design/references/export.md b/skills/diagram-design/references/export.md
+index 0878ecb..7315672 100644
+--- a/skills/diagram-design/references/export.md
++++ b/skills/diagram-design/references/export.md
+@@ -5,8 +5,10 @@ Convert a generated diagram HTML file into a portable `.svg` and/or `.png` next
+ ## Trigger
+
+-Load this file when:
++For a scratch preview, use only [Detection](#detection) and [Renderer setup](#renderer-setup) before the render-and-look step. A preview does not authorize a deliverable export.
++
++For exports, load this file when:
+
+ - The user invokes `/diagram-design:export-diagram <html-file>` (the plugin's slash command — defined in `commands/export-diagram.md` at the repo root).
+-- The user asks in natural language to export, save, rasterize, convert, or download a diagram in `.svg` or `.png` form. Typical phrasings:
++- The user asks in natural language to export, save, rasterize, convert, or download a diagram in `.svg`, `.png`, or `.pdf` form. Typical phrasings:
+   - "export this as PNG"
+   - "save as SVG"
+@@ -309,5 +311,27 @@ When Playwright exists in another discovered Python environment, the exporter re
+ The exporter reports the chosen Python interpreter and browser. It never installs packages or downloads browsers. Automatic interpreter discovery applies to the PNG CLI and `--check`, not the PDF exporter or MCP server; invoke those scripts with the intended environment's Python explicitly.
+
+-If Python Playwright is unavailable, surface the exporter's diagnostics and stop. If Playwright is installed but no Chromium-family browser launches, surface its browser setup command and the `DIAGRAM_DESIGN_CHROMIUM` override. Do not replace those diagnostics with a generic import check. PNG rendering uses Python Playwright only; it never falls back to a native image converter.
++Reuse a working renderer. If the check reports missing Python Playwright, offer setup below. If only the browser is missing, don't create another environment. PNG can use an existing Chrome, Chromium, or Edge installation. PDF uses Playwright's default Chromium launch; a successful PNG check with a system browser doesn't prove PDF readiness. For other errors, report the actual failure instead of proposing a reinstall.
++
++### Renderer setup
++
++Offer this once per task when needed. Ask a single yes/no question, not a list of commands or interpreter choices:
++
++> Browser previews and PNG/PDF exports need Python Playwright. A dedicated environment keeps it separate from your projects and system Python. May I create `~/.venvs/diagram-design/`, install Playwright there, and download Chromium only if needed? (Yes/No)
++
++If only Chromium is missing, ask just for that download. If the dedicated environment already exists, verify it first. Offer to install only the missing dependency there, not to recreate it. Never overwrite an unrelated directory or a broken environment.
++
++- **No, no answer, or unattended:** don't install anything or ask again during this task. Continue with available HTML/SVG work and static checks. Identify any skipped preview or unavailable export. Don't substitute another format without agreement.
++- **Yes:** within host permissions, perform the approved setup yourself. Use an installed, Playwright-compatible Python 3.10+ with `venv`. If none is available, report the blocker. Don't install Python, change system or project packages, or modify shell configuration.
++
++After approval, use the selected interpreter in place of `python3` and resolve `<skill-dir>` to the installed skill directory. Skip the creation step for an existing, verified environment. Stop if creation or installation fails. On Windows use the equivalent home directory and `Scripts/python.exe`.
++
++```bash
++VENV="$HOME/.venvs/diagram-design"
++python3 -m venv "$VENV"
++"$VENV/bin/python" -m pip install playwright
++"$VENV/bin/python" "<skill-dir>/scripts/export_png.py" --check
++```
++
++For PNG or preview, try the discovered browsers first. For PDF, run the PDF helper with the selected interpreter. Only if the requested renderer lacks a usable browser and the download was approved, run `"$VENV/bin/python" -m playwright install chromium` (use the selected Playwright interpreter for browser-only setup). Recheck and retry the requested operation. Report the actual result; setup alone isn't a successful render.
+
+ ### Rasterize
+@@ -331,5 +355,5 @@ The helper's overflow release matters for the wide presets. `min-width` equals t
+ ## PDF export procedure
+
+-Render the original HTML with Playwright Chromium into a single-page vector `.pdf` so text stays selectable and lines stay sharp at any zoom level. Reuses the same Playwright detection rule above — never auto-install Playwright.
++Render the original HTML with Playwright Chromium into a single-page vector `.pdf` so text stays selectable and lines stay sharp at any zoom level. Follow [Detection](#detection) and [Renderer setup](#renderer-setup) above. Run the helper with the Python interpreter that has Playwright, not necessarily the shell's `python3`.
+
+ Invoke the packaged helper by its absolute path under the resolved skill directory:
+diff --git a/skills/diagram-design/references/onboarding.md b/skills/diagram-design/references/onboarding.md
+index d5109d3..8bebd9c 100644
+--- a/skills/diagram-design/references/onboarding.md
++++ b/skills/diagram-design/references/onboarding.md
+@@ -38,5 +38,5 @@ Gate-only choices use the same finish:
+
+ - **(d) Manual:** map pasted colors to semantic roles and any supplied fonts to typography roles. Run the Step 3 constraint checks and show the Step 4 diff. In Step 5, apply the approved values to the existing `### Semantic roles` and `## Typography` rows in `style-guide.md`. Then offer to save a named profile.
+-- **(e) Default:** proceed with the shipped skin. To persist that choice for this project, offer to write a `.diagram-design` marker containing exactly `profile: default`; write it only with explicit consent.
++- **(e) Default:** recommend the shipped profile as described in `SKILL.md` §0. Approval selects it for this project in the current conversation only. If the user explicitly requests persistence, follow [profiles.md](profiles.md) for a `.diagram-design` marker containing exactly `profile: default`.
+
+ ---

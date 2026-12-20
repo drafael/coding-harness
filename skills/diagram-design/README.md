@@ -15,7 +15,9 @@ Creates editorial technical and product diagrams as standalone HTML with inline 
 
 This directory vendors the upstream `skills/diagram-design/` subtree plus the local patches documented below. It does not include the upstream Pi prompt templates, so `/export-diagram`, `/import-mermaid`, `/profile`, and `/doctor` are not installed as standalone commands. Invoke `/skill:diagram-design` and request those workflows in natural language instead.
 
-Keep the committed vendor snapshot unchanged. Store custom styles in `~/.diagram-design/profiles/` and select a profile from a project-level `.diagram-design` marker as described in [`references/profiles.md`](references/profiles.md).
+When no branding is configured, the skill suggests the built-in `default` profile. Accept it for this project in the current conversation or decline to choose another style. Accepting doesn't write files.
+
+Keep the committed vendor snapshot unchanged. The skill ships `blueprint`, `mono-print`, and `graphite` presets. Store profiles in `~/.diagram-design/profiles/` and select one with a project-level `.diagram-design` marker. Without a marker, an explicit `load` or `switch` overwrites the installed `references/style-guide.md`. See [`references/profiles.md`](references/profiles.md).
 
 Upstream onboarding temporarily writes `references/style-guide.md` before saving a profile. After onboarding saves the profile and adds the project marker, restore the committed working copy from the `coding-harness` repository root:
 
@@ -31,7 +33,7 @@ The status command should produce no output. The project marker then reads the s
 - Upstream skill: [`skills/diagram-design/`](https://github.com/cathrynlavery/diagram-design/tree/main/skills/diagram-design)
 - Upstream repository: [cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)
 - Live gallery: [cathrynlavery.github.io/diagram-design](https://cathrynlavery.github.io/diagram-design/)
-- Vendored upstream commit: [`bba73a8115d619bf7b48256b1bf81d5351f26463`](https://github.com/cathrynlavery/diagram-design/commit/bba73a8115d619bf7b48256b1bf81d5351f26463)
+- Vendored upstream commit: [`95425ddeaa260935288e498ac36f1a8a7cbd90e6`](https://github.com/cathrynlavery/diagram-design/commit/95425ddeaa260935288e498ac36f1a8a7cbd90e6)
 
 ## Credits
 
@@ -43,6 +45,8 @@ The status command should produce no output. The project marker then reads the s
 The upstream skill is distributed under the MIT License. See [`LICENSE`](LICENSE) for the retained notice and [`THIRD_PARTY_LICENSES.md`](THIRD_PARTY_LICENSES.md) for bundled asset attribution.
 
 ## Local patches
+
+The local skill metadata stays at `2.7`. Use the vendored commit above to identify the upstream snapshot, not the upstream plugin version.
 
 ### Playwright discovery
 
@@ -64,7 +68,9 @@ PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_self_check_links.py
 
 #### Dedicated Python environment
 
-Keep tool dependencies outside projects and the vendored skill. Create the shared environment with a Playwright-supported Python 3.10+ interpreter; this example uses an already-installed `python3.13`:
+If a preview or export needs Python Playwright and the skill can't find it, the agent offers to create `~/.venvs/diagram-design/`. One approval lets the agent install Playwright there, download Chromium only if needed, and retry. Decline to continue without browser rendering. This choice is separate from branding. See [Renderer setup](references/export.md#renderer-setup) and [the local setup patch](local-patches/setup-prompts.patch).
+
+For manual setup, use a Playwright-supported Python 3.10+ interpreter. This example uses an already-installed `python3.13`:
 
 ```bash
 VENV="$HOME/.venvs/diagram-design"
@@ -76,11 +82,13 @@ python3.13 -m venv "$VENV"
 
 The PNG exporter discovers this environment after project virtual environments and before other interpreters on `PATH`, so activation or shell-configuration changes are unnecessary. From this skill directory, run `python3 scripts/export_png.py --check` to confirm the selected interpreter and managed browser.
 
-For PDF export and the MCP server, explicitly invoke their scripts with `"$VENV/bin/python"`; PNG's interpreter discovery does not apply to those scripts. Keep the selected Playwright version and its matching managed Chromium together for reproducible rendering. Setup is manual: exporters never install packages or browsers automatically.
+For PDF export and the MCP server, explicitly invoke their scripts with `"$VENV/bin/python"`; PNG's interpreter discovery does not apply to those scripts. Keep the selected Playwright version and its matching managed Chromium together for reproducible rendering. The exporters themselves never install packages or browsers.
 
 ### Evidence links
 
-[`local-patches/evidence-links.patch`](local-patches/evidence-links.patch) adds a taste-gate check for clickable requirement/source URLs and commit IDs in generated HTML evidence sections. It prefers confirmed, revision-pinned repository links over local paths and requires an explanation when a link cannot be established. When installed, `verify-and-show-evidence` supplies the detailed link rules. The patch also lets ordinary HTTP(S) navigation links pass `self_check.py` while retaining its restrictions on remote assets and executable URLs; the link tests above cover those boundaries. Check actual anchors and their targets; the PNG preview cannot establish clickability.
+[`local-patches/evidence-links.patch`](local-patches/evidence-links.patch) adds a taste-gate check for clickable requirement/source URLs and commit IDs in generated HTML evidence sections. It prefers confirmed, revision-pinned repository links over local paths and requires an explanation when a link cannot be established. When installed, `verify-and-show-evidence` supplies the detailed link rules. Check actual anchors and their targets; the PNG preview cannot establish clickability.
+
+The patch includes [engineering report guidance](references/engineering-reports.md). It lets `self_check.py` accept HTTP(S) navigation links and embedded JSON downloads while rejecting local sidecar downloads, remote assets, and executable URLs. The link tests above cover these cases.
 
 ### Sequence activations
 

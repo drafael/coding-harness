@@ -1,8 +1,19 @@
 diff --git a/skills/diagram-design/references/doctor.md b/skills/diagram-design/references/doctor.md
-index 28d4228..6631128 100644
+index 215c460..926ef50 100644
 --- a/skills/diagram-design/references/doctor.md
 +++ b/skills/diagram-design/references/doctor.md
-@@ -41,11 +41,11 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
+@@ -48,7 +48,9 @@ An explicit `--host` value always wins over detection.
+
+ ## Install channel resolution
+
+-Classify how the resolved installation arrived, and report the evidence. A
++If the skill includes `local-patches/` and the `coding-harness` README, treat it as a vendored copy (`copied`). For updates, follow “Update from upstream” in that README instead of replacing the directory or running a plugin update. This preserves the local patches.
++
++Otherwise classify how the resolved installation arrived, and report the evidence. A
+ path under a host plugin directory (`.claude/plugins`, `.codex/plugins`,
+ `.cursor/plugins`, or a `plugin-cache` segment) is `marketplace` before any
+ other rule: the marketplace packages the repository root, so those installs
+@@ -78,10 +80,10 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
  - `fail` if version is below 3.10.
 
  2. Playwright availability for PNG export
@@ -10,32 +21,51 @@ index 28d4228..6631128 100644
 -- Verify the default headless Chromium can launch in that interpreter and close it after the probe. This includes a supported headless-shell-only installation; the full Chromium executable path is not required for default PNG export. Bound browser startup to 5 seconds and the subprocess probe to 10 seconds, then terminate the owned probe tree on timeout. Windows tree cleanup and parent reaping each have an additional 2-second limit; report cleanup failures as warnings.
 -- If missing, mark `warn` and report that the host environment must provision
 -  an approved Playwright installation and compatible browser.
--- Never auto-install dependencies.
 +- Resolve `scripts/export_png.py` from the installed skill root and run it with the selected Python interpreter and `--check`.
 +- The exporter discovers Python Playwright environments and probes Playwright-managed or system Chromium-family browsers, including headless-shell-only installations. Do not duplicate that logic with an active-interpreter import check or browser-cache heuristic.
 +- If the command passes, report the selected Python interpreter, browser, and browser version from its output.
 +- If it fails, mark `warn` and preserve its interpreter-specific install commands or `DIAGRAM_DESIGN_CHROMIUM` override guidance in the fix.
+ - Append the host-specific hint for the resolved profile, in parentheses after
+   that report, so silent PNG failures get a one-shot fix:
+   - `claude-code`: provision it in the Python environment Claude Code invokes, then `/reload-plugins`.
+@@ -91,7 +93,7 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
+   - `pi`: provision it in the interpreter Pi uses, then `/reload`.
+ - When the install channel is `marketplace`, also advise restarting the session
+   so the host reloads the plugin environment.
+-- Never auto-install dependencies.
 +- Never auto-install dependencies or download a browser.
 
- 3. Expected script presence (maintainer-checkout mode only)
- - Verify these repository scripts exist:
-@@ -120,11 +120,12 @@ Always print:
+ 3. Host profile and install channel
+ - Report the resolved host profile and install channel with their evidence.
+@@ -106,8 +108,7 @@ Run all checks in this order and report each as `pass`, `warn`, or `fail`.
+     mirror when a plugin version-bump PR merges to its default branch.
+   - `git` + `pi` — `pi update --extensions`, then `/reload` in an open session.
+   - `git` (other hosts) — `git pull` in the checkout, then reload the skill.
+-  - `copied` — replace the copied `skills/diagram-design` directory from a
+-    newer checkout (for `cursor`, re-running the agent install also works).
++  - `copied` — for the `coding-harness` snapshot, use the vendored README's update procedure. Otherwise replace the copied `skills/diagram-design` directory from a newer checkout (for `cursor`, re-running the agent install also works).
+   - `maintainer-checkout` — `git pull` and re-run the CONTRIBUTING gates.
+ - This check is informational (`pass`); it exists so warn/fail checks can
+   reference a concrete recipe.
+@@ -228,12 +229,14 @@ Always print:
  ```text
- Doctor summary: WARN (6 pass, 2 warn, 0 fail)
+ Doctor summary: WARN (8 pass, 1 warn, 0 fail)
  [PASS] Python 3.11.9 found at /usr/bin/python3
 -[WARN] Playwright package not found in active interpreter
 +[WARN] No Python Playwright installation discovered
- [PASS] scripts/verify-drawio-import.py present
+ [PASS] Host profile: claude-code (environment variable CLAUDECODE is set). Install channel: marketplace (...)
+ [PASS] Installed plugin manifest version is 2.6.165 (SKILL.md metadata.version 2.6 matches at MAJOR.MINOR). Confirm the active plugin version your host reports ...
  ...
 
  Next actions
--- Provision an approved PNG export renderer, then re-run the doctor check
+-- Provision an approved Playwright renderer in the host environment, then re-run this check. (Provision it in the same Python environment Claude Code invokes, then run /reload-plugins so the session picks it up. If PNG export still fails after a marketplace install, restart the session so the host reloads the plugin environment.)
 +- Install PNG export dependencies: /usr/bin/python3 -m pip install playwright
 +- Install managed Chromium if no system browser is available: /usr/bin/python3 -m playwright install chromium
++- Reload the Claude Code plugin with /reload-plugins. If export still fails after a marketplace install, restart the session.
  - Re-run: /diagram-design:doctor --strict
  ```
 diff --git a/skills/diagram-design/references/export.md b/skills/diagram-design/references/export.md
-index 42a8335..6bb5cc1 100644
+index 694a7db..0878ecb 100644
 --- a/skills/diagram-design/references/export.md
 +++ b/skills/diagram-design/references/export.md
 @@ -287,36 +287,36 @@ Tools that don't fetch remote fonts at import time (offline Illustrator, some Fi

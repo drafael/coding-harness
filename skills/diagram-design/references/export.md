@@ -4,10 +4,12 @@ Convert a generated diagram HTML file into a portable `.svg` and/or `.png` next 
 
 ## Trigger
 
-Load this file when:
+For a scratch preview, use only [Detection](#detection) and [Renderer setup](#renderer-setup) before the render-and-look step. A preview does not authorize a deliverable export.
+
+For exports, load this file when:
 
 - The user invokes `/diagram-design:export-diagram <html-file>` (the plugin's slash command — defined in `commands/export-diagram.md` at the repo root).
-- The user asks in natural language to export, save, rasterize, convert, or download a diagram in `.svg` or `.png` form. Typical phrasings:
+- The user asks in natural language to export, save, rasterize, convert, or download a diagram in `.svg`, `.png`, or `.pdf` form. Typical phrasings:
   - "export this as PNG"
   - "save as SVG"
   - "give me a PNG of that diagram"
@@ -46,7 +48,7 @@ Numeric character references in text and attributes follow HTML decoding, includ
 2. Extract the **first** top-level `<svg ...>...</svg>` element. Skip HTML comments, `<script>` and `<style>` content, then count `<svg` openings and `</svg>` closings (a self-closing `<svg .../>` does not open one) and stop when the count returns to zero. Read quoted attribute values whole so a `>` or `/>` inside one does not end the tag. A non-greedy regex stops at a nested icon's `</svg>` and truncates the diagram. Most generated diagrams have only one top-level SVG; if there are multiple, the first is the diagram (gallery files are an exception — see *Edge cases*).
 3. Make it standalone:
    - Ensure the opening tag has `xmlns="http://www.w3.org/2000/svg"`. Add it if missing. The SVG namespace must belong to the root SVG element; a namespace on a descendant does not satisfy it. An explicit incompatible root namespace is refused.
-   - Ensure a `viewBox` is present. The skill's templates always include one; warn the user if absent rather than guessing.
+   - Validate the root `viewBox`. If both `width` and `height` attributes are absent, copy the third and fourth viewBox values into those attributes on the standalone root. For example, `viewBox="-10 20 880 904"` supplies `width="880" height="904"`. Preserve the viewBox, nested SVGs, and any authored sizing, including a single dimension.
    - Preserve `role="img"`, `aria-labelledby`, and the first-child `<title>` / `<desc>` exactly as authored.
    - Rewrite HTML-only attribute syntax as XML: a valueless attribute (`<g data-motion-item>`) becomes `data-motion-item=""`, and an unquoted value gets double quotes. Known named HTML character references in labels and attributes become equivalent XML-safe text (for example, `&nbsp;` becomes a nonbreaking space). HTML's legacy names such as `&copy` and `&nbsp` also decode without the semicolon, except inside an attribute value when the next character is a letter, digit, or `=`, as browsers do. Decode once and escape XML delimiters; already escaped references remain escaped. Comments, CDATA and raw style/script content stay as written; style/script opening-tag attributes follow the same reference conversion as other attributes.
    - Make comments valid XML. Inside each `<!-- ... -->` outside CDATA, turn every `--` into `- -` and add a space after a body that ends in `-`. Refuse a comment that a browser closes before the next `-->` (`<!-->`, `<!--->`, or one containing `--!>`): the markup after it is live, and rewriting the comment would hide it.
@@ -308,7 +310,29 @@ When Playwright exists in another discovered Python environment, the exporter re
 
 The exporter reports the chosen Python interpreter and browser. It never installs packages or downloads browsers. Automatic interpreter discovery applies to the PNG CLI and `--check`, not the PDF exporter or MCP server; invoke those scripts with the intended environment's Python explicitly.
 
-If Python Playwright is unavailable, surface the exporter's diagnostics and stop. If Playwright is installed but no Chromium-family browser launches, surface its browser setup command and the `DIAGRAM_DESIGN_CHROMIUM` override. Do not replace those diagnostics with a generic import check. PNG rendering uses Python Playwright only; it never falls back to a native image converter.
+Reuse a working renderer. If the check reports missing Python Playwright, offer setup below. If only the browser is missing, don't create another environment. PNG can use an existing Chrome, Chromium, or Edge installation. PDF uses Playwright's default Chromium launch; a successful PNG check with a system browser doesn't prove PDF readiness. For other errors, report the actual failure instead of proposing a reinstall.
+
+### Renderer setup
+
+Offer this once per task when needed. Ask a single yes/no question, not a list of commands or interpreter choices:
+
+> Browser previews and PNG/PDF exports need Python Playwright. A dedicated environment keeps it separate from your projects and system Python. May I create `~/.venvs/diagram-design/`, install Playwright there, and download Chromium only if needed? (Yes/No)
+
+If only Chromium is missing, ask just for that download. If the dedicated environment already exists, verify it first. Offer to install only the missing dependency there, not to recreate it. Never overwrite an unrelated directory or a broken environment.
+
+- **No, no answer, or unattended:** don't install anything or ask again during this task. Continue with available HTML/SVG work and static checks. Identify any skipped preview or unavailable export. Don't substitute another format without agreement.
+- **Yes:** within host permissions, perform the approved setup yourself. Use an installed, Playwright-compatible Python 3.10+ with `venv`. If none is available, report the blocker. Don't install Python, change system or project packages, or modify shell configuration.
+
+After approval, use the selected interpreter in place of `python3` and resolve `<skill-dir>` to the installed skill directory. Skip the creation step for an existing, verified environment. Stop if creation or installation fails. On Windows use the equivalent home directory and `Scripts/python.exe`.
+
+```bash
+VENV="$HOME/.venvs/diagram-design"
+python3 -m venv "$VENV"
+"$VENV/bin/python" -m pip install playwright
+"$VENV/bin/python" "<skill-dir>/scripts/export_png.py" --check
+```
+
+For PNG or preview, try the discovered browsers first. For PDF, run the PDF helper with the selected interpreter. Only if the requested renderer lacks a usable browser and the download was approved, run `"$VENV/bin/python" -m playwright install chromium` (use the selected Playwright interpreter for browser-only setup). Recheck and retry the requested operation. Report the actual result; setup alone isn't a successful render.
 
 ### Rasterize
 
@@ -330,7 +354,7 @@ The helper's overflow release matters for the wide presets. `min-width` equals t
 
 ## PDF export procedure
 
-Render the original HTML with Playwright Chromium into a single-page vector `.pdf` so text stays selectable and lines stay sharp at any zoom level. Reuses the same Playwright detection rule above — never auto-install Playwright.
+Render the original HTML with Playwright Chromium into a single-page vector `.pdf` so text stays selectable and lines stay sharp at any zoom level. Follow [Detection](#detection) and [Renderer setup](#renderer-setup) above. Run the helper with the Python interpreter that has Playwright, not necessarily the shell's `python3`.
 
 Invoke the packaged helper by its absolute path under the resolved skill directory:
 
