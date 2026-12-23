@@ -35,11 +35,9 @@ test("standard schedules distinct automatically graded cases and keeps the smoke
   for (const trace of traces) {
     const prompt = promptFor(standard.find((t) => t.id === trace.id)!);
     expect(prompt).not.toContain("Expected output:");
-    const actual = execFileSync(
-      process.execPath,
-      ["--input-type=module", "-e", trace.source],
-      { encoding: "utf8" },
-    );
+    const actual = execFileSync(process.execPath, ["--input-type=module", "-e", trace.source], {
+      encoding: "utf8",
+    });
     expect(JSON.parse(actual)).toStrictEqual(trace.expected);
   }
 });
@@ -93,9 +91,9 @@ test("no conclusion from ceiling scores or from counting repeated answers as new
     "Task advantage on this suite: pi · gpt-6-luna",
   );
   expect(conclusions(full, comparison)[0]).toContain("0.0313");
-  expect(
-    conclusions(full, { ...comparison, harness: ["pi", "codex"] })[0],
-  ).toContain("Inconclusive");
+  expect(conclusions(full, { ...comparison, harness: ["pi", "codex"] })[0]).toContain(
+    "Inconclusive",
+  );
   expect(conclusions(outcomes(0, 10), comparison)[0]).toContain(
     "Task advantage on this suite: pi · gpt-6.2-sol",
   );
@@ -105,15 +103,10 @@ test("missing, unconfirmed and duplicated pairs cannot support a lead", () => {
   const first = full[0]!,
     rest = full.slice(1);
   expect(conclusions(rest, comparison)[0]).toContain("Inconclusive");
-  expect(
-    conclusions(
-      [...rest, { ...first, verified: "unconfirmed" }],
-      comparison,
-    )[0],
-  ).toContain("Inconclusive");
-  expect(conclusions([...rest, rest[0]!], comparison)[0]).toContain(
+  expect(conclusions([...rest, { ...first, verified: "unconfirmed" }], comparison)[0]).toContain(
     "Inconclusive",
   );
+  expect(conclusions([...rest, rest[0]!], comparison)[0]).toContain("Inconclusive");
   expect(conclusions(full, { ...comparison, suite: "smoke" })).toEqual([]);
 });
 
@@ -128,21 +121,15 @@ const solutions = {
       num = BigInt(i + f) * 100n;
     const q = num / scale,
       r = (num % scale) * 2n;
-    return String(
-      sign * (q + BigInt(r > scale || (r === scale && q % 2n === 1n))),
-    );
+    return String(sign * (q + BigInt(r > scale || (r === scale && q % 2n === 1n))));
   },
   allocate([n, ws]: [number, number[]]) {
     const total = ws.reduce((a, b) => a + BigInt(b), 0n);
     const p = ws.map((w) => BigInt(Math.abs(n)) * BigInt(w));
     const shares = p.map((x) => Number(x / total));
     const left = Math.abs(n) - shares.reduce((a, b) => a + b);
-    const order = ws
-      .map((_, i) => i)
-      .sort((a, b) => Number((p[b]! % total) - (p[a]! % total)));
-    return shares.map(
-      (s, i) => (s + Number(order.indexOf(i) < left)) * Math.sign(n),
-    );
+    const order = ws.map((_, i) => i).sort((a, b) => Number((p[b]! % total) - (p[a]! % total)));
+    return shares.map((s, i) => (s + Number(order.indexOf(i) < left)) * Math.sign(n));
   },
   version([s, t]: [string, string]) {
     function parts(v: string) {
@@ -205,8 +192,7 @@ const solutions = {
     if (!path.startsWith("/") || /~(?![01])/.test(path)) return [];
     for (const token of path.slice(1).split("/")) {
       const key = token.replaceAll("~1", "/").replaceAll("~0", "~");
-      if (!root || typeof root !== "object" || !Object.hasOwn(root, key))
-        return [];
+      if (!root || typeof root !== "object" || !Object.hasOwn(root, key)) return [];
       if (Array.isArray(root) && !/^(0|[1-9]\d*)$/.test(key)) return [];
       root = Reflect.get(root, key);
     }
@@ -248,9 +234,7 @@ const solutions = {
     return [max, when];
   },
   subtract([open, closed]: [Span[], Span[]]) {
-    const dates = [...new Set([...open, ...closed].flat())].sort(
-      (a, b) => a - b,
-    );
+    const dates = [...new Set([...open, ...closed].flat())].sort((a, b) => a - b);
     const out: Span[] = [];
     for (const [i, t] of dates.slice(0, -1).entries()) {
       const covers = ([s, e]: Span) => s <= t && t < e;
@@ -265,8 +249,7 @@ const solutions = {
   rolling([w, k, events]: [number, number, [number, string][]]) {
     const accepted: [number, string][] = [];
     return events.map(([t, u]) => {
-      if (accepted.filter(([s, v]) => v === u && s > t - w).length >= k)
-        return false;
+      if (accepted.filter(([s, v]) => v === u && s > t - w).length >= k) return false;
       accepted.push([t, u]);
       return true;
     });
@@ -288,12 +271,7 @@ const solutions = {
     const accepted: number[] = [];
     events.forEach(([t, a, b], i) => {
       if (
-        !accepted.some(
-          (j) =>
-            events[j]![0] + ttl > t &&
-            events[j]![1] === a &&
-            events[j]![2] === b,
-        )
+        !accepted.some((j) => events[j]![0] + ttl > t && events[j]![1] === a && events[j]![2] === b)
       )
         accepted.push(i);
     });
@@ -349,9 +327,7 @@ const solutions = {
       out = [];
     if (edges.flat().some((n) => !pending.has(n))) return null;
     while (pending.size) {
-      const next = [...pending].find(
-        (n) => !edges.some(([a, b]) => n === a && pending.has(b)),
-      );
+      const next = [...pending].find((n) => !edges.some(([a, b]) => n === a && pending.has(b)));
       if (next === undefined) return null;
       pending.delete(next);
       out.push(next);
@@ -386,8 +362,7 @@ const solutions = {
       group = new Map(ids.map((x) => [x, x]));
     for (const [a, b] of edges) {
       const source = group.get(a)!;
-      for (const x of ids)
-        if (group.get(x) === source) group.set(x, group.get(b)!);
+      for (const x of ids) if (group.get(x) === source) group.set(x, group.get(b)!);
     }
     return [...Map.groupBy(ids, (x) => group.get(x)).values()];
   },
@@ -395,9 +370,7 @@ const solutions = {
     function merge(base: unknown, p: unknown): unknown {
       if (!p || typeof p !== "object" || Array.isArray(p)) return p;
       const m = new Map(
-        Object.entries(
-          base && typeof base === "object" && !Array.isArray(base) ? base : {},
-        ),
+        Object.entries(base && typeof base === "object" && !Array.isArray(base) ? base : {}),
       );
       for (const [k, v] of Object.entries(p))
         if (v === null) m.delete(k);
@@ -406,24 +379,16 @@ const solutions = {
     }
     return merge(target, patch);
   },
-  cursor([rows, cursor, n]: [
-    [number, string][],
-    [number, string] | null,
-    number,
-  ]) {
+  cursor([rows, cursor, n]: [[number, string][], [number, string] | null, number]) {
     return rows
-      .filter(
-        ([t, id]) =>
-          !cursor || t < cursor[0] || (t === cursor[0] && id > cursor[1]),
-      )
+      .filter(([t, id]) => !cursor || t < cursor[0] || (t === cursor[0] && id > cursor[1]))
       .sort(([s, a], [t, b]) => t - s || (a < b ? -1 : 1))
       .slice(0, n)
       .map((r) => r[1]);
   },
   reconcile(events: [string, number, string | null][]) {
     const result = new Map<string, string | null>();
-    for (const [k, , v] of [...events].sort((a, b) => a[1] - b[1]))
-      result.set(k, v);
+    for (const [k, , v] of [...events].sort((a, b) => a[1] - b[1])) result.set(k, v);
     return [...result.keys()]
       .sort()
       .filter((k) => result.get(k) !== null)
@@ -449,9 +414,8 @@ const solutions = {
   },
 };
 
-test.runIf(process.platform === "darwin")(
-  "executor canaries pass before replay",
-  () => isolationCheck(),
+test.runIf(process.platform === "darwin")("executor canaries pass before replay", () =>
+  isolationCheck(),
 );
 
 test.runIf(process.platform === "darwin").each(standard)(
@@ -467,9 +431,7 @@ test.runIf(process.platform === "darwin").each(standard)(
         const files = trace
           ? { "output.json": JSON.stringify(valid ? trace.expected : []) }
           : {
-              "solution.ts": valid
-                ? source
-                : "export function solve(){return null;}",
+              "solution.ts": valid ? source : "export function solve(){return null;}",
             };
         const { observation } = observe(
           w,
@@ -482,9 +444,7 @@ test.runIf(process.platform === "darwin").each(standard)(
           expect(observation.actual).toStrictEqual(
             problems.find((p) => p.id === task.id)!.examples.map((e) => e[1]),
           );
-        expect(grade(w.dir, observation, task).grade).toBe(
-          valid ? "passed" : "failed",
-        );
+        expect(grade(w.dir, observation, task).grade).toBe(valid ? "passed" : "failed");
       } finally {
         w.cleanup();
       }

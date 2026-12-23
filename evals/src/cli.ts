@@ -28,10 +28,7 @@ async function main() {
             account: "unverified",
           });
         } catch (e) {
-          console.error(
-            h,
-            e instanceof Error ? redact(e.message) : "Unavailable",
-          );
+          console.error(h, e instanceof Error ? redact(e.message) : "Unavailable");
           process.exitCode = 1;
         }
       }
@@ -57,9 +54,7 @@ async function main() {
         model: v.model?.split(","),
         effort: v.effort?.split(","),
         suite: v.suite ?? "smoke",
-        profile: v.profile?.includes(",")
-          ? v.profile.split(",")
-          : (v.profile ?? "controlled"),
+        profile: v.profile?.includes(",") ? v.profile.split(",") : (v.profile ?? "controlled"),
         instructionsAt: v["instructions-at"],
         repeat: Number(v.repeat ?? 1),
         seconds: Number(v.seconds ?? 120),
@@ -73,8 +68,7 @@ async function main() {
         args,
         options: { plan: string, approve: string },
       });
-      if (!v.plan || !v.approve)
-        throw Error("Required: --plan PATH --approve SHA256");
+      if (!v.plan || !v.approve) throw Error("Required: --plan PATH --approve SHA256");
       const p = approve(v.plan, v.approve);
       const stop = new AbortController();
       const cancel = () => stop.abort();
@@ -94,8 +88,7 @@ async function main() {
         args,
         options: { run: string, format: string, ratings: string },
       });
-      if (v.format && v.format !== "html")
-        throw Error("Only HTML reports are supported");
+      if (v.format && v.format !== "html") throw Error("Only HTML reports are supported");
       generate(join(root, "runs", z.uuid().parse(v.run)), v.ratings);
       break;
     }

@@ -8,6 +8,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
+    "format": "prettier --write src tests browser grader report.css package.json tsconfig*.json README.md",
+    "format:check": "prettier --check src tests browser grader report.css package.json tsconfig*.json README.md",
     "test": "vitest run tests/",
     "test:browser": "vitest run browser/"
   },

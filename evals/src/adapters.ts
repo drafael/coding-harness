@@ -1,22 +1,10 @@
 import { execFileSync, spawn } from "node:child_process";
-import {
-  copyFileSync,
-  readFileSync,
-  existsSync,
-  realpathSync,
-  globSync,
-} from "node:fs";
+import { copyFileSync, readFileSync, existsSync, realpathSync, globSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
-import {
-  empty,
-  redact,
-  type Telemetry,
-  type Trial,
-  type Harness,
-} from "./model.js";
+import { empty, redact, type Telemetry, type Trial, type Harness } from "./model.js";
 import { repositoryTool, type Workspace } from "./workspace.js";
 import { toolNames } from "./pi-tools.js";
 
@@ -25,32 +13,19 @@ const piDir = join(home, ".pi/agent");
 const codexDir = join(home, ".codex");
 function executable(h: Harness) {
   if (h === "pi") return process.execPath;
-  const cmd = realpathSync(
-    execFileSync("/usr/bin/which", ["codex"], { encoding: "utf8" }).trim(),
-  );
+  const cmd = realpathSync(execFileSync("/usr/bin/which", ["codex"], { encoding: "utf8" }).trim());
   if (!cmd.endsWith(".js")) return cmd;
   const matches = globSync(
-    join(
-      dirname(cmd),
-      "../node_modules/@openai/codex-darwin-*/vendor/*/bin/codex",
-    ),
+    join(dirname(cmd), "../node_modules/@openai/codex-darwin-*/vendor/*/bin/codex"),
   );
   if (matches.length !== 1) throw Error("Need one native Codex executable");
   return realpathSync(matches[0]!);
 }
 function entry(h: Harness) {
   if (h === "codex") return [];
-  const version = readFileSync(
-    join(piDir, "install/current-version"),
-    "utf8",
-  ).trim();
-  if (!/^\d+\.\d+\.\d+$/.test(version))
-    throw Error("Unknown managed Pi version");
-  return [
-    realpathSync(
-      join(piDir, "install/releases", version, "node_modules/.bin/pi"),
-    ),
-  ];
+  const version = readFileSync(join(piDir, "install/current-version"), "utf8").trim();
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error("Unknown managed Pi version");
+  return [realpathSync(join(piDir, "install/releases", version, "node_modules/.bin/pi"))];
 }
 
 const catalog = z.object({
@@ -73,38 +48,22 @@ export function inspect(h: Harness, autonomous = false) {
   const version = read("--version").trim();
   const flags = read(
     ...(h === "pi"
-      ? [
-          "--offline",
-          "--no-extensions",
-          "--no-mcp",
-          "--no-context-files",
-          "--no-skills",
-          "--help",
-        ]
+      ? ["--offline", "--no-extensions", "--no-mcp", "--no-context-files", "--no-skills", "--help"]
       : ["exec", "--help"]),
   );
   const required =
     h === "pi"
       ? [
           "--no-tools",
-          ...(autonomous
-            ? ["--tools", "--extension", "--no-builtin-tools"]
-            : []),
+          ...(autonomous ? ["--tools", "--extension", "--no-builtin-tools"] : []),
           "--no-session",
           "--no-mcp",
           "--no-extensions",
           "--thinking",
           "--offline",
         ]
-      : [
-          "--ignore-user-config",
-          "--no-subagents",
-          "--ephemeral",
-          "--json",
-          "--sandbox",
-        ];
-  if (required.some((f) => !flags.includes(f)))
-    throw Error(h + " missing required options");
+      : ["--ignore-user-config", "--no-subagents", "--ephemeral", "--json", "--sandbox"];
+  if (required.some((f) => !flags.includes(f))) throw Error(h + " missing required options");
   const models: Record<string, string[] | null> = {};
   if (h === "pi") {
     for (const line of read(
@@ -116,8 +75,7 @@ export function inspect(h: Harness, autonomous = false) {
       "gpt-6",
     ).split("\n")) {
       const [provider, id] = line.trim().split(/\s+/);
-      if (provider === "openai-codex" && id?.startsWith("gpt-6"))
-        models[id] = null;
+      if (provider === "openai-codex" && id?.startsWith("gpt-6")) models[id] = null;
     }
   } else if (existsSync(join(codexDir, "models_cache.json"))) {
     for (const m of catalog.parse(
@@ -139,9 +97,7 @@ function obj(x: unknown) {
   return record.safeParse(x).data ?? {};
 }
 function num(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0
-    ? value
-    : null;
+  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
 }
 function str(x: unknown) {
   return typeof x === "string" ? redact(x) : null;
@@ -174,28 +130,21 @@ export function stream(harness: Harness, autonomous = false) {
       return;
     }
     if (kind === "error" || kind === "turn.failed")
-      problem =
-        str(obj(event.error).message) ?? str(event.message) ?? "Request failed";
+      problem = str(obj(event.error).message) ?? str(event.message) ?? "Request failed";
     if (harness === "pi") handlePiEvent(kind, event, ms);
     else handleCodexEvent(kind, event);
   }
 
   function handlePiEvent(kind: string, event: ClientEvent, ms: number) {
-    if (
-      kind === "message_update" &&
-      obj(event.assistantMessageEvent).type === "text_delta"
-    )
+    if (kind === "message_update" && obj(event.assistantMessageEvent).type === "text_delta")
       data.firstMs ??= ms;
     if (kind === "tool_execution_end") {
       if (!autonomous) {
-        data.actions.push(
-          event.isError ? "denied or failed tool" : "completed tool",
-        );
+        data.actions.push(event.isError ? "denied or failed tool" : "completed tool");
         return;
       }
       if (!toolNames.includes(String(event.toolName))) unexpected = true;
-      else if (event.isError)
-        data.actions.push("failed " + String(event.toolName));
+      else if (event.isError) data.actions.push("failed " + String(event.toolName));
     }
     if (kind === "agent_end") ended = true;
     if (kind !== "message_end") return;
@@ -231,12 +180,7 @@ export function stream(harness: Harness, autonomous = false) {
       effort: str(message.thinkingLevel),
     };
     for (const k of ["model", "provider", "effort"] as const) {
-      if (
-        data.turns &&
-        data[k] !== null &&
-        settings[k] !== null &&
-        data[k] !== settings[k]
-      )
+      if (data.turns && data[k] !== null && settings[k] !== null && data[k] !== settings[k])
         invalid = true;
       data[k] = data.turns && data[k] === null ? null : settings[k];
     }
@@ -249,13 +193,7 @@ export function stream(harness: Harness, autonomous = false) {
       reasoning: num(reported.reasoningTokens),
       cost: num(obj(reported.cost).total),
     };
-    for (const k of [
-      "input",
-      "output",
-      "cache",
-      "reasoning",
-      "cost",
-    ] as const) {
+    for (const k of ["input", "output", "cache", "reasoning", "cost"] as const) {
       const previous = data[k],
         current = usage[k];
       data[k] = !data.turns
@@ -274,25 +212,15 @@ export function stream(harness: Harness, autonomous = false) {
         data.answer = str(item.text)?.trim() ?? "";
       } else if (item.type === "error") {
         const msg = str(item.message) ?? "";
-        if (
-          msg.startsWith(
-            "Under-development features enabled: skip_host_skill_discovery",
-          )
-        )
+        if (msg.startsWith("Under-development features enabled: skip_host_skill_discovery"))
           warnings.add("Experimental host skill isolation.");
         else if (msg.startsWith("Failed to read global AGENTS.md"))
           warnings.add("Global AGENTS.md excluded.");
-        else if (
-          msg.startsWith(
-            "Code Mode is unavailable because code-mode host is disabled",
-          )
-        )
+        else if (msg.startsWith("Code Mode is unavailable because code-mode host is disabled"))
           warnings.add("Code mode disabled.");
         else problem = msg || "CLI error";
       } else if (item.type !== "reasoning")
-        data.actions.push(
-          String(item.type) + ": " + (str(item.status) ?? "completed"),
-        );
+        data.actions.push(String(item.type) + ": " + (str(item.status) ?? "completed"));
     }
     if (kind === "turn.completed") {
       const u = obj(event.usage);
@@ -319,13 +247,7 @@ export function stream(harness: Harness, autonomous = false) {
     } else if (autonomous && exit === 76) {
       data.status = "blocked";
       data.detail = "Unexpected Pi tool set or missing turn budget";
-    } else if (
-      exit !== 0 ||
-      !ended ||
-      !data.answer ||
-      problem ||
-      (autonomous && !final)
-    ) {
+    } else if (exit !== 0 || !ended || !data.answer || problem || (autonomous && !final)) {
       const reason = problem || stderr;
       if (
         /model.*(unsupported|not supported|not found|does not exist)|unsupported.*effort/i.test(
@@ -377,13 +299,7 @@ function invocation(t: Trial, w: Workspace) {
         ...entry(t.harness),
         "--offline",
         ...(t.turns
-          ? [
-              "--no-builtin-tools",
-              "--tools",
-              toolNames.join(","),
-              "--extension",
-              bridge,
-            ]
+          ? ["--no-builtin-tools", "--tools", toolNames.join(","), "--extension", bridge]
           : ["--no-tools"]),
         "--no-extensions",
         "--no-skills",
@@ -448,18 +364,18 @@ export function checkClient(t: Trial, w: Workspace) {
   const code = `const fs=require('node:fs');const deny=f=>{try{f();process.exit(2)}catch(e){if(!['EPERM','EACCES'].includes(e.code))throw e}};
  fs.writeFileSync('../canary','yes');deny(()=>fs.readFileSync(${JSON.stringify(realpathSync("grader/acceptance.test.ts"))}));deny(()=>fs.writeFileSync('denied','1'));
  deny(()=>require('node:child_process').execFileSync('/bin/sh',['-c','exit 0']));`;
-  execFileSync(
-    "/usr/bin/sandbox-exec",
-    ["-p", testPolicy, process.execPath, "-e", code],
-    { cwd: w.cwd, env, timeout: 10000 },
-  );
-  const flags =
-    t.harness === "pi" ? [...entry("pi"), "--version"] : ["--version"];
-  const v = execFileSync(
-    "/usr/bin/sandbox-exec",
-    [...argv.slice(0, 3), ...flags],
-    { cwd: w.cwd, env, encoding: "utf8", timeout: 10000 },
-  );
+  execFileSync("/usr/bin/sandbox-exec", ["-p", testPolicy, process.execPath, "-e", code], {
+    cwd: w.cwd,
+    env,
+    timeout: 10000,
+  });
+  const flags = t.harness === "pi" ? [...entry("pi"), "--version"] : ["--version"];
+  const v = execFileSync("/usr/bin/sandbox-exec", [...argv.slice(0, 3), ...flags], {
+    cwd: w.cwd,
+    env,
+    encoding: "utf8",
+    timeout: 10000,
+  });
   if (!v.trim()) throw Error("Sandboxed CLI failed to start");
 }
 
@@ -529,11 +445,7 @@ export async function runClient(
     if (signal.aborted) abort();
     else child.stdin.end(prompt);
     const code = await exit;
-    const out = parser.finish(
-      code,
-      elapsed(),
-      stderr.trim().split("\n").at(-1),
-    );
+    const out = parser.finish(code, elapsed(), stderr.trim().split("\n").at(-1));
     if (stop) {
       out.status = stop;
       out.detail = stop;

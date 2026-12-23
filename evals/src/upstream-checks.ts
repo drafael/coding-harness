@@ -1,11 +1,5 @@
 // Cases below are independent public-API replays, not upstream build scripts.
-function replay(
-  setup: string,
-  name: string,
-  body: string,
-  expected: unknown,
-  entry = "index",
-) {
+function replay(setup: string, name: string, body: string, expected: unknown, entry = "index") {
   // Match query-core's extensionless imports and XState's production condition.
   const driver = `import {registerHooks} from 'node:module';
 registerHooks({resolve(spec,ctx,next){
@@ -428,12 +422,11 @@ async function replace(times, callers, fail = false) {
 }
 `;
 export const sharedFetchChecks = [
-  replay(
-    shared,
-    "two callers joined before a replacement",
-    `return replace(1,2)`,
-    [["fresh", "fresh"], 2, "fresh"],
-  ),
+  replay(shared, "two callers joined before a replacement", `return replace(1,2)`, [
+    ["fresh", "fresh"],
+    2,
+    "fresh",
+  ]),
   replay(
     shared,
     "coalesce normal successes and failures",
@@ -450,12 +443,11 @@ return [await replace(0, 2), await replace(0, 2, true)];
     4,
     "fresh",
   ]),
-  replay(
-    shared,
-    "propagate the final error to all waiters",
-    `return replace(2,2,true)`,
-    [["offline", "offline"], 3, "seed"],
-  ),
+  replay(shared, "propagate the final error to all waiters", `return replace(2,2,true)`, [
+    ["offline", "offline"],
+    3,
+    "seed",
+  ]),
 ];
 
 // XState #5967. No expression interpreter is needed for the assignments.
@@ -485,12 +477,10 @@ function sequence(actions, extra = {}) {
 }
 `;
 export const contextComposeChecks = [
-  replay(
-    context,
-    "preserve exit updates across a transition",
-    `return sequence([assign({b:2})])`,
-    { a: 1, b: 2 },
-  ),
+  replay(context, "preserve exit updates across a transition", `return sequence([assign({b:2})])`, {
+    a: 1,
+    b: 2,
+  }),
   replay(
     context,
     "later writes override earlier ones",
@@ -597,11 +587,7 @@ async function change(update, phase) {
 }
 `;
 const switched = [[0, false, []], 0, [3, true, [3, "done:3"]]];
-const kept = [
-  [2, true, [2, "done:2"]],
-  0,
-  [3, true, [2, "done:2", 3, "done:3"]],
-];
+const kept = [[2, true, [2, "done:2"]], 0, [3, true, [2, "done:2", 3, "done:3"]]];
 export const storageSwitchChecks = [
   replay(
     switching,
@@ -815,13 +801,7 @@ export const nestedNotifyChecks = [
     [1, [1, 0]],
     "vanilla",
   ),
-  replay(
-    nested,
-    "no change to the derived value",
-    `return write('batch')`,
-    [0, []],
-    "vanilla",
-  ),
+  replay(nested, "no change to the derived value", `return write('batch')`, [0, []], "vanilla"),
   replay(
     nested,
     "unsubscribe without a replacement",

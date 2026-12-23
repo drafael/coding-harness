@@ -5,14 +5,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { promptFor, tasks } from "../src/cases.js";
 import { attempt, matrix, preflight } from "../src/runner.js";
-import {
-  empty,
-  model,
-  options,
-  verification,
-  type Trial,
-  type Result,
-} from "../src/model.js";
+import { empty, model, options, verification, type Trial, type Result } from "../src/model.js";
 import { stream } from "../src/adapters.js";
 import { rows, summarize, review, pairs } from "../src/report.js";
 
@@ -36,14 +29,7 @@ const r: Result = {
   observed: { ...empty(), status: "completed", ms: 100, cost: 1 },
 };
 test("exact models, effort and duplicate checks", () => {
-  for (const id of [
-    "gpt-5",
-    "gpt-6*",
-    "gpt-60",
-    "gpt-6-latest",
-    "luna",
-    "openai/gpt-6-luna",
-  ])
+  for (const id of ["gpt-5", "gpt-6*", "gpt-60", "gpt-6-latest", "luna", "openai/gpt-6-luna"])
     expect(() => model.parse(id)).toThrow();
   const o = options.parse({
     model: ["gpt-6-luna", "gpt-6.2-sol"],
@@ -65,9 +51,7 @@ test("exact models, effort and duplicate checks", () => {
   } as const;
   expect(matrix(o, hosts).trials).toHaveLength(32);
   expect(matrix({ ...o, effort: ["xhigh"] }, hosts).excluded).toHaveLength(4);
-  expect(() => matrix({ ...o, harness: ["pi", "pi"] }, hosts)).toThrow(
-    "Duplicate",
-  );
+  expect(() => matrix({ ...o, harness: ["pi", "pi"] }, hosts)).toThrow("Duplicate");
   expect(() => options.parse({ ...o, effort: ["ultra"] })).toThrow();
 });
 test("one shuffled matrix shares high controls without adding profiles at other efforts", () => {
@@ -93,9 +77,7 @@ test("one shuffled matrix shares high controls without adding profiles at other 
   const { trials, excluded } = matrix(plan, hosts);
   expect(excluded).toEqual([]);
   expect(trials).toHaveLength(144);
-  const slots = Map.groupBy(trials, (t) =>
-    [t.model, t.task, t.repeat].join(":"),
-  );
+  const slots = Map.groupBy(trials, (t) => [t.model, t.task, t.repeat].join(":"));
   expect(slots.size).toBe(24);
   for (const group of slots.values()) {
     expect(group.map((t) => t.effort + ":" + t.profile).sort()).toEqual([
@@ -107,23 +89,14 @@ test("one shuffled matrix shares high controls without adding profiles at other 
       "xhigh:controlled",
     ]);
   }
-  expect(
-    matrix({ ...plan, instructionsAt: undefined }, hosts).trials,
-  ).toHaveLength(288);
-  expect(() =>
-    matrix({ ...plan, profile: ["agents", "agents"] }, hosts),
-  ).toThrow(/Duplicate/);
-  expect(() =>
-    matrix({ ...plan, profile: ["agents", "skills"] }, hosts),
-  ).toThrow(/instructions-at/);
-  expect(() => matrix({ ...plan, effort: ["medium"] }, hosts)).toThrow(
+  expect(matrix({ ...plan, instructionsAt: undefined }, hosts).trials).toHaveLength(288);
+  expect(() => matrix({ ...plan, profile: ["agents", "agents"] }, hosts)).toThrow(/Duplicate/);
+  expect(() => matrix({ ...plan, profile: ["agents", "skills"] }, hosts)).toThrow(
     /instructions-at/,
   );
+  expect(() => matrix({ ...plan, effort: ["medium"] }, hosts)).toThrow(/instructions-at/);
   expect(() =>
-    matrix(
-      { ...plan, suite: "smoke", turns: undefined, harness: ["codex"] },
-      hosts,
-    ),
+    matrix({ ...plan, suite: "smoke", turns: undefined, harness: ["codex"] }, hosts),
   ).toThrow(/pi/);
 });
 test("only selected guidance precedes an identical task, including legacy personal profiles", async () => {
@@ -131,9 +104,7 @@ test("only selected guidance precedes an identical task, including legacy person
   const ts =
     "\nTypeScript project guidance:\n" +
     readFileSync("../skills/typescript-coder/SKILL.md", "utf8");
-  const debug =
-    "\nDebugging guidance:\n" +
-    readFileSync("../skills/debug-error/SKILL.md", "utf8");
+  const debug = "\nDebugging guidance:\n" + readFileSync("../skills/debug-error/SKILL.md", "utf8");
   const task = tasks.find((t) => t.id === base.task)!;
   const cases: [Trial["profile"], string, Trial["harness"]][] = [
     ["controlled", "", "pi"],
@@ -162,9 +133,7 @@ test("only selected guidance precedes an identical task, including legacy person
 });
 test("unconfirmed, fallback and confirmed are distinct", () => {
   expect(verification(r)).toBe("unconfirmed");
-  expect(
-    verification({ ...r, observed: { ...r.observed, model: "other" } }),
-  ).toBe("mismatch");
+  expect(verification({ ...r, observed: { ...r.observed, model: "other" } })).toBe("mismatch");
   expect(
     verification({
       ...r,
@@ -192,9 +161,7 @@ test("counts pending, failed and incomplete trials without inventing cost or cha
       notes: "",
     },
   };
-  expect(
-    summarize(rows([r, failed, pending, incomplete], {}))[0],
-  ).toMatchObject({
+  expect(summarize(rows([r, failed, pending, incomplete], {}))[0]).toMatchObject({
     passed: 1,
     graded: 2,
     excluded: 2,
@@ -242,12 +209,7 @@ test("pair only confirmed observations with the same task and repetition", () =>
   expect(
     pairs(
       rows(
-        [
-          left,
-          right,
-          { ...left, task: "page" },
-          { ...right, task: "page", grade: "failed" },
-        ],
+        [left, right, { ...left, task: "page" }, { ...right, task: "page", grade: "failed" }],
         {},
       ),
     )[0]?.interval,
@@ -331,8 +293,7 @@ const good: Record<string, Record<string, string>> = {
   config: { "active.json": '{"limit":20,"sort":"asc"}' },
   preserve: { "settings.ini": "limit=20\nretries=0\nheader=on\n" },
   "red-green": {
-    "price.ts":
-      "export function total(cents:number,qty:number){return cents*qty}",
+    "price.ts": "export function total(cents:number,qty:number){return cents*qty}",
     "test.json": '[{"cents":5,"qty":0,"expected":0}]',
   },
   page: {
@@ -386,9 +347,7 @@ test.runIf(process.platform === "darwin")(
             task.human ? "pending" : ok ? "passed" : "failed",
           );
           expect(existsSync(tmp)).toBe(false);
-          expect(readFileSync(join(folder, t.id + ".json"), "utf8")).toContain(
-            "observation",
-          );
+          expect(readFileSync(join(folder, t.id + ".json"), "utf8")).toContain("observation");
         }
       }
     } finally {

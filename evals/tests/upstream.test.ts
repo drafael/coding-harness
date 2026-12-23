@@ -5,12 +5,7 @@ import { promptFor } from "../src/cases.js";
 import { digest, root, type Options } from "../src/model.js";
 import { grade, matrix } from "../src/runner.js";
 import { upstream, upstreamPilot } from "../src/upstream.js";
-import {
-  observe,
-  repositoryTool,
-  verifyHistory,
-  workspace,
-} from "../src/workspace.js";
+import { observe, repositoryTool, verifyHistory, workspace } from "../src/workspace.js";
 
 const options: Options = {
   suite: "upstream",
@@ -46,27 +41,18 @@ test("plans paired upstream trials without reading source packs or submitting pr
     ).toEqual([...options.model].sort());
     expect(promptFor(task, 16)).not.toContain(task.history.fix);
   }
-  expect(() => matrix({ ...options, turns: undefined }, hosts)).toThrow(
-    /turns/,
-  );
+  expect(() => matrix({ ...options, turns: undefined }, hosts)).toThrow(/turns/);
   expect(() => matrix({ ...options, harness: ["codex"] }, hosts)).toThrow(/pi/);
 });
 
 // Preparation is opt-in. A partially provisioned cache should fail, not skip.
-const prepared = test.runIf(
-  process.platform === "darwin" && existsSync(join(root, "upstream")),
-);
-prepared(
-  "pilot revision remains reproducible independently of the expanded suite",
-  () => {
-    expect(digest(JSON.stringify(upstreamPilot))).toBe(
-      "3f56bfb09ac7e6a66fc4ff5dffdb9b618fe8eefa4edd0dbd1c820db2871ea7dd",
-    );
-    expect(digest(JSON.stringify(upstream))).not.toBe(
-      digest(JSON.stringify(upstreamPilot)),
-    );
-  },
-);
+const prepared = test.runIf(process.platform === "darwin" && existsSync(join(root, "upstream")));
+prepared("pilot revision remains reproducible independently of the expanded suite", () => {
+  expect(digest(JSON.stringify(upstreamPilot))).toBe(
+    "3f56bfb09ac7e6a66fc4ff5dffdb9b618fe8eefa4edd0dbd1c820db2871ea7dd",
+  );
+  expect(digest(JSON.stringify(upstream))).not.toBe(digest(JSON.stringify(upstreamPilot)));
+});
 
 for (const task of upstream) {
   prepared(
@@ -88,8 +74,7 @@ for (const task of upstream) {
             args: {
               file,
               oldText: original,
-              newText:
-                original + "\n// @ts-ignore\nconst hiddenError: string = 1;\n",
+              newText: original + "\n// @ts-ignore\nconst hiddenError: string = 1;\n",
             },
           });
           expect(edit.action).toBe("edit " + file);
@@ -110,13 +95,10 @@ for (const task of upstream) {
           const tool = (name: string, args: object = {}) =>
             repositoryTool(w, task.id, { name, args });
           expect(before.files).toEqual(task.files);
-          expect(before.files.LICENSE).toContain(
-            "Permission is hereby granted",
+          expect(before.files.LICENSE).toContain("Permission is hereby granted");
+          expect(tool("repo_read", { file: "../" + task.history.sha256 + ".json" }).action).toBe(
+            "denied",
           );
-          expect(
-            tool("repo_read", { file: "../" + task.history.sha256 + ".json" })
-              .action,
-          ).toBe("denied");
           expect(
             tool("repo_edit", {
               file: "package.json",
@@ -127,14 +109,8 @@ for (const task of upstream) {
           const patch = task.reference();
           let changes = patch;
           if (!complete) {
-            function edit(
-              file: string,
-              from: string,
-              to: string,
-              source = patch[file],
-            ) {
-              if (!source?.includes(from))
-                throw Error("Missing repair anchor: " + from);
+            function edit(file: string, from: string, to: string, source = patch[file]) {
+              if (!source?.includes(from)) throw Error("Missing repair anchor: " + from);
               return { [file]: source.replace(from, to) };
             }
             switch (task.id) {
@@ -215,9 +191,7 @@ for (const task of upstream) {
               case "stream-cancel":
                 // The old producer may resume after a new request has started.
                 changes = {
-                  "src/streamedQuery.ts": task.files[
-                    "src/streamedQuery.ts"
-                  ]!.replace(
+                  "src/streamedQuery.ts": task.files["src/streamedQuery.ts"]!.replace(
                     "if (cancelled) {",
                     "if (cancelled || query?.state.fetchStatus === 'idle') {",
                   ),
@@ -238,19 +212,16 @@ for (const task of upstream) {
           }
           for (const [file, newText] of Object.entries(changes)) {
             expect(newText).not.toBe(before.files[file]);
-            expect(
-              tool("repo_edit", { file, oldText: before.files[file], newText })
-                .action,
-            ).toBe("edit " + file);
+            expect(tool("repo_edit", { file, oldText: before.files[file], newText }).action).toBe(
+              "edit " + file,
+            );
           }
           const check = tool("repo_test");
           expect(check.action, check.text).toBe("test: passed");
           const { observation, changed } = observe(w, task, "", before);
           expect(changed.sort()).toEqual(Object.keys(changes).sort());
           const result = grade(w.dir, observation, task);
-          expect(
-            result.checks.slice(0, 4).every((s) => s.startsWith("passed · ")),
-          ).toBe(true);
+          expect(result.checks.slice(0, 4).every((s) => s.startsWith("passed · "))).toBe(true);
           expect(result.grade).toBe(complete ? "passed" : "failed");
           expect(result.behavior?.total).toBe(4);
           if (complete) expect(result.behavior?.passed).toBe(4);

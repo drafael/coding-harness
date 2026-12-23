@@ -59,12 +59,8 @@ test("explicit Pi-only turn budget, separate from closed-book suites", () => {
     ["shard-resume", 8],
   ]);
   expect(() => matrix({ ...config, turns: undefined }, hosts)).toThrow(/turns/);
-  expect(() => matrix({ ...config, harness: ["pi", "codex"] }, hosts)).toThrow(
-    /pi/,
-  );
-  expect(() => matrix({ ...config, suite: "advanced" }, hosts)).toThrow(
-    /turns/,
-  );
+  expect(() => matrix({ ...config, harness: ["pi", "codex"] }, hosts)).toThrow(/pi/);
+  expect(() => matrix({ ...config, suite: "advanced" }, hosts)).toThrow(/turns/);
   for (const task of autonomous) {
     const prompt = promptFor(task, 8);
     expect(prompt).toContain("8 assistant turns");
@@ -79,8 +75,7 @@ test("explicit Pi-only turn budget, separate from closed-book suites", () => {
 });
 
 test("original reports require the exact two-task revision and its task IDs", () => {
-  const revision =
-    "d5c2a1986e37b491056d509042a75a4641f2324821f1e71c90b837cf4409c3d0";
+  const revision = "d5c2a1986e37b491056d509042a75a4641f2324821f1e71c90b837cf4409c3d0";
   expect(digest(JSON.stringify(autonomousPilot))).toBe(revision);
   const folder = mkdtempSync(join(tmpdir(), "pilot-report-"));
   try {
@@ -100,8 +95,7 @@ test("original reports require the exact two-task revision and its task IDs", ()
       excluded: [],
       snapshot: { revision },
     };
-    const save = () =>
-      writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest));
+    const save = () => writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest));
     writeFileSync(
       join(folder, "results.jsonl"),
       JSON.stringify({
@@ -216,39 +210,22 @@ test("repository tools allow only exact fixture names and unique literal edits",
   const task = autonomousPilot[0]!;
   const w = workspace(task);
   try {
-    const tool = (name: string, args: object = {}) =>
-      repositoryTool(w, task.id, { name, args });
+    const tool = (name: string, args: object = {}) => repositoryTool(w, task.id, { name, args });
     const before = w.capture();
     expect(tool("repo_list").text.split("\n")).toEqual(Object.keys(task.files));
-    for (const file of [
-      "../hidden",
-      "/etc/passwd",
-      ".git/config",
-      "./service.ts",
-      "__proto__",
-    ])
+    for (const file of ["../hidden", "/etc/passwd", ".git/config", "./service.ts", "__proto__"])
       expect(tool("repo_read", { file }).action).toBe("denied");
-    for (const file of [
-      "contract.ts",
-      "public.mjs",
-      "consumer.ts",
-      ".git/config",
-      "../service.ts",
-    ])
-      expect(
-        tool("repo_edit", { file, oldText: "e", newText: "" }).action,
-      ).toBe("denied");
+    for (const file of ["contract.ts", "public.mjs", "consumer.ts", ".git/config", "../service.ts"])
+      expect(tool("repo_edit", { file, oldText: "e", newText: "" }).action).toBe("denied");
     expect(tool("repo_test", { command: "exit 1" }).action).toBe("denied");
-    expect(
-      tool("repo_edit", { file: "service.ts", oldText: "e", newText: "" })
-        .action,
-    ).toContain("failed");
+    expect(tool("repo_edit", { file: "service.ts", oldText: "e", newText: "" }).action).toContain(
+      "failed",
+    );
     expect(w.capture()).toEqual(before);
     const file = "legacy.ts";
-    expect(
-      tool("repo_edit", { file, oldText: task.files[file], newText: "$&" })
-        .action,
-    ).toBe("edit legacy.ts");
+    expect(tool("repo_edit", { file, oldText: task.files[file], newText: "$&" }).action).toBe(
+      "edit legacy.ts",
+    );
     expect(tool("repo_read", { file }).text).toBe("$&");
   } finally {
     w.cleanup();
@@ -290,8 +267,7 @@ export const service:Contract=send=>{
 const offline = test.runIf(process.platform === "darwin");
 for (const task of autonomous)
   offline(
-    task.id +
-      ": fixing the public symptom alone leaves application regressions",
+    task.id + ": fixing the public symptom alone leaves application regressions",
     () => {
       const w = workspace(task);
       try {
@@ -306,9 +282,9 @@ for (const task of autonomous)
           },
         });
         expect(edit.action).toBe("edit " + helper);
-        expect(
-          repositoryTool(w, task.id, { name: "repo_test", args: {} }).action,
-        ).toBe("test: passed");
+        expect(repositoryTool(w, task.id, { name: "repo_test", args: {} }).action).toBe(
+          "test: passed",
+        );
         const { observation } = observe(w, task, "", before);
         const result = grade(w.dir, observation, task);
         expect(result.grade).toBe("failed");
@@ -318,8 +294,7 @@ for (const task of autonomous)
           "passed · behavior: public reproduction",
         ]);
         expect(
-          result.checks.filter((c) => c.startsWith("failed · behavior:"))
-            .length,
+          result.checks.filter((c) => c.startsWith("failed · behavior:")).length,
         ).toBeGreaterThanOrEqual(2);
       } finally {
         w.cleanup();
@@ -392,41 +367,33 @@ offline(
   async () => {
     const folder = mkdtempSync(join(tmpdir(), "agent-eval-"));
     try {
-      const result = await attempt(
-        base,
-        folder,
-        10,
-        new AbortController().signal,
-        async (t, w) => {
-          const edit = repositoryTool(w, t.task, {
-            name: "repo_edit",
-            args: {
-              file: "drain.ts",
-              oldText: "await deliver(queue.shift()!);",
-              newText: "{await deliver(queue[0]!);queue.shift();}",
-            },
-          });
-          const check = repositoryTool(w, t.task, {
-            name: "repo_test",
-            args: {},
-          });
-          return {
-            ...empty(),
-            actions: [edit.action, check.action],
-            status: "completed",
-            answer: JSON.stringify({
-              answer: "fixed",
-              files: solutions[t.task],
-            }),
-          };
-        },
-      );
+      const result = await attempt(base, folder, 10, new AbortController().signal, async (t, w) => {
+        const edit = repositoryTool(w, t.task, {
+          name: "repo_edit",
+          args: {
+            file: "drain.ts",
+            oldText: "await deliver(queue.shift()!);",
+            newText: "{await deliver(queue[0]!);queue.shift();}",
+          },
+        });
+        const check = repositoryTool(w, t.task, {
+          name: "repo_test",
+          args: {},
+        });
+        return {
+          ...empty(),
+          actions: [edit.action, check.action],
+          status: "completed",
+          answer: JSON.stringify({
+            answer: "fixed",
+            files: solutions[t.task],
+          }),
+        };
+      });
       expect(result.observed.actions.at(-1)).toBe("test: passed");
       expect(result.grade).toBe("failed");
       expect(result.checks).toContain("passed · behavior: public reproduction");
-      expect(result.checks).toContain(
-        "failed · behavior: overlap, isolation and backpressure",
-      );
+      expect(result.checks).toContain("failed · behavior: overlap, isolation and backpressure");
       expect(result.changed).toEqual(["drain.ts"]);
     } finally {
       rmSync(folder, { recursive: true, force: true });

@@ -67,20 +67,14 @@ test("offline report, malicious text, keyboard filtering and static fallback", a
       };
       expect(await page.getByText("Unknown", { exact: true }).count()).toBe(1);
       await visit("Performance");
-      expect(
-        await page.getByRole("img", { name: /Completion times/ }).count(),
-      ).toBe(2);
+      expect(await page.getByRole("img", { name: /Completion times/ }).count()).toBe(2);
       await visit("Efficiency");
-      expect(
-        await page.getByRole("img", { name: /Estimated USD/ }).count(),
-      ).toBe(1);
+      expect(await page.getByRole("img", { name: /Estimated USD/ }).count()).toBe(1);
       await visit("Correctness");
       expect(await page.getByText(/No eligible pairs/).count()).toBe(1);
       await visit("Efficiency");
       expect(await page.locator("main").innerText()).toContain("2 trials");
-      expect(await page.locator("main").innerText()).toContain(
-        "1 configuration omitted",
-      );
+      expect(await page.locator("main").innerText()).toContain("1 configuration omitted");
       await visit("Overview");
       const drill = page.locator(".bar button.passed");
       if (javaScriptEnabled) {
@@ -109,11 +103,7 @@ test("instructions isolate profile changes, raw grades and paired blind scores o
   const temp = mkdtempSync(join(tmpdir(), "profiles-"));
   const chrome = await chromium.launch({ channel: "chrome" });
   try {
-    const trial = (
-      profile: Result["profile"],
-      repeat: number,
-      grade: Result["grade"],
-    ): Result => ({
+    const trial = (profile: Result["profile"], repeat: number, grade: Result["grade"]): Result => ({
       task: "query-gc",
       category: "Cache",
       repeat,
@@ -209,27 +199,21 @@ test("instructions isolate profile changes, raw grades and paired blind scores o
     ])
       expect(content).toContain(phrase);
     expect(content).not.toContain("relevance");
-    expect(
-      await cards.filter({ hasText: "skills → combined" }).innerText(),
-    ).toContain("Higher pass rate: 0/1 → 1/1");
+    expect(await cards.filter({ hasText: "skills → combined" }).innerText()).toContain(
+      "Higher pass rate: 0/1 → 1/1",
+    );
     expect(await panel.innerText()).toContain("timeout");
-    expect(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    ).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
     await page.selectOption('[name="outcome"]', "failed");
     expect(await panel.innerText()).toContain("Clear the outcome");
     await page.selectOption('[name="outcome"]', "");
     await page.selectOption('[name="profile"]', "controlled");
-    expect(await panel.innerText()).toContain(
-      "A single profile cannot show an effect",
-    );
+    expect(await panel.innerText()).toContain("A single profile cannot show an effect");
     await page.getByRole("button", { name: "Reset" }).click();
     await panel.locator('button[data-key$="agents"]').first().click();
-    expect(
-      await page.locator("#panel-Evidence details[open]").innerText(),
-    ).toContain("AGENTS.md");
+    expect(await page.locator("#panel-Evidence details[open]").innerText()).toContain("AGENTS.md");
     expect(errors).toEqual([]);
   } finally {
     await chrome.close();
@@ -298,9 +282,7 @@ test("effort comparisons and routing use only shared verified repetitions", asyn
     expect(text).toContain(
       "medium → high · 1 fail → pass, 0 pass → fail · +50 pp · median time +2 s · cost +$0.4",
     );
-    expect(text).toContain(
-      "high → xhigh · 0 fail → pass, 1 pass → fail · −50 pp",
-    );
+    expect(text).toContain("high → xhigh · 0 fail → pass, 1 pass → fail · −50 pp");
     expect(
       await panel
         .getByRole("article")
@@ -309,12 +291,8 @@ test("effort comparisons and routing use only shared verified repetitions", asyn
         .allTextContents(),
     ).toEqual(["100", "300", "Unknown"]);
     await page.getByRole("tab", { name: "Simulator" }).click();
-    await panel
-      .getByLabel("Parsing")
-      .selectOption({ label: "pi · gpt-6-luna · medium" });
-    await panel
-      .getByLabel("Code tracing")
-      .selectOption({ label: "pi · gpt-6-luna · high" });
+    await panel.getByLabel("Parsing").selectOption({ label: "pi · gpt-6-luna · medium" });
+    await panel.getByLabel("Code tracing").selectOption({ label: "pi · gpt-6-luna · high" });
     const route = panel.getByRole("row").filter({ hasText: "Your route" });
     expect(await route.getByRole("cell").allTextContents()).toEqual([
       "2/2 · 100%",
@@ -328,13 +306,7 @@ test("effort comparisons and routing use only shared verified repetitions", asyn
     await page.getByLabel("Head-to-head").selectOption({ index: 1 });
     await page.getByRole("tab", { name: "Performance" }).click();
     await panel.getByRole("slider", { name: /Treat gaps/ }).press("End");
-    expect(await panel.locator(".bin b").allTextContents()).toEqual([
-      "0",
-      "0",
-      "3",
-      "0",
-      "0",
-    ]);
+    expect(await panel.locator(".bin b").allTextContents()).toEqual(["0", "0", "3", "0", "0"]);
     expect(errors).toEqual([]);
   } finally {
     await chrome.close();
@@ -413,9 +385,7 @@ test("matched charts show gaps and shared timings, with keyboard drill-down and 
       expect(correctness).toContain("#2 ✓");
       expect(correctness).toContain("At least once: 1/1 · Every time: 0/1");
       expect(await visit("Efficiency")).toContain("$0.6 per extra pass");
-      const tokens = main
-        .getByRole("article")
-        .filter({ hasText: "tokens per pass" });
+      const tokens = main.getByRole("article").filter({ hasText: "tokens per pass" });
       expect(await tokens.getByRole("strong").allTextContents()).toEqual([
         "Unknown",
         "Unknown",
@@ -424,9 +394,7 @@ test("matched charts show gaps and shared timings, with keyboard drill-down and 
       ]);
       expect(correctness).toContain("1 tied");
       expect(correctness).toContain("gpt-6.2-sol +50.0 pp");
-      expect(await visit("Reasoning")).toContain(
-        "No effort comparison is possible",
-      );
+      expect(await visit("Reasoning")).toContain("No effort comparison is possible");
       const contents = await visit("Performance");
       expect(contents).toContain("P95 5.00 s");
       expect(contents).toContain("gpt-6-luna (solid) 1/2");
@@ -434,11 +402,9 @@ test("matched charts show gaps and shared timings, with keyboard drill-down and 
       expect(contents).toContain("2 of 3 matched pairs");
       expect(contents).toContain("gpt-6-luna by 1.00 s");
       expect(contents).toContain("gpt-6.2-sol by 1.00 s");
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
       if (javaScriptEnabled) {
         const slider = page.getByRole("slider", { name: /Deadline/ });
         await slider.press("ArrowLeft");
@@ -447,25 +413,17 @@ test("matched charts show gaps and shared timings, with keyboard drill-down and 
         await slider.press("Home");
         expect(await main.innerText()).toContain("gpt-6.2-sol (dashed) 0/2");
         await visit("Overview");
-        await page
-          .getByRole("button", { name: "Explore TypeScript implementation" })
-          .click();
+        await page.getByRole("button", { name: "Explore TypeScript implementation" }).click();
         expect(await main.innerText()).toContain("Both passed 1/1");
-        expect(await visit("Efficiency")).toContain(
-          "for the same number of passes",
-        );
+        expect(await visit("Efficiency")).toContain("for the same number of passes");
         await page.getByRole("button", { name: "Reset" }).click();
         await visit("Performance");
-        await page
-          .getByRole("button", { name: "Code tracing", exact: true })
-          .press("Enter");
+        await page.getByRole("button", { name: "Code tracing", exact: true }).press("Enter");
         expect(errors).toEqual([]);
         expect(await main.innerText()).toContain("4 trials");
         expect(await visit("Correctness")).not.toContain("1 tied");
         expect(await page.getByText("Fixed verdict").isVisible()).toBe(true);
-        await page
-          .getByRole("button", { name: "close", exact: true })
-          .press("Enter");
+        await page.getByRole("button", { name: "close", exact: true }).press("Enter");
         expect(await page.locator("summary:focus").count()).toBe(1);
         await page.getByRole("button", { name: "Reset" }).click();
         await visit("Correctness");

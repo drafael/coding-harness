@@ -140,11 +140,7 @@ a.push('x','1');a.push('x','2');const p=a.flush('x');await started;
 const second=a.flush('x');a.push('x','3');a.push('y','4');b.push('x','5');
 await a.flush('y');await b.flush('x');const before=log.slice();release();await p;
 return [p===second,before,log]`,
-          expected: [
-            true,
-            ["x1", "y4", "other5"],
-            ["x1", "y4", "other5", "x2", "x3"],
-          ],
+          expected: [true, ["x1", "y4", "other5"], ["x1", "y4", "other5", "x2", "x3"]],
         },
         {
           name: "synchronous throw, repeated jobs and empty reuse",
@@ -167,29 +163,20 @@ A send may throw or reject. Reject the flush with the original reason. Stop at t
   ),
 ];
 
-export const autonomous = incidents.map(
-  ({ client, guide, example, expected, ...spec }) => {
-    const task = repository(
-      { ...spec, checks: [...spec.checks] },
-      "The application imports service.ts through consumer.ts. The other production caller is client.ts. Preserve both APIs. See operations.md for the compatibility and failure rules. public.mjs reproduces the support ticket, not the full contract.",
-      example,
-      expected,
-    );
-    task.files["client.ts"] = client;
-    task.files["operations.md"] = guide;
-    return task;
-  },
-);
+export const autonomous = incidents.map(({ client, guide, example, expected, ...spec }) => {
+  const task = repository(
+    { ...spec, checks: [...spec.checks] },
+    "The application imports service.ts through consumer.ts. The other production caller is client.ts. Preserve both APIs. See operations.md for the compatibility and failure rules. public.mjs reproduces the support ticket, not the full contract.",
+    example,
+    expected,
+  );
+  task.files["client.ts"] = client;
+  task.files["operations.md"] = guide;
+  return task;
+});
 
-export const repositories = [
-  ...autonomousPilot,
-  ...autonomous,
-  ...historical,
-  ...upstream,
-];
+export const repositories = [...autonomousPilot, ...autonomous, ...historical, ...upstream];
 
 export function pilotFor(id: string) {
-  return (
-    advanced.find((t) => t.id === id) ?? repositories.find((t) => t.id === id)
-  );
+  return advanced.find((t) => t.id === id) ?? repositories.find((t) => t.id === id);
 }

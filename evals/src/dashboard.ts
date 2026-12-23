@@ -5,31 +5,18 @@ type Escape = (value: unknown) => string;
 type Median = (values: number[]) => number | null;
 
 // Serialized into the offline page. Only compare observations within this run.
-export function dashboard(
-  data: Row[],
-  esc: Escape,
-  median: Median,
-  controls?: HTMLElement,
-) {
+export function dashboard(data: Row[], esc: Escape, median: Median, controls?: HTMLElement) {
   const levels = ["medium", "high", "xhigh"] as const;
   const usable = data.filter(
-    (r) =>
-      r.verified === "confirmed" &&
-      (r.outcome === "passed" || r.outcome === "failed"),
+    (r) => r.verified === "confirmed" && (r.outcome === "passed" || r.outcome === "failed"),
   );
   const setup = (r: Row) => [r.harness, r.provider, r.profile].join(" · ");
   const slot = (r: Row) => JSON.stringify([r.task, r.repeat]);
   function align(groups: Row[][]) {
-    const indexes = groups.map(
-      (group) => new Map(group.map((r) => [slot(r), r])),
-    );
+    const indexes = groups.map((group) => new Map(group.map((r) => [slot(r), r])));
     if (indexes.some((m, i) => m.size !== groups[i]!.length)) return [];
-    const common = [...indexes[0]!.keys()].filter((k) =>
-      indexes.every((m) => m.has(k)),
-    );
-    return common.length
-      ? indexes.map((m) => common.map((k) => m.get(k)!))
-      : [];
+    const common = [...indexes[0]!.keys()].filter((k) => indexes.every((m) => m.has(k)));
+    return common.length ? indexes.map((m) => common.map((k) => m.get(k)!)) : [];
   }
   const money = (v: number) => "$" + Number(v.toPrecision(4));
   const seconds = (v: number) => Number((v / 1000).toFixed(3)) + " s";
@@ -43,9 +30,7 @@ export function dashboard(
       passes,
       rate: passes / group.length,
       latency: times.every((t) => t !== null) ? median(times) : null,
-      cost: costs.every((t) => t !== null)
-        ? costs.reduce((a, b) => a + b, 0)
-        : null,
+      cost: costs.every((t) => t !== null) ? costs.reduce((a, b) => a + b, 0) : null,
       tokens: reasoning.every((t) => t !== null) ? median(reasoning) : null,
     };
   }
@@ -54,18 +39,10 @@ export function dashboard(
     const cohorts = [...Map.groupBy(data, (r) => r.model + " · " + setup(r))]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([key, group]) => {
-        const eligible = usable.filter(
-          (r) => r.model + " · " + setup(r) === key,
-        );
-        const present = levels.filter((level) =>
-          eligible.some((r) => r.effort === level),
-        );
+        const eligible = usable.filter((r) => r.model + " · " + setup(r) === key);
+        const present = levels.filter((level) => eligible.some((r) => r.effort === level));
         const aligned = present.length
-          ? align(
-              present.map((level) =>
-                eligible.filter((r) => r.effort === level),
-              ),
-            )
+          ? align(present.map((level) => eligible.filter((r) => r.effort === level)))
           : [];
         const n = aligned[0]?.length ?? 0;
         return {
@@ -88,10 +65,7 @@ export function dashboard(
         ] as const;
         const charts = fields
           .map(([field, title, format]) => {
-            const max =
-              field === "rate"
-                ? 1
-                : Math.max(...all.flatMap((v) => v[field] ?? [])) || 1;
+            const max = field === "rate" ? 1 : Math.max(...all.flatMap((v) => v[field] ?? [])) || 1;
             return `<article><h3>${title}</h3>${levels
               .map((level) => {
                 const v = values[present.indexOf(level)];
@@ -104,8 +78,7 @@ export function dashboard(
                 const label =
                   amount == null
                     ? unavailable
-                    : format(amount) +
-                      (field === "rate" ? ` · ${v!.passes}/${n}` : "");
+                    : format(amount) + (field === "rate" ? ` · ${v!.passes}/${n}` : "");
                 return `<div class="metric-row"><span>${level}</span><strong>${label}</strong></div>${amount == null ? '<div class="track missing"></div>' : `<div class="track"><i class="series${index % 2}" style="width:${(100 * amount) / max}%"></i></div>`}`;
               })
               .join("")}</article>`;
@@ -118,23 +91,17 @@ export function dashboard(
         ) =>
           before === null || after === null
             ? "unknown"
-            : (after > before ? "+" : after < before ? "−" : "") +
-              format(Math.abs(after - before));
+            : (after > before ? "+" : after < before ? "−" : "") + format(Math.abs(after - before));
         const changes = values
           .slice(1)
           .map((b, i) => {
             const a = values[i]!;
             const rescued = aligned[i]!.filter(
-              (r, j) =>
-                r.outcome === "failed" &&
-                aligned[i + 1]![j]!.outcome === "passed",
+              (r, j) => r.outcome === "failed" && aligned[i + 1]![j]!.outcome === "passed",
             ).length;
             const regressed = rescued + a.passes - b.passes;
             const price =
-              a.cost !== null &&
-              b.cost !== null &&
-              b.passes > a.passes &&
-              b.cost > a.cost
+              a.cost !== null && b.cost !== null && b.passes > a.passes && b.cost > a.cost
                 ? ` · ${money((b.cost - a.cost) / (b.passes - a.passes))} per additional pass`
                 : "";
             return `<p><b>${present[i]} → ${present[i + 1]}</b> · ${rescued} fail → pass, ${regressed} pass → fail · ${delta(a.rate, b.rate, (v) => Number((100 * v).toFixed(1)) + " pp")} · median time ${delta(a.latency, b.latency, seconds)} · cost ${delta(a.cost, b.cost, money)}${price}</p>`;
@@ -152,9 +119,7 @@ export function dashboard(
   }
 
   function instructionCharts() {
-    const files = new Map(
-      data.map((r) => [r.harness + " · " + r.profile, r.instructionFiles]),
-    );
+    const files = new Map(data.map((r) => [r.harness + " · " + r.profile, r.instructionFiles]));
     const legend = [...files]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(
@@ -164,27 +129,19 @@ export function dashboard(
       .join("");
     const intro = `<section><h2>Do instructions improve the result?</h2><p>Profiles add file text to the prompt. This tests supplied guidance, not automatic skill discovery or whether the agent followed every instruction.</p><ul>${legend}</ul>`;
     const complete = (r: Row) =>
-      r.started &&
-      r.verified === "confirmed" &&
-      r.observed.status === "completed";
-    const graded = (r: Row) =>
-      complete(r) && (r.grade === "passed" || r.grade === "failed");
+      r.started && r.verified === "confirmed" && r.observed.status === "completed";
+    const graded = (r: Row) => complete(r) && (r.grade === "passed" || r.grade === "failed");
 
     function card(a: Row[], b: Row[]) {
       const { profile: before, instructionFiles: base } = a[0]!;
       const { profile: after, instructionFiles: added } = b[0]!;
-      const change = added
-        .filter((f) => !base.includes(f))
-        .map((f) => f.split("/")[1] ?? f);
+      const change = added.filter((f) => !base.includes(f)).map((f) => f.split("/")[1] ?? f);
       const title = `<h3>${esc(before)} → ${esc(after)}</h3><p>Add ${esc(change.join(" + "))}</p>`;
       const n = new Set([...a, ...b].map(slot)).size;
       if ([a, b].some((list) => new Set(list.map(slot)).size !== list.length)) {
         return `<article>${title}Duplicate task/repetition. Comparison withheld.</article>`;
       }
-      const [left = [], right = []] = align([
-        a.filter(complete),
-        b.filter(complete),
-      ]);
+      const [left = [], right = []] = align([a.filter(complete), b.filter(complete)]);
       const matched = left.flatMap((r, i) =>
         graded(r) && graded(right[i]!) ? [[r, right[i]!] as const] : [],
       );
@@ -192,25 +149,17 @@ export function dashboard(
       const rescued = matched.filter(
         ([x, y]) => x.grade === "failed" && y.grade === "passed",
       ).length;
-      const lost = matched.filter(
-        ([x, y]) => x.grade === "passed" && y.grade === "failed",
-      ).length;
+      const lost = matched.filter(([x, y]) => x.grade === "passed" && y.grade === "failed").length;
       const ties = count - rescued - lost;
       const passes = matched.filter(([x]) => x.grade === "passed").length;
       const delta = rescued - lost;
       const verdict =
-        delta === 0
-          ? "Same pass rate"
-          : delta > 0
-            ? "Higher pass rate"
-            : "Lower pass rate";
+        delta === 0 ? "Same pass rate" : delta > 0 ? "Higher pass rate" : "Lower pass rate";
       const checks = matched.filter(
-        ([x, y]) =>
-          x.behavior && y.behavior && x.behavior.total === y.behavior.total,
+        ([x, y]) => x.behavior && y.behavior && x.behavior.total === y.behavior.total,
       );
       const total = checks.reduce((s, [x]) => s + x.behavior!.total, 0);
-      const behaviors = (i: 0 | 1) =>
-        checks.reduce((s, pair) => s + pair[i].behavior!.passed, 0);
+      const behaviors = (i: 0 | 1) => checks.reduce((s, pair) => s + pair[i].behavior!.passed, 0);
       const scoreRows = Object.keys(a[0]!.qualityScores)
         .map((criterion) => {
           const scores = left.flatMap((x, i) => {
@@ -228,9 +177,7 @@ export function dashboard(
         : "<p>No paired human ratings. Use review.html to rate both responses.</p>";
       const stats = [left, right].map(metrics);
       const values = (key: "cost" | "latency", fmt: (n: number) => string) =>
-        stats
-          .map((m) => (m[key] === null ? "unknown" : fmt(m[key])))
-          .join(" → ");
+        stats.map((m) => (m[key] === null ? "unknown" : fmt(m[key]))).join(" → ");
       return (
         `<article>${title}<p>Confirmed completions: ${a.filter(complete).length}/${n} → ${b.filter(complete).length}/${n}<br>${left.length}/${n} completed pairs · ${count}/${n} automatically graded pairs</p>` +
         (count
@@ -251,17 +198,11 @@ export function dashboard(
 
     const blocks: string[] = [];
     const cohorts = Map.groupBy(data, (r) =>
-      [
-        r.model,
-        r.effort,
-        r.harness,
-        r.provider,
-        r.turns ? `${r.turns} turns` : "closed book",
-      ].join(" · "),
+      [r.model, r.effort, r.harness, r.provider, r.turns ? `${r.turns} turns` : "closed book"].join(
+        " · ",
+      ),
     );
-    for (const [key, group] of [...cohorts].sort(([a], [b]) =>
-      a.localeCompare(b),
-    )) {
+    for (const [key, group] of [...cohorts].sort(([a], [b]) => a.localeCompare(b))) {
       const arms = [...Map.groupBy(group, (r) => r.profile)].sort(
         ([nameA, a], [nameB, b]) =>
           a[0]!.instructionFiles.length - b[0]!.instructionFiles.length ||
@@ -274,16 +215,12 @@ export function dashboard(
         const base = a[0]!.instructionFiles;
         for (const [, b] of arms.slice(i + 1)) {
           const added = b[0]!.instructionFiles;
-          if (
-            added.length > base.length &&
-            base.every((f) => added.includes(f))
-          )
+          if (added.length > base.length && base.every((f) => added.includes(f)))
             contrasts.push(card(a, b));
         }
       }
       const slots = [...Map.groupBy(group, slot).values()].sort(
-        (a, b) =>
-          a[0]!.task.localeCompare(b[0]!.task) || a[0]!.repeat - b[0]!.repeat,
+        (a, b) => a[0]!.task.localeCompare(b[0]!.task) || a[0]!.repeat - b[0]!.repeat,
       );
       if (!contrasts.length) continue;
       const cells = slots
@@ -292,8 +229,7 @@ export function dashboard(
           return `<tr><th><button data-task="${esc(r.task)}">${esc(r.task)} #${r.repeat}</button></th>${arms
             .map(([p]) => {
               const found = records.filter((x) => x.profile === p);
-              if (found.length !== 1)
-                return `<td>${found.length ? "Duplicate" : "Missing"}</td>`;
+              if (found.length !== 1) return `<td>${found.length ? "Duplicate" : "Missing"}</td>`;
               const x = found[0]!;
               const label =
                 x.observed.status !== "completed"
@@ -323,28 +259,21 @@ export function dashboard(
   function simulate() {
     const title =
       "<h2>Route by category</h2><p>Replay measured answers, not new requests. Change a category’s configuration to see what would have happened on these same trials. A policy chosen after seeing the answers needs a separate evaluation.</p>";
-    const keys = [...new Set(data.map((r) => r.key))].sort((a, b) =>
-      a.localeCompare(b),
-    );
-    const unavailable = (note: string) =>
-      `<section>${title}<p>${note}</p></section>`;
+    const keys = [...new Set(data.map((r) => r.key))].sort((a, b) => a.localeCompare(b));
+    const unavailable = (note: string) => `<section>${title}<p>${note}</p></section>`;
     if (new Set(data.map(setup)).size !== 1 || keys.length < 2)
       return unavailable(
         "Select one harness, provider and profile with at least two configurations. Leave the model or effort filter open.",
       );
     const groups = align(keys.map((k) => usable.filter((r) => r.key === k)));
     if (!groups.length)
-      return unavailable(
-        "No shared confirmed, graded repetitions across these configurations.",
-      );
+      return unavailable("No shared confirmed, graded repetitions across these configurations.");
     const first = groups[0]!;
     const categories = [...new Set(first.map((r) => r.category))].sort();
     const choices = categories.map((_, i) =>
       Number(controls?.querySelectorAll("select")[i]?.value ?? 0),
     );
-    const routed = first.map(
-      (r, j) => groups[choices[categories.indexOf(r.category)]!]![j]!,
-    );
+    const routed = first.map((r, j) => groups[choices[categories.indexOf(r.category)]!]![j]!);
     const priorities = ["Correctness", "Speed", "Savings"];
     const weights = priorities.map((_, i) =>
       Number(controls?.querySelectorAll("input")[i]?.value ?? [60, 20, 20][i]),
@@ -364,13 +293,9 @@ export function dashboard(
       strategies
         .map((s, i) => {
           const scores = [s.rate, speed[i], savings[i]];
-          const ok =
-            sum > 0 && scores.every((v, j) => v != null || !weights[j]);
+          const ok = sum > 0 && scores.every((v, j) => v != null || !weights[j]);
           const score = ok
-            ? scores.reduce<number>(
-                (a, v, j) => a + (100 * (v ?? 0) * weights[j]!) / sum,
-                0,
-              )
+            ? scores.reduce<number>((a, v, j) => a + (100 * (v ?? 0) * weights[j]!) / sum, 0)
             : null;
           return `<tr><th>${i === keys.length ? "Your route" : esc(keys[i])}</th><td>${s.passes}/${first.length} · ${percent(s.rate)}</td><td>${s.latency === null ? "Unknown" : seconds(s.latency)}</td><td>${s.cost === null ? "Unknown" : money(s.cost)}</td><td>${score === null ? "Unavailable" : `${score.toFixed(1)}<div class="track"><i class="series0" style="width:${score}%"></i></div>`}</td></tr>`;
         })
@@ -413,10 +338,7 @@ export function diagnostics(
   const signed = (n: number, format: (v: number) => string) =>
     (n < 0 ? "−" : n > 0 ? "+" : "") + format(Math.abs(n));
   const keys = names
-    .map(
-      (name, i) =>
-        `<b style="color:${colors[i]}">${i === 0 ? "●" : "◆"} ${name}</b>`,
-    )
+    .map((name, i) => `<b style="color:${colors[i]}">${i === 0 ? "●" : "◆"} ${name}</b>`)
     .join(" · ");
   const agreement = samples.filter((m) => m.leftPass === m.rightPass).length;
   const grid = [1, 0]
@@ -424,9 +346,7 @@ export function diagnostics(
       (a) =>
         `<tr><th>${a ? "Pass" : "Fail"}</th>${[1, 0]
           .map((b) => {
-            const n = samples.filter(
-              (m) => m.leftPass === a && m.rightPass === b,
-            ).length;
+            const n = samples.filter((m) => m.leftPass === a && m.rightPass === b).length;
             return `<td style="background:rgba(9,110,118,${(0.35 * n) / samples.length})">${n} · ${Number(((100 * n) / samples.length).toFixed(1))}%</td>`;
           })
           .join("")}</tr>`,
@@ -441,42 +361,30 @@ export function diagnostics(
     k > 1 && complete.length
       ? `<h3>How much did retries change the picture?</h3><p>${complete.length}/${repeats.size} tasks have all ${k} matched repetitions in this selection. Pass@${k} counts at least one pass. Pass^${k} requires every attempt to pass. These are observed outcomes, not a retry policy.</p>${sides
           .map((side, i) => {
-            const any = complete.filter((g) =>
-              g.some((m) => m[side].outcome === "passed"),
-            ).length;
+            const any = complete.filter((g) => g.some((m) => m[side].outcome === "passed")).length;
             const every = complete.filter((g) =>
               g.every((m) => m[side].outcome === "passed"),
             ).length;
             return `<b>${names[i]}</b><div>At least once: ${any}/${complete.length} · Every time: ${every}/${complete.length} · Mixed: ${any - every}</div><div class="track votes"><i class="series${i}" style="width:${(100 * every) / complete.length}%"></i><i class="series${i}" style="opacity:.38;width:${(100 * (any - every)) / complete.length}%"></i></div>`;
           })
-          .join(
-            "",
-          )}<p>Solid = passed every time. Light = mixed. Gray = never passed.</p>`
+          .join("")}<p>Solid = passed every time. Light = mixed. Gray = never passed.</p>`
       : "";
   const correctness = `<section><h2>Did they pass the same trials?</h2><p>The two configurations agreed on ${agreement}/${samples.length} outcomes. Rows: ${names[0]}. Columns: ${names[1]}. Each repetition counts here.</p><table><thead><tr><th>Outcome</th><th>Pass</th><th>Fail</th></tr></thead><tbody>${grid}</tbody></table>${reliability}</section>`;
   const categoryRows = [...Map.groupBy(samples, (m) => m.category)]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([category, g]) => {
-      const diff = (
-        f: (row: Row) => number | null,
-        mode: "median" | "mean" | "total",
-      ) => {
+      const diff = (f: (row: Row) => number | null, mode: "median" | "mean" | "total") => {
         const values = sides.map((side) => g.map((m) => f(m[side])));
         if (values.some((list) => list.includes(null))) return null;
         const [a, b] = values.map((list) => {
           const nums = list.filter((v) => v !== null);
           return mode === "median"
             ? median(nums)!
-            : nums.reduce((a, b) => a + b, 0) /
-                (mode === "mean" ? nums.length : 1);
+            : nums.reduce((a, b) => a + b, 0) / (mode === "mean" ? nums.length : 1);
         });
         return a! - b!;
       };
-      const cell = (
-        value: number | null,
-        fmt: (v: number) => string,
-        higher = false,
-      ) => {
+      const cell = (value: number | null, fmt: (v: number) => string, higher = false) => {
         if (value === null) return "<td>Unknown</td>";
         const side = value > 0 === higher ? 0 : 1;
         return value === 0
@@ -502,9 +410,7 @@ export function diagnostics(
   const overview = `<section><h2>Where does each configuration lead?</h2><p>${keys}. Values are the first minus the second. Symbols mark higher pass rate or lower time, estimated cost and token use. Fewer tokens do not imply better answers.</p><div class="scroll"><table><thead><tr><th>Category</th><th>Pairs</th><th>Pass rate</th><th>Median time</th><th>Total cost</th><th>Mean output tokens</th></tr></thead><tbody>${categoryRows}</tbody></table></div></section>`;
 
   // A common axis for both series. Preserve original run order even after sorting evidence.
-  const entries = samples
-    .flatMap((m) => [m.left, m.right])
-    .sort((a, b) => a.sequence - b.sequence);
+  const entries = samples.flatMap((m) => [m.left, m.right]).sort((a, b) => a.sequence - b.sequence);
   const first = entries[0]!.sequence,
     last = entries.at(-1)!.sequence;
   const ordered = sides.map((side) =>
@@ -516,8 +422,7 @@ export function diagnostics(
     <text x="28" y="16">${ylabel}</text><text x="22" y="205" text-anchor="end">0</text><text x="380" y="225" text-anchor="end">${xlabel}</text>
     ${marks}</svg></article>`;
   }
-  const position = (r: Row) =>
-    28 + (354 * (r.sequence - first)) / (last - first);
+  const position = (r: Row) => 28 + (354 * (r.sequence - first)) / (last - first);
   const orderLabel = `Run position ${first} → ${last}`;
   const maximum = Math.max(1, ...entries.map((r) => r.observed.ms ?? 0));
   const py = (v: number) => 200 - (172 * v) / maximum;
@@ -560,11 +465,8 @@ export function diagnostics(
     const phases = firstText.length
       ? sides.map((side, i) => {
           const wait =
-            firstText.reduce((a, t) => a + t[side].observed.firstMs!, 0) /
-            firstText.length;
-          const total =
-            firstText.reduce((a, t) => a + t[side].observed.ms!, 0) /
-            firstText.length;
+            firstText.reduce((a, t) => a + t[side].observed.firstMs!, 0) / firstText.length;
+          const total = firstText.reduce((a, t) => a + t[side].observed.ms!, 0) / firstText.length;
           return { wait, total, label: names[i] };
         })
       : [];
@@ -587,8 +489,7 @@ export function diagnostics(
       return counts;
     });
     const maxCount = Math.max(...bins.flat());
-    const q = (list: number[], p: number) =>
-      list[Math.max(0, Math.ceil(p * list.length) - 1)]!;
+    const q = (list: number[], p: number) => list[Math.max(0, Math.ceil(p * list.length) - 1)]!;
     const distributions = times
       .map((list, i) => {
         const px = (t: number) => 10 + (360 * t) / maximum;
@@ -626,16 +527,13 @@ export function diagnostics(
     <h3>Median paired time advantage</h3><p>Bars point toward the faster configuration. The scale extends ${sec(peak)} on either side of zero.</p><div class="scroll"><table><thead><tr><th>Task</th><th class="axis"><div class="ticks"><span>${names[0]}</span><span>${names[1]}</span></div></th><th>Shorter by</th></tr></thead><tbody>${tornado}</tbody></table></div></section>`;
   }
   function efficiency() {
-    const bubbles = entries.filter(
-      (r) => r.observed.ms !== null && r.observed.output !== null,
-    );
+    const bubbles = entries.filter((r) => r.observed.ms !== null && r.observed.output !== null);
     const maxOutput = Math.max(1, ...bubbles.map((r) => r.observed.output!));
     const maxCost = Math.max(...bubbles.map((r) => r.observed.cost ?? 0));
     const marks = bubbles
       .map((r) => {
         const i = r.key === pair.left ? 0 : 1;
-        const radius =
-          costKnown && maxCost ? 10 * Math.sqrt(r.observed.cost! / maxCost) : 4;
+        const radius = costKnown && maxCost ? 10 * Math.sqrt(r.observed.cost! / maxCost) : 4;
         const x = 28 + (354 * r.observed.output!) / maxOutput,
           y = py(r.observed.ms!);
         const tip = `<title>${names[i]} · ${esc(r.task)} #${r.repeat}: ${r.observed.output} tokens, ${sec(r.observed.ms!)} · ${r.outcome}${r.observed.cost === null ? "" : " · " + usd(r.observed.cost)}</title>`;
@@ -652,18 +550,11 @@ export function diagnostics(
       : "No output and time pairs.";
     let costs = "";
     if (costKnown) {
-      const totals = ordered.map((list) =>
-        list.reduce((a, r) => a + r.observed.cost!, 0),
-      );
-      const steps = [...Map.groupBy(samples, (m) => m.left.workload)].map(
-        ([label, g]) => ({
-          label,
-          value: g.reduce(
-            (a, t) => a + t.right.observed.cost! - t.left.observed.cost!,
-            0,
-          ),
-        }),
-      );
+      const totals = ordered.map((list) => list.reduce((a, r) => a + r.observed.cost!, 0));
+      const steps = [...Map.groupBy(samples, (m) => m.left.workload)].map(([label, g]) => ({
+        label,
+        value: g.reduce((a, t) => a + t.right.observed.cost! - t.left.observed.cost!, 0),
+      }));
       let current = totals[0]!;
       const bars = [
         { label: names[0]!, start: 0, end: current, total: true },
@@ -694,12 +585,7 @@ export function diagnostics(
         })
         .join("");
       costs =
-        chart(
-          "Cumulative estimated cost",
-          orderLabel,
-          "$0 to " + usd(max),
-          cumulative,
-        ) +
+        chart("Cumulative estimated cost", orderLabel, "$0 to " + usd(max), cumulative) +
         `<article><h3>Cost difference by workload</h3><p>Start at the first total. Apply each change to reach the second total.</p>${waterfall}</article>`;
     }
     return `<section><h2>What went into the estimate?</h2><p>${keys}. Circles passed; squares failed. ${costKnown && maxCost ? "Area represents estimated cost." : "No size encoding: incomplete or zero estimates."} ${bubbles.length}/${entries.length} trials have both time and output. A correlation would not establish cause.</p><div class="panels diagnostic">${bubble}${costs}</div></section>`;
