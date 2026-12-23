@@ -32,25 +32,24 @@ const dashboard = buildDashboard,
   diagnostics = buildDiagnostics,
   toleranceBars = buildTolerance;
 
+function outcomeFor(result: Result, rating: Ratings[string] | undefined) {
+  if (result.observed.status !== "completed") return result.observed.status;
+  if (rating?.decision === "fail") return "failed";
+  if (result.grade === "pending" && rating?.decision === "pass")
+    return "passed";
+  return result.grade;
+}
+
 export function rows(results: Result[], reviews: Ratings) {
   const mixedProfiles = new Set(results.map((r) => r.profile)).size > 1;
   return results.map((r, index) => {
-    const o = r.observed;
     const rating = reviews[r.id];
-    const outcome =
-      o.status !== "completed"
-        ? o.status
-        : r.grade === "pending" && rating?.decision === "pass"
-          ? "passed"
-          : rating?.decision === "fail"
-            ? "failed"
-            : r.grade;
     const task = all.find((t) => t.id === r.task)!;
     return {
       ...r,
       sequence: index + 1,
       verified: verification(r),
-      outcome,
+      outcome: outcomeFor(r, rating),
       rating,
       question: promptFor(task, r.turns),
       history: task.history,
@@ -530,61 +529,36 @@ function render(data: Row[], biased = false) {
     : "";
   const summary = parts
     .map(
-      (p) =>
-        "<tr><th>" +
-        esc(p.key) +
-        "</th><td>" +
-        rate(p.passed, p.graded) +
-        "</td><td>" +
-        p.excluded +
-        "</td><td>" +
-        rate(p.passed, p.started) +
-        "</td><td>" +
-        rate(p.completed, p.started) +
-        "</td><td>" +
-        seconds(p.median) +
-        "</td><td>" +
-        (p.quality?.toFixed(1) ?? "—") +
-        " · " +
-        p.rated +
-        "/" +
-        p.list.length +
-        "</td></tr>",
+      (p) => `
+    <tr>
+      <th>${esc(p.key)}</th>
+      <td>${rate(p.passed, p.graded)}</td>
+      <td>${p.excluded}</td>
+      <td>${rate(p.passed, p.started)}</td>
+      <td>${rate(p.completed, p.started)}</td>
+      <td>${seconds(p.median)}</td>
+      <td>${p.quality?.toFixed(1) ?? "—"} · ${p.rated}/${p.list.length}</td>
+    </tr>`,
     )
     .join("");
+
   const bars = parts
-    .map(
-      (p) =>
-        '<div class="plot">' +
-        label(p.key) +
-        '<div class="bar">' +
-        counts
-          .map((c) => {
-            const n = p.list.filter((r) => r.outcome === c).length;
-            return n
-              ? '<button data-key="' +
-                  esc(p.key) +
-                  '" data-outcome="' +
-                  esc(c) +
-                  '" class="' +
-                  esc(c) +
-                  '" style="flex:' +
-                  n +
-                  '" title="' +
-                  esc(c) +
-                  '" aria-label="' +
-                  esc(p.key + " " + c + " " + n) +
-                  '">' +
-                  n +
-                  "</button>"
-              : "";
-          })
-          .join("") +
-        "</div></div>",
-    )
+    .map((part) => {
+      const segments = counts.map((outcome) => {
+        const count = part.list.filter((r) => r.outcome === outcome).length;
+        if (!count) return "";
+        const status = esc(outcome);
+        return `<button data-key="${esc(part.key)}" data-outcome="${status}"
+        class="${status}" style="flex:${count}" title="${status}"
+        aria-label="${esc(part.key)} ${status} ${count}">${count}</button>`;
+      });
+      return `<div class="plot">${label(part.key)}<div class="bar">${segments.join("")}</div></div>`;
+    })
     .join("");
   const legend = counts
-    .map((c) => '<span class="tag ' + esc(c) + '">' + esc(c) + "</span>")
+    .map(
+      (outcome) => `<span class="tag ${esc(outcome)}">${esc(outcome)}</span>`,
+    )
     .join(" ");
   const failures = Map.groupBy(
     data.filter((r) => r.outcome === "failed"),
@@ -597,57 +571,43 @@ function render(data: Row[], biased = false) {
         `<button class="failed" data-task="${esc(task)}" data-outcome="failed">${esc(task)} · ${items.length} failed</button>`,
     )
     .join(" ");
-  const heat =
-    '<div class="scroll"><table><thead><tr><th>Task</th>' +
-    parts.map((p) => "<th>" + esc(p.key) + "</th>").join("") +
-    "</tr></thead><tbody>" +
-    tasks
-      .sort(
-        (a, b) =>
-          (failures.get(b)?.length ?? 0) - (failures.get(a)?.length ?? 0),
-      )
-      .map(
-        (t) =>
-          "<tr><th>" +
-          esc(t) +
-          "</th>" +
-          parts
-            .map((p) => {
-              const items = p.list
-                .filter((r) => r.task === t)
-                .sort((a, b) => a.repeat - b.repeat);
-              const status = unique(items.map((r) => r.outcome));
-              const name =
-                status.length === 1
-                  ? status[0]!
-                  : items.filter((r) => r.outcome === "passed").length +
-                    " / " +
-                    items.length +
-                    " passed";
-              return (
-                "<td>" +
-                (items.length
-                  ? '<button data-key="' +
-                    esc(p.key) +
-                    '" data-task="' +
-                    esc(t) +
-                    '" class="' +
-                    (status.length === 1 ? esc(name) : "mixed") +
-                    '">' +
-                    esc(name) +
-                    (items.length > 1
-                      ? `<span class="repeats">${items.map((r) => `<span class="${esc(r.outcome)}" title="Trial ${r.repeat}: ${esc(r.outcome)}">#${r.repeat} ${r.outcome === "passed" ? "✓" : r.outcome === "failed" ? "✕" : esc(r.outcome)}</span>`).join("")}</span>`
-                      : "") +
-                    "</button>"
-                  : "—") +
-                "</td>"
-              );
-            })
-            .join("") +
-          "</tr>",
-      )
-      .join("") +
-    "</tbody></table></div>";
+  function repeatBadge(row: Row) {
+    const status = esc(row.outcome);
+    const mark =
+      row.outcome === "passed" ? "✓" : row.outcome === "failed" ? "✕" : status;
+    return `<span class="${status}" title="Trial ${row.repeat}: ${status}">#${row.repeat} ${mark}</span>`;
+  }
+
+  function taskCell(part: (typeof parts)[number], task: string) {
+    const items = part.list
+      .filter((r) => r.task === task)
+      .sort((a, b) => a.repeat - b.repeat);
+    if (!items.length) return "<td>—</td>";
+    const outcomes = unique(items.map((r) => r.outcome));
+    const uniform = outcomes.length === 1;
+    const status = uniform ? esc(outcomes[0]) : "mixed";
+    const title = uniform
+      ? status
+      : `${items.filter((r) => r.outcome === "passed").length} / ${items.length} passed`;
+    const badges =
+      items.length > 1
+        ? `<span class="repeats">${items.map(repeatBadge).join("")}</span>`
+        : "";
+    return `<td><button data-key="${esc(part.key)}" data-task="${esc(task)}" class="${status}">${title}${badges}</button></td>`;
+  }
+
+  const taskRows = tasks
+    .sort(
+      (a, b) => (failures.get(b)?.length ?? 0) - (failures.get(a)?.length ?? 0),
+    )
+    .map(
+      (task) =>
+        `<tr><th>${esc(task)}</th>${parts.map((part) => taskCell(part, task)).join("")}</tr>`,
+    );
+  const heat = `<div class="scroll"><table>
+    <thead><tr><th>Task</th>${parts.map((p) => `<th>${esc(p.key)}</th>`).join("")}</tr></thead>
+    <tbody>${taskRows.join("")}</tbody>
+  </table></div>`;
   const max = Math.max(1, ...data.map((r) => r.observed.ms ?? 0));
   const color = (i: number) =>
     i === 0
@@ -655,67 +615,52 @@ function render(data: Row[], biased = false) {
       : i === 1
         ? "#7046ac"
         : `hsl(${(176 + i * 69) % 360} 60% 37%)`;
+  const position = (ms: number) => 10 + (580 * ms) / max;
   const latency = parts
-    .map(
-      (p, i) =>
-        '<div class="plot">' +
-        label(p.key) +
-        '<svg viewBox="0 0 600 30" role="img" aria-label="Completion times, median ' +
-        seconds(p.median) +
-        '"><path d="M10 15H590" stroke="#a3b3bc"/>' +
-        p.list
-          .map((r) =>
-            r.observed.ms !== null && r.observed.status === "completed"
-              ? '<circle cx="' +
-                (10 + (580 * r.observed.ms) / max) +
-                `" cy="15" r="6" fill="${color(i)}" opacity=".65"><title>` +
-                esc(r.task + " " + seconds(r.observed.ms)) +
-                "</title></circle>"
-              : "",
-          )
-          .join("") +
-        (p.median !== null
-          ? '<path d="M' +
-            (10 + (580 * p.median) / max) +
-            ' 2v26" stroke="#142b44" stroke-width="3"/>'
-          : "") +
-        "</svg>" +
-        seconds(p.median) +
-        "</div>",
-    )
+    .map((part, index) => {
+      const dots = part.list.map((row) => {
+        const { ms, status } = row.observed;
+        if (ms === null || status !== "completed") return "";
+        return `<circle cx="${position(ms)}" cy="15" r="6" fill="${color(index)}" opacity=".65">
+        <title>${esc(row.task)} ${seconds(ms)}</title>
+      </circle>`;
+      });
+      const marker =
+        part.median === null
+          ? ""
+          : `<path d="M${position(part.median)} 2v26" stroke="#142b44" stroke-width="3"/>`;
+      const time = seconds(part.median);
+      return `<div class="plot">${label(part.key)}<svg viewBox="0 0 600 30" role="img" aria-label="Completion times, median ${time}">
+      <path d="M10 15H590" stroke="#a3b3bc"/>${dots.join("")}${marker}
+    </svg>${time}</div>`;
+    })
     .join("");
-  const priced = parts.filter((p) => p.estimate !== null);
-  const peak = Math.max(0, ...priced.map((p) => p.estimate!)) || 1;
-  const cost = priced.length
-    ? '<svg viewBox="0 0 650 164" role="img" aria-label="Estimated USD per pass versus pass rate"><path d="M60 15V138H630" fill="none" stroke="#667"/> <text x="5" y="20">100%</text><text x="20" y="138">0%</text><text x="60" y="160">$0</text><text x="520" y="160">$' +
-      peak.toFixed(4) +
-      "</text>" +
-      priced
-        .map(
-          (p) =>
-            '<circle cx="' +
-            (60 + (550 * p.estimate!) / peak) +
-            '" cy="' +
-            (138 - (120 * p.passed) / p.graded) +
-            `" r="7" fill="${color(parts.indexOf(p))}"><title>` +
-            esc(p.key + " n=" + p.graded) +
-            "</title></circle>",
-        )
-        .join("") +
-      "</svg>" +
-      priced
-        .map(
-          (p) =>
-            `<div><span style="color:${color(parts.indexOf(p))}">●</span> ` +
-            esc(p.key) +
-            " · $" +
-            p.estimate!.toFixed(4) +
-            " · " +
-            rate(p.passed, p.graded) +
-            "</div>",
-        )
-        .join("")
-    : "No comparable cost data.";
+
+  // Keep the colors aligned with the full list, including configurations missing prices.
+  const priced = parts.flatMap((part, index) =>
+    part.estimate === null
+      ? []
+      : [{ ...part, estimate: part.estimate, fill: color(index) }],
+  );
+  function costChart() {
+    if (!priced.length) return "No comparable cost data.";
+    const peak = Math.max(...priced.map((p) => p.estimate)) || 1;
+    const dots = priced.map((p) => {
+      const x = 60 + (550 * p.estimate) / peak;
+      const y = 138 - (120 * p.passed) / p.graded;
+      return `<circle cx="${x}" cy="${y}" r="7" fill="${p.fill}"><title>${esc(p.key)} n=${p.graded}</title></circle>`;
+    });
+    const labels = priced.map(
+      (p) =>
+        `<div><span style="color:${p.fill}">●</span> ${esc(p.key)} · $${p.estimate.toFixed(4)} · ${rate(p.passed, p.graded)}</div>`,
+    );
+    return `<svg viewBox="0 0 650 164" role="img" aria-label="Estimated USD per pass versus pass rate">
+      <path d="M60 15V138H630" fill="none" stroke="#667"/>
+      <text x="5" y="20">100%</text><text x="20" y="138">0%</text><text x="60" y="160">$0</text><text x="520" y="160">$${peak.toFixed(4)}</text>
+      ${dots.join("")}
+    </svg>${labels.join("")}`;
+  }
+
   const evidence = data
     .map((r) => {
       const o = r.observed;
@@ -744,27 +689,23 @@ function render(data: Row[], biased = false) {
         null,
         2,
       );
-      return (
-        "<tr><td>" +
-        esc(r.task) +
-        " #" +
-        r.repeat +
-        "</td><td>" +
-        esc(r.key) +
-        "</td><td>" +
-        esc(r.outcome) +
-        "</td><td>" +
-        seconds(o.ms) +
-        "</td><td><details><summary>" +
-        esc(r.verified) +
-        " · details</summary><pre>" +
-        esc(
-          [...r.checks, o.detail, r.expected, r.question, o.answer, info]
-            .filter(Boolean)
-            .join("\n\n"),
-        ) +
-        "</pre></details></td></tr>"
-      );
+      const details = [
+        ...r.checks,
+        o.detail,
+        r.expected,
+        r.question,
+        o.answer,
+        info,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+      return `<tr>
+        <td>${esc(r.task)} #${r.repeat}</td>
+        <td>${esc(r.key)}</td>
+        <td>${esc(r.outcome)}</td>
+        <td>${seconds(o.ms)}</td>
+        <td><details><summary>${esc(r.verified)} · details</summary><pre>${esc(details)}</pre></details></td>
+      </tr>`;
     })
     .join("");
   return (
@@ -849,7 +790,7 @@ function render(data: Row[], biased = false) {
                   ? " configuration"
                   : " configurations") +
                 " omitted for missing cost or no passes.",
-              cost,
+              costChart(),
             )) +
         (plots?.efficiency ?? ""),
     ) +
@@ -1031,38 +972,8 @@ function activate(data: Row[], fields: (typeof filters)[number][]) {
     }
   };
 }
-const css = `nav:not([hidden]){display:flex;gap:4px;flex-wrap:wrap;padding:8px;background:white;border:1px solid #d4dfe6;border-radius:12px;position:sticky;top:0;z-index:3}
-nav button[role=tab]{flex:auto;font-weight:650;border:0;background:white}nav button[aria-selected=true]{background:#095c65;color:white}
-[data-panel]{scroll-margin-top:80px}main h2,summary{scroll-margin-top:130px}
-.effort-grid,.tiles,.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,226px),1fr));gap:10px}
-.tiles{grid-template-columns:repeat(auto-fit,minmax(135px,1fr))}.route-grid select{width:100%;min-width:0}.route-grid label{min-width:0}
-.favor0{background:#d0eeed;color:#075258}.favor1{background:#ece2ff;color:#583582}
-.track.missing{background:repeating-linear-gradient(125deg,#eee 0 4px,#fafafa 4px 8px)}
-.bin{display:grid;grid-template-columns:112px 1fr 40px;align-items:center;gap:12px;font-variant-numeric:tabular-nums}
-.gap .neutral{background:#65778c;transform:translateX(-50%)}
-@media print{nav:not([hidden]){display:none}[data-panel][hidden]{display:block}}
-.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:16px}
-article{background:#f5f8f9;border:1px solid #d4dfe6;border-radius:9px;padding:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.panels.diagnostic{grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}.diagnostic svg{font-size:13px}
-article button{margin-top:12px}article svg{font-size:12px;max-width:450px;margin:auto}article input{width:100%;accent-color:#096e76}article h3{margin:6px 0}
-.uncertainty{height:4px;background:#d5e1e5;position:relative;margin:18px 0}.uncertainty:after,.uncertainty b,.uncertainty i{position:absolute}.uncertainty:after{content:"";height:26px;top:-11px;left:50%;border-left:1px dashed #173046}.uncertainty i{background:#65778c;height:8px;top:-2px}.uncertainty b{background:#173046;top:-6px;height:16px;width:16px;transform:translateX(-50%);border-radius:100%}
-.repeats{display:flex;justify-content:center;gap:4px;margin-top:4px}.repeats span{border:1px solid currentColor;padding:1px 6px;border-radius:4px;font-size:13px}
-.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px;font-variant-numeric:tabular-nums}
-.metrics h3{font-size:1rem;margin:0 0 10px}.metrics strong{font-size:14px}
-.metric-row,.split{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:14px}
-.track,.gap,.range{position:relative;background:#e3ebef;border-radius:4px;height:10px;margin:4px 0 12px}
-.track{display:flex;overflow:hidden}.series0{background:#096e76}.series1{background:#7046ac}
-#panel-Instructions li{overflow-wrap:anywhere}.votes{height:16px}.match+.match{border-top:1px solid #d4dfe6;margin-top:14px;padding-top:14px}
-.match td,.timing td,.axis{vertical-align:middle}
-.ticks{display:flex;justify-content:space-between;font-size:13px;color:#455c6e}.axis{min-width:160px;width:35%}.gap,.range{margin:6px 0}
-.gap i,.gap:before{position:absolute;inset:0 auto 0 50%}.gap .series0{transform:translateX(-100%)}
-.gap:before{content:"";top:-4px;bottom:-4px;border-left:1px solid #173046;z-index:1}
-.range{height:2px;margin:10px 8px}.range i{position:absolute;inset:0 calc(100% - max(var(--a),var(--b))) 0 min(var(--a),var(--b));background:#455c6e}
-.range:before,.range:after,.dot{box-sizing:border-box;display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid #096e76}
-.range:before,.range:after{content:"";position:absolute;top:50%;transform:translate(-50%,-50%);z-index:1}
-.range:before{left:var(--a);background:white}.range:after,.solid{left:var(--b);border:0;width:8px;height:8px;background:#7046ac}.dot{vertical-align:middle;margin-right:6px}
-@media(max-width:760px){select{max-width:calc(100vw - 48px)}.metrics{gap:14px}.split{display:grid;font-size:12px;grid-template-columns:1fr auto 1fr}.split b:last-child{text-align:right}}
-*{box-sizing:border-box}body{margin:0 auto;padding:30px 4vw;max-width:1350px;background:#f1f5f6;color:#173046;font:15px/1.5 system-ui}h1{font-size:clamp(28px,4vw,45px);letter-spacing:-.04em;margin:5px 0}h2{font-size:1.2rem;margin:12px 0 4px}p{margin:4px 0 15px;color:#455c6e}section,form{background:white;border:1px solid #d4dfe6;padding:16px 22px;border-radius:13px;margin:16px 0}form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}label{display:grid;font-weight:600;font-size:13px}select,button,textarea{font:inherit;color:#123047;background:#eef3f6;border:1px solid #ccdbe1;border-radius:6px;padding:7px}button,select,summary{cursor:pointer}button:hover{filter:brightness(.9)}:focus-visible{outline:3px solid #326ad1;outline-offset:2px}table{width:100%;border-collapse:collapse;text-align:left;font-variant-numeric:tabular-nums;font-size:14px}td,th{border-bottom:1px solid #dce4e9;padding:10px 6px;white-space:nowrap;vertical-align:top}td button{width:100%}.plot{display:grid;grid-template-columns:minmax(235px,29%) 1fr auto;align-items:center;gap:10px;margin-top:14px}.bar{display:flex;gap:3px}.bar button{min-width:0;padding:7px 0}.tag{display:inline-block;padding:3px 8px;border-radius:4px}.passed{background:#bdeadc;color:#074d48}.failed,.blocked{background:#facacc;color:#7e2638}.pending{background:#ffebaf;color:#70480b}.infrastructure-error,.timeout,.unsupported,.inconclusive,.interrupted{background:#dce1ed;color:#394965}.scroll{overflow:auto;padding:4px}svg{display:block;width:100%;max-width:780px}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:52ch;font-size:13px}details[open] pre{min-width:min(36ch,66vw)}small{color:#126860;font-weight:700;letter-spacing:.08em}summary{color:#006b70}section label{display:inline-grid;margin:5px}textarea{width:100%}@media(max-width:760px){.plot{display:block}.bar{margin-top:6px}section,form{padding:10px}body{padding:12px}}@media print{form{display:none}}`;
+const css = readFileSync(new URL("../report.css", import.meta.url), "utf8");
+
 function page(title: string, body: string, js: string) {
   return (
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';script-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'"><title>' +
@@ -1191,59 +1102,38 @@ function saveReview() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+function reviewField(name: string, choices: string[], current: string) {
+  const options = choices.map((value) => {
+    const selected = current === value ? " selected" : "";
+    return `<option value="${esc(value)}"${selected}>${esc(value || "N/A")}</option>`;
+  });
+  return `<label>${esc(name)}<select>${options.join("")}</select></label>`;
+}
+
 export function review(data: Row[]) {
-  const body = shuffle(data.filter((r) => r.observed.status === "completed"))
-    .map((r, i) => {
-      const rubric = all.find((t) => t.id === r.task)!.rubric;
-      const field = (name: string, choices: string[], value: string) =>
-        "<label>" +
-        name +
-        "<select>" +
-        choices
-          .map(
-            (v) =>
-              '<option value="' +
-              v +
-              '" ' +
-              (value === v ? "selected" : "") +
-              ">" +
-              (v || "N/A") +
-              "</option>",
-          )
-          .join("") +
-        "</select></label>";
-      return (
-        '<section id="' +
-        esc(r.id) +
-        '"><h2>Response ' +
-        (i + 1) +
-        " · " +
-        esc(r.task) +
-        "</h2><pre>" +
-        esc(r.question) +
-        "</pre><p>" +
-        esc(rubric) +
-        "</p><pre>" +
-        esc(r.observed.answer) +
-        "</pre>" +
-        field(
-          "Mandatory criteria",
-          ["pending", "pass", "fail"],
-          r.rating?.decision ?? "pending",
-        ) +
-        criteria
-          .map((c, j) =>
-            field(
-              c,
-              ["", "0", "1", "2", "3", "4"],
-              String(r.rating?.scores[j] ?? ""),
-            ),
-          )
-          .join("") +
-        '<textarea aria-label="Notes">' +
-        esc(r.rating?.notes ?? "") +
-        "</textarea></section>"
+  const completed = data.filter((r) => r.observed.status === "completed");
+  const body = shuffle(completed)
+    .map((row, index) => {
+      const rubric = all.find((task) => task.id === row.task)!.rubric;
+      const decision = reviewField(
+        "Mandatory criteria",
+        ["pending", "pass", "fail"],
+        row.rating?.decision ?? "pending",
       );
+      const scores = criteria.map((name, i) =>
+        reviewField(
+          name,
+          ["", "0", "1", "2", "3", "4"],
+          String(row.rating?.scores[i] ?? ""),
+        ),
+      );
+      return `<section id="${esc(row.id)}">
+      <h2>Response ${index + 1} · ${esc(row.task)}</h2>
+      <pre>${esc(row.question)}</pre>
+      <p>${esc(rubric)}</p>
+      <pre>${esc(row.observed.answer)}</pre>
+      ${decision}${scores.join("")}<textarea aria-label="Notes">${esc(row.rating?.notes ?? "")}</textarea>
+    </section>`;
     })
     .join("");
   return page(

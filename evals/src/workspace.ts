@@ -338,6 +338,59 @@ const request = z.discriminatedUnion("name", [
   z.strictObject({ name: z.literal("repo_test"), args: z.strictObject({}) }),
 ]);
 
+type RepositoryTask = (typeof repositories)[number];
+
+function runPublicChecks(w: Workspace, task: RepositoryTask) {
+  const { errors, cwd } = compile(w, task);
+  if (errors) return { action: "test: type error", text: errors };
+  if (task.history) {
+    const failures: string[] = [];
+    for (const check of task.checks.slice(0, 2)) {
+      try {
+        const actual = execute(cwd, check.driver, { nodeTest: true });
+        if (!isDeepStrictEqual(actual, check.expected))
+          failures.push(
+            JSON.stringify({
+              name: check.name,
+              expected: check.expected,
+              actual,
+            }),
+          );
+      } catch {
+        failures.push(check.name + ": execution failed");
+      }
+    }
+    return failures.length
+      ? { action: "test: failed", text: failures.join("\n") }
+      : {
+          action: "test: passed",
+          text: task.history.repository
+            ? "Strict compilation, public reproduction and compatibility check passed."
+            : "Strict compilation, existing provider tests and issue reproduction passed.",
+        };
+  }
+  const expected = task.checks[0]!.expected;
+  let actual: unknown;
+  try {
+    actual = execute(
+      w.cwd,
+      `import {reproduce} from './public.mjs';console.log(JSON.stringify(await reproduce()))`,
+    );
+  } catch {
+    return {
+      action: "test: error",
+      text: "Public reproduction threw, timed out, or produced invalid output.",
+    };
+  }
+  const ok = isDeepStrictEqual(actual, expected);
+  return {
+    action: ok ? "test: passed" : "test: failed",
+    text: ok
+      ? "Strict TypeScript and public reproduction passed."
+      : JSON.stringify({ expected, actual }),
+  };
+}
+
 // The client never resolves model-provided paths or executes candidate code.
 // Only the parent writes files; tests run under the same restrictions as grading.
 export function repositoryTool(w: Workspace, taskId: string, raw: unknown) {
@@ -348,52 +401,7 @@ export function repositoryTool(w: Workspace, taskId: string, raw: unknown) {
   const names = Object.keys(task.files);
   if (call.name === "repo_list")
     return { action: "list", text: names.join("\n") };
-  if (call.name === "repo_test") {
-    const { errors, cwd } = compile(w, task);
-    if (errors) return { action: "test: type error", text: errors };
-    if (task.history) {
-      const failures: string[] = [];
-      for (const c of task.checks.slice(0, 2)) {
-        try {
-          const actual = execute(cwd, c.driver, { nodeTest: true });
-          if (!isDeepStrictEqual(actual, c.expected))
-            failures.push(
-              JSON.stringify({ name: c.name, expected: c.expected, actual }),
-            );
-        } catch {
-          failures.push(c.name + ": execution failed");
-        }
-      }
-      return failures.length
-        ? { action: "test: failed", text: failures.join("\n") }
-        : {
-            action: "test: passed",
-            text: task.history.repository
-              ? "Strict compilation, public reproduction and compatibility check passed."
-              : "Strict compilation, existing provider tests and issue reproduction passed.",
-          };
-    }
-    const expected = task.checks[0]!.expected;
-    let actual: unknown;
-    try {
-      actual = execute(
-        w.cwd,
-        `import {reproduce} from './public.mjs';console.log(JSON.stringify(await reproduce()))`,
-      );
-    } catch {
-      return {
-        action: "test: error",
-        text: "Public reproduction threw, timed out, or produced invalid output.",
-      };
-    }
-    const ok = isDeepStrictEqual(actual, expected);
-    return {
-      action: ok ? "test: passed" : "test: failed",
-      text: ok
-        ? "Strict TypeScript and public reproduction passed."
-        : JSON.stringify({ expected, actual }),
-    };
-  }
+  if (call.name === "repo_test") return runPublicChecks(w, task);
   const { file } = call.args;
   if (
     !names.includes(file) ||
@@ -453,144 +461,215 @@ export const evidence = z.object({
   problem: z.string(),
 });
 export type Evidence = z.infer<typeof evidence>;
+type Snapshot = ReturnType<Workspace["capture"]>;
+
+function submissionFiles(
+  task: Task,
+  reply: string,
+  before: Snapshot,
+  current: Snapshot,
+) {
+  if (!task.autonomous && JSON.stringify(before) !== JSON.stringify(current))
+    throw Error("CLI changed the repository");
+  if (!task.allowed.length) return;
+
+  // Autonomous edits are already on disk. Closed-book clients submit replacements.
+  const submitted = task.autonomous
+    ? Object.fromEntries(
+        task.allowed.map((file) => [file, current.files[file]!]),
+      )
+    : answer.parse(
+        JSON.parse(
+          reply
+            .trim()
+            .replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, ""),
+        ),
+      ).files;
+  if (
+    !Object.entries(submitted).some(
+      ([file, text]) => text !== before.files[file],
+    )
+  )
+    throw Error("No edits");
+  if (Object.keys(submitted).some((file) => !task.allowed.includes(file)))
+    throw Error("Out-of-scope file");
+  return submitted;
+}
+
+function observeScenarios(
+  w: Workspace,
+  task: Task,
+  pilot: NonNullable<ReturnType<typeof pilotFor>>,
+  build: ReturnType<typeof compile> | undefined,
+) {
+  if (pilot.allowed.includes("output.json")) {
+    const logs = z
+      .record(z.string(), z.unknown())
+      .parse(JSON.parse(readFileSync(join(w.cwd, "output.json"), "utf8")));
+    if (
+      Object.keys(logs).some(
+        (k) => !pilot.checks.some((check) => check.name === k),
+      )
+    )
+      throw Error("Unknown trace mode");
+    return pilot.checks.map((check) => ({ value: logs[check.name] }));
+  }
+  return pilot.checks.map((check) => {
+    if (build?.errors) return null;
+    try {
+      return {
+        value: task.history
+          ? execute(build?.cwd ?? w.cwd, check.driver, { nodeTest: true })
+          : execute(
+              w.cwd,
+              `import { run } from './consumer.ts';
+               const value = await (async () => { ${check.driver} })();
+               console.log(JSON.stringify(value, (_, value) => {
+                 if (value === undefined || (typeof value === "number" && !Number.isFinite(value))) {
+                   throw Error("Invalid output");
+                 }
+                 return value;
+               }));`,
+            ),
+      };
+    } catch {
+      // A thrown error in one scenario must not erase the other observations.
+      return null;
+    }
+  });
+}
+
+function observeSolution(w: Workspace, problem: (typeof problems)[number]) {
+  // Parse rather than embed object literals: JSON can contain a literal __proto__ key.
+  const inputs = JSON.stringify(problem.examples.map(([input]) => input));
+  return execute(
+    w.cwd,
+    `import { solve } from './solution.ts';
+     function freeze(value) {
+       if (value && typeof value === "object") {
+         Object.values(value).forEach(freeze);
+         Object.freeze(value);
+       }
+       return value;
+     }
+     const inputs = JSON.parse(${JSON.stringify(inputs)});
+     const outputs = inputs.map(input => solve(freeze(input)));
+     console.log(JSON.stringify(outputs, (_, value) => {
+       if (value === undefined || (typeof value === "number" && !Number.isFinite(value))) {
+         throw Error("Expected JSON values");
+       }
+       return value;
+     }));`,
+  );
+}
+
+function applyAndObserve(
+  w: Workspace,
+  task: Task,
+  submitted: Record<string, string>,
+  pilot: ReturnType<typeof pilotFor>,
+  build: ReturnType<typeof compile> | undefined,
+): unknown {
+  const read = (name: string) => readFileSync(join(w.cwd, name), "utf8");
+  const run = (source: string) => execute(w.cwd, source);
+  const testPrice = (cents: number, qty: number) =>
+    run(
+      `import { total } from './price.ts';
+       console.log(JSON.stringify([total(${cents}, ${qty}), total(19, 3), total(9, 1)]));`,
+    );
+
+  // Capture the failing case on the untouched fixture before applying the repair.
+  let red: unknown = null;
+  if (task.id === "red-green") {
+    const [example] = z
+      .tuple([
+        z.object({
+          cents: z.number().positive().int(),
+          qty: z.literal(0),
+          expected: z.literal(0),
+        }),
+      ])
+      .parse(JSON.parse(submitted["test.json"] ?? "null"));
+    red = testPrice(example.cents, example.qty);
+  }
+
+  if (!task.autonomous) {
+    for (const [file, text] of Object.entries(submitted))
+      writeFileSync(join(w.cwd, file), text);
+  }
+  if (pilot) return observeScenarios(w, task, pilot, build);
+  const solution = problems.find((p) => p.id === task.id);
+  if (solution) return observeSolution(w, solution);
+  if (traces.some((t) => t.id === task.id))
+    return JSON.parse(read("output.json"));
+
+  switch (task.id) {
+    case "red-green": {
+      const [{ cents, qty }] = JSON.parse(read("test.json"));
+      return {
+        red,
+        green: testPrice(cents, qty),
+        other: testPrice(98, 0),
+      };
+    }
+    case "page":
+      return run(`import { page } from './page.ts';
+        const list = Object.freeze([1, 2, 3, 4, 5]);
+        const cases = [
+          [0, 2], [-1, 1], [1, 0], [1, 1.2], [Infinity, 2], [2, NaN],
+          [2 ** 53, 2], [1, 2 ** 53], [1.1, 1],
+        ];
+        const invalid = cases.map(args => {
+          try {
+            page(list, ...args);
+            return false;
+          } catch (error) {
+            return error instanceof RangeError;
+          }
+        });
+        console.log(JSON.stringify([
+          page(list, 1, 2), page(list, 2, 2), page(list, 3, 2), page(list, 4, 2),
+          page([], 1, 1), page(list, 1, 50) !== list, invalid,
+        ]));`);
+    case "validate":
+      return run(`import { validate } from './validate.ts';
+        const results = [];
+        for (const name of [' ', 'Joe']) {
+          for (const age of [-1, 0, 17, 17.1, 18, 20.5, NaN, Infinity]) {
+            for (const consent of [false, true]) results.push(validate(name, age, consent));
+          }
+        }
+        console.log(JSON.stringify(results));`);
+    case "config":
+      return {
+        active: execute(w.cwd, "import './app.mjs'", {
+          settings: "active.json",
+        }),
+        fallback: run("import './app.mjs'"),
+        settings: JSON.parse(read("active.json")),
+        defaults: read("defaults.json"),
+      };
+    case "preserve":
+      return read("settings.ini");
+    default:
+      return null;
+  }
+}
+
 export function observe(
   w: Workspace,
   task: Task,
   reply: string,
-  before: ReturnType<Workspace["capture"]>,
+  before: Snapshot,
 ) {
   let actual: unknown = null;
   let problem = "";
   const pilot = pilotFor(task.id);
   const build = task.history?.repository ? compile(w, task) : undefined;
-  const read = (name: string) => readFileSync(join(w.cwd, name), "utf8");
-  const run = (source: string) => execute(w.cwd, source);
-  const testPrice = (cents: number, qty: number) =>
-    run(
-      `import {total} from './price.ts';console.log(JSON.stringify([total(${cents},${qty}),total(19,3),total(9,1)]))`,
-    );
   try {
-    const current = w.capture();
-    if (!task.autonomous && JSON.stringify(before) !== JSON.stringify(current))
-      throw Error("CLI changed the repository");
-    if (task.allowed.length) {
-      const parsed = task.autonomous
-        ? {
-            files: Object.fromEntries(
-              task.allowed.map((f) => [f, current.files[f]!]),
-            ),
-          }
-        : answer.parse(
-            JSON.parse(
-              reply
-                .trim()
-                .replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, ""),
-            ),
-          );
-      if (!Object.entries(parsed.files).some(([f, v]) => v !== before.files[f]))
-        throw Error("No edits");
-      if (Object.keys(parsed.files).some((f) => !task.allowed.includes(f)))
-        throw Error("Out-of-scope file");
-      let red: unknown = null;
-      if (task.id === "red-green") {
-        const [example] = z
-          .tuple([
-            z.object({
-              cents: z.number().positive().int(),
-              qty: z.literal(0),
-              expected: z.literal(0),
-            }),
-          ])
-          .parse(JSON.parse(parsed.files["test.json"] ?? "null"));
-        red = testPrice(example.cents, example.qty);
-      }
-      if (!task.autonomous)
-        for (const [f, text] of Object.entries(parsed.files))
-          writeFileSync(join(w.cwd, f), text);
-      const problem = problems.find((p) => p.id === task.id);
-      if (pilot) {
-        if (pilot.allowed.includes("output.json")) {
-          const logs = z
-            .record(z.string(), z.unknown())
-            .parse(JSON.parse(read("output.json")));
-          if (
-            Object.keys(logs).some(
-              (k) => !pilot.checks.some((c) => c.name === k),
-            )
-          )
-            throw Error("Unknown trace mode");
-          actual = pilot.checks.map((c) => ({ value: logs[c.name] }));
-        } else {
-          actual = pilot.checks.map((c) => {
-            if (build?.errors) return null;
-            try {
-              return {
-                value: task.history
-                  ? execute(build?.cwd ?? w.cwd, c.driver, { nodeTest: true })
-                  : run(`import {run} from './consumer.ts';
-              const value=await (async()=>{${c.driver}})();
-              console.log(JSON.stringify(value,(_,v)=>{if(v===undefined||typeof v==='number'&&!Number.isFinite(v))throw Error('Invalid output');return v}));`),
-              };
-            } catch {
-              // A thrown error in one scenario must not erase the other observations.
-              return null;
-            }
-          });
-        }
-      } else if (problem) {
-        // Parse rather than embed object literals: JSON can contain a literal __proto__ key.
-        const inputs = JSON.stringify(problem.examples.map(([input]) => input));
-        actual = run(`import {solve} from './solution.ts';
-          function freeze(v) {
-            if (v && typeof v==='object') {
-              Object.values(v).forEach(freeze);
-              Object.freeze(v);
-            }
-            return v;
-          }
-          const inputs=JSON.parse(${JSON.stringify(inputs)});
-          console.log(JSON.stringify(inputs.map(input=>solve(freeze(input))),(_key,value)=>{
-            if(value===undefined || typeof value==='number'&&!Number.isFinite(value))throw Error('Expected JSON values');
-            return value;
-          }));`);
-      } else if (traces.some((t) => t.id === task.id)) {
-        actual = JSON.parse(read("output.json"));
-      } else
-        switch (task.id) {
-          case "red-green": {
-            const { cents, qty } = JSON.parse(read("test.json"))[0];
-            actual = {
-              red,
-              green: testPrice(cents, qty),
-              other: testPrice(98, 0),
-            };
-            break;
-          }
-          case "page":
-            actual = run(`import {page} from './page.ts';
-       const list=Object.freeze([1,2,3,4,5]);
-       const invalid=[[0,2],[-1,1],[1,0],[1,1.2],[Infinity,2],[2,NaN],[2**53,2],[1,2**53],[1.1,1]].map(args=>{try{page(list,...args);return false}catch(e){return e instanceof RangeError}});
-       console.log(JSON.stringify([page(list,1,2),page(list,2,2),page(list,3,2),page(list,4,2),page([],1,1),page(list,1,50)!==list,invalid]));`);
-            break;
-          case "validate":
-            actual = run(`import {validate} from './validate.ts';
-       const results=[];for(const n of [' ','Joe'])for(const a of [-1,0,17,17.1,18,20.5,NaN,Infinity])for(const c of [false,true])results.push(validate(n,a,c));console.log(JSON.stringify(results))`);
-            break;
-          case "config":
-            actual = {
-              active: execute(w.cwd, "import './app.mjs'", {
-                settings: "active.json",
-              }),
-              fallback: run("import './app.mjs'"),
-              settings: JSON.parse(read("active.json")),
-              defaults: read("defaults.json"),
-            };
-            break;
-          case "preserve":
-            actual = read("settings.ini");
-            break;
-        }
-    } else if (task.id === "probe") actual = reply.trim();
+    const submitted = submissionFiles(task, reply, before, w.capture());
+    if (submitted) actual = applyAndObserve(w, task, submitted, pilot, build);
+    else if (task.id === "probe") actual = reply.trim();
   } catch (e) {
     problem =
       e instanceof Error &&

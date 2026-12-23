@@ -39,6 +39,7 @@ import { advanced } from "./advanced.js";
 import { autonomous, autonomousPilot, pilotFor } from "./autonomous.js";
 import { upstream } from "./upstream.js";
 import { historical } from "./historical.js";
+
 export const suites = {
   probe: [probe],
   smoke: tasks,
@@ -48,52 +49,69 @@ export const suites = {
   historical,
   upstream,
 };
+
 function usesTools(suite?: Options["suite"]) {
   return (
     suite === "autonomous" || suite === "historical" || suite === "upstream"
   );
 }
+
 export const all = [...Object.values(suites).flat(), ...autonomousPilot];
-// Explicit text only: never enable discovery, plugins, extra tools or file access.
-export function instructionFiles(p: Trial["profile"], h: Harness) {
-  const files: string[] = [];
-  if (p === "agents" || p === "combined" || p === "personal")
-    files.push("AGENTS.md");
-  if (
-    p === "typescript-coder" ||
-    p === "skills" ||
-    p === "combined" ||
-    (p === "personal" && h === "pi")
-  )
-    files.push("skills/typescript-coder/SKILL.md");
-  if (p === "debug-error" || p === "skills" || p === "combined")
-    files.push("skills/debug-error/SKILL.md");
-  return files;
+
+// Supply text explicitly without enabling discovery, plugins or extra tools.
+const agents = "AGENTS.md";
+const typescript = "skills/typescript-coder/SKILL.md";
+const debugging = "skills/debug-error/SKILL.md";
+const instructionHeaders = {
+  [agents]: "",
+  [typescript]: "\nTypeScript project guidance:\n",
+  [debugging]: "\nDebugging guidance:\n",
+};
+
+export function instructionFiles(
+  profile: Trial["profile"],
+  harness: Harness,
+): (keyof typeof instructionHeaders)[] {
+  switch (profile) {
+    case "controlled":
+      return [];
+    case "agents":
+      return [agents];
+    case "typescript-coder":
+      return [typescript];
+    case "debug-error":
+      return [debugging];
+    case "skills":
+      return [typescript, debugging];
+    case "combined":
+      return [agents, typescript, debugging];
+    case "personal":
+      return harness === "pi" ? [agents, typescript] : [agents];
+  }
 }
-function instructions(p: Trial["profile"], h: Harness) {
-  return instructionFiles(p, h)
-    .map((file) => {
-      const header =
-        file === "AGENTS.md"
-          ? ""
-          : file === "skills/typescript-coder/SKILL.md"
-            ? "\nTypeScript project guidance:\n"
-            : "\nDebugging guidance:\n";
-      return header + readFileSync(join("..", file), "utf8");
-    })
+
+function instructions(profile: Trial["profile"], harness: Harness) {
+  return instructionFiles(profile, harness)
+    .map(
+      (file) =>
+        instructionHeaders[file] + readFileSync(join("..", file), "utf8"),
+    )
     .join("");
 }
-function profiles(o: Options) {
-  const list = Array.isArray(o.profile) ? o.profile : [o.profile];
+
+function selectedProfiles(config: Options) {
+  const list = Array.isArray(config.profile)
+    ? config.profile
+    : [config.profile];
   if (new Set(list).size !== list.length) throw Error("Duplicate profile");
   if (
-    o.harness.includes("codex") &&
+    config.harness.includes("codex") &&
     (list.length > 1 || !["controlled", "personal"].includes(list[0]!))
   )
     throw Error("Instruction comparisons require --harness pi");
   if (
-    o.instructionsAt &&
-    (!o.effort.includes(o.instructionsAt) ||
+    config.instructionsAt &&
+    (!config.effort.includes(config.instructionsAt) ||
       list.length < 2 ||
       !list.includes("controlled"))
   )
@@ -102,75 +120,93 @@ function profiles(o: Options) {
     );
   return list;
 }
-type Info = ReturnType<typeof inspect>;
-export function matrix(o: Options, hosts: Partial<Record<Harness, Info>>) {
-  for (const list of [o.model, o.harness, o.effort])
+
+type Hosts = Partial<Record<Harness, ReturnType<typeof inspect>>>;
+
+function validateDimensions(config: Options) {
+  for (const list of [config.model, config.harness, config.effort])
     if (new Set<string>(list).size !== list.length)
       throw Error("Duplicate dimension");
-  if (usesTools(o.suite)) {
-    if (o.harness.some((h) => h !== "pi") || !o.turns)
+  if (usesTools(config.suite)) {
+    if (config.harness.some((h) => h !== "pi") || !config.turns)
       throw Error("Autonomous trials require --harness pi and --turns N");
-  } else if (o.turns !== undefined)
+  } else if (config.turns !== undefined)
     throw Error(
       "--turns applies only to autonomous, historical and upstream suites",
     );
-  const selected = suites[o.suite];
-  const contexts = profiles(o);
+}
+
+export function matrix(config: Options, hosts: Hosts) {
+  validateDimensions(config);
+  const profiles = selectedProfiles(config);
   const trials: Trial[] = [];
   const excluded: string[] = [];
-  for (const h of o.harness) {
-    const host = hosts[h];
-    for (const m of o.model)
-      for (const level of o.effort) {
-        const levels = host?.models[m];
+
+  function addTrials(
+    harness: Harness,
+    provider: Trial["provider"],
+    model: string,
+    effort: Trial["effort"],
+  ) {
+    // The controlled arm is shared by the effort and instruction comparisons.
+    const controlledOnly =
+      config.instructionsAt && effort !== config.instructionsAt;
+    for (const profile of profiles) {
+      if (controlledOnly && profile !== "controlled") continue;
+      for (let repeat = 1; repeat <= config.repeat; repeat++) {
+        for (const task of suites[config.suite]) {
+          trials.push({
+            id: randomUUID(),
+            task: task.id,
+            ...(config.turns ? { turns: config.turns } : {}),
+            harness,
+            provider,
+            model,
+            effort,
+            profile,
+            repeat,
+          });
+        }
+      }
+    }
+  }
+
+  for (const harness of config.harness) {
+    const host = hosts[harness];
+    for (const model of config.model) {
+      const levels = host?.models[model];
+      for (const effort of config.effort) {
         if (
           !host ||
           levels === undefined ||
-          (levels !== null && !levels.includes(level))
+          (levels !== null && !levels.includes(effort))
         ) {
-          excluded.push([h, m, level, "not advertised locally"].join(" "));
+          excluded.push(`${harness} ${model} ${effort} not advertised locally`);
           continue;
         }
-        for (const profile of contexts) {
-          if (
-            o.instructionsAt &&
-            level !== o.instructionsAt &&
-            profile !== "controlled"
-          )
-            continue;
-          for (let i = 1; i <= o.repeat; i++)
-            for (const task of selected)
-              trials.push({
-                id: randomUUID(),
-                task: task.id,
-                ...(o.turns ? { turns: o.turns } : {}),
-                harness: h,
-                provider: host.provider,
-                model: m,
-                effort: level,
-                profile,
-                repeat: i,
-              });
-        }
+        addTrials(harness, host.provider, model, effort);
       }
+    }
   }
   return { trials: shuffle(trials), excluded };
 }
 
-function inputs(o: Options) {
-  const hosts: Partial<Record<Harness, Info>> = {};
+function inputs(config: Options) {
+  const hosts: Hosts = {};
   const context: Record<string, { files: string[]; sha256: string }> = {};
-  const contexts = profiles(o);
-  for (const h of o.harness) {
-    hosts[h] = inspect(h, usesTools(o.suite));
-    for (const p of contexts)
-      context[h + ":" + p] = {
-        files: instructionFiles(p, h),
-        sha256: digest(instructions(p, h)),
+  const profiles = selectedProfiles(config);
+  for (const harness of config.harness) {
+    hosts[harness] = inspect(harness, usesTools(config.suite));
+    for (const profile of profiles) {
+      context[`${harness}:${profile}`] = {
+        files: instructionFiles(profile, harness),
+        sha256: digest(instructions(profile, harness)),
       };
+    }
   }
   const sources = [
     "package-lock.json",
+    "report.css",
     "grader/acceptance.test.ts",
     ...readdirSync("dist")
       .filter((f) => f.endsWith(".js"))
@@ -181,9 +217,14 @@ function inputs(o: Options) {
     hosts,
     context,
     node: process.version,
-    revision: digest(JSON.stringify(suites[o.suite])),
-    ...(o.suite === "historical" || o.suite === "upstream"
-      ? { sources: suites[o.suite].map((t) => ({ id: t.id, ...t.history })) }
+    revision: digest(JSON.stringify(suites[config.suite])),
+    ...(config.suite === "historical" || config.suite === "upstream"
+      ? {
+          sources: suites[config.suite].map((t) => ({
+            id: t.id,
+            ...t.history,
+          })),
+        }
       : {}),
     build: digest(JSON.stringify(sources.map((f) => readFileSync(f, "utf8")))),
   };
@@ -198,13 +239,13 @@ const schema = z.strictObject({
 export type Plan = z.infer<typeof schema> & {
   snapshot: ReturnType<typeof inputs>;
 };
-export function plan(o: Options) {
-  const snapshot = inputs(o);
+export function plan(config: Options) {
+  const snapshot = inputs(config);
   const value = {
     id: randomUUID(),
-    options: o,
+    options: config,
     snapshot,
-    ...matrix(o, snapshot.hosts),
+    ...matrix(config, snapshot.hosts),
   };
   if (!value.trials.length)
     throw Error("No eligible trials: " + value.excluded.join("; "));
@@ -217,10 +258,10 @@ export function plan(o: Options) {
     path,
     approval: digest(json),
     trials: value.trials.length,
-    distinctTasks: suites[o.suite].length,
-    automaticTasks: suites[o.suite].filter((t) => !t.human).length,
+    distinctTasks: suites[config.suite].length,
+    automaticTasks: suites[config.suite].filter((t) => !t.human).length,
     excluded: value.excluded,
-    limits: o,
+    limits: config,
     instructions: snapshot.context,
     pricing:
       "Unknown. Local catalogs do not verify account access, effort or billing.",
