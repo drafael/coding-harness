@@ -86,9 +86,7 @@ export function insights(
     const axes = (rate: boolean) =>
       ticks
         .map(
-          (
-            v,
-          ) => `<path d="M${50 + size * v} 20v300M50 ${320 - size * v}h300" stroke="#d5e1e5"/>
+          (v) => `<path d="M${50 + size * v} 20v300M50 ${320 - size * v}h300" stroke="#d5e1e5"/>
       <text x="${50 + size * v}" y="340" text-anchor="middle">${Math.round(v * scale)}s</text>
       <text x="44" y="${324 - size * v}" text-anchor="end">${rate ? percent(v) : Math.round(v * scale) + "s"}</text>`,
         )
@@ -158,8 +156,7 @@ export function insights(
     if (!gap) tradeoff = "Both have the same estimated total cost.";
     else if (!extra)
       tradeoff = `${names[cheaper]} cost ${money(gap)} less for the same number of passes.`;
-    else if (!both)
-      tradeoff = `${names[cheaper]} had more passes and cost ${money(gap)} less.`;
+    else if (!both) tradeoff = `${names[cheaper]} had more passes and cost ${money(gap)} less.`;
     else
       tradeoff = `${names[more]} cost ${money(gap)} more for ${extra} additional ${extra === 1 ? "pass" : "passes"} (${money(gap / extra)} per extra pass).`;
     const max = Math.max(a.cost, b.cost) || 1;
@@ -177,9 +174,7 @@ export function insights(
   }
   const tokens = (["input", "output"] as const)
     .map((key) => {
-      const values = totals.map((t) =>
-        t.passes && t[key] !== null ? t[key] / t.passes : null,
-      );
+      const values = totals.map((t) => (t.passes && t[key] !== null ? t[key] / t.passes : null));
       const max = Math.max(1, ...values.map((v) => v ?? 0));
       return `<article><h3>${key === "input" ? "Input" : "Output"} tokens per pass</h3>${values.map((v, i) => `<div class="metric-row">${names[i]}<strong>${v === null ? "Unknown" : Math.round(v).toLocaleString("en-US")}</strong></div>${v === null ? "" : `<div class="track"><i class="series${i}" style="width:${(100 * v) / max}%"></i></div>`}`).join("")}</article>`;
     })

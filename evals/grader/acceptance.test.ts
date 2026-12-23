@@ -4,9 +4,7 @@ import { evidence } from "../src/workspace.js";
 import { problems, traces } from "../src/standard.js";
 import { pilotFor } from "../src/autonomous.js";
 
-const data = evidence.parse(
-  JSON.parse(readFileSync(process.env.OBSERVATION!, "utf8")),
-);
+const data = evidence.parse(JSON.parse(readFileSync(process.env.OBSERVATION!, "utf8")));
 test("submission and scope", () => {
   expect(data.valid, data.problem).toBe(true);
   expect(data.unchanged).toBe(true);
@@ -28,9 +26,7 @@ function checkContract() {
   const range = (n: number) => Array.from({ length: n }, (_, i) => i);
   const problem = problems.find((p) => p.id === data.task);
   if (problem) {
-    expect(data.actual).toStrictEqual(
-      problem.examples.map(([, expected]) => expected),
-    );
+    expect(data.actual).toStrictEqual(problem.examples.map(([, expected]) => expected));
     return;
   }
   const trace = traces.find((t) => t.id === data.task);
@@ -54,15 +50,7 @@ function checkContract() {
       expect(data.actual).toBe("limit=20\nretries=0\nheader=on\n");
       break;
     case "page":
-      expect(data.actual).toEqual([
-        [1, 2],
-        [3, 4],
-        [5],
-        [],
-        [],
-        true,
-        Array(9).fill(true),
-      ]);
+      expect(data.actual).toEqual([[1, 2], [3, 4], [5], [], [], true, Array(9).fill(true)]);
       break;
     case "validate": {
       const expected = [];

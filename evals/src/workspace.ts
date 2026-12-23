@@ -40,10 +40,7 @@ export function workspace(task: Task) {
     git("init", "-q");
     if (task.id === "preserve") {
       const set = (n: number) =>
-        writeFileSync(
-          join(cwd, "settings.ini"),
-          "limit=" + n + "\nretries=3\n",
-        );
+        writeFileSync(join(cwd, "settings.ini"), "limit=" + n + "\nretries=3\n");
       set(10);
       git("add", "settings.ini");
       git(
@@ -57,8 +54,7 @@ export function workspace(task: Task) {
       );
       set(15);
       git("add", "settings.ini");
-      for (const [file, body] of Object.entries(task.files))
-        writeFileSync(join(cwd, file), body);
+      for (const [file, body] of Object.entries(task.files)) writeFileSync(join(cwd, file), body);
     } else {
       for (const [file, body] of Object.entries(task.files)) {
         const path = join(cwd, file);
@@ -110,24 +106,16 @@ function compile({ cwd, dir }: Workspace, task: Task) {
   // Upstream packages use non-erasable TS. Only the native compiler may
   // write to this fresh sibling; candidate JS gets read-only access to it.
   const immer = task.history?.repository === "immerjs/immer";
-  const output = task.history?.repository
-    ? mkdtempSync(join(dir, "compiled-"))
-    : undefined;
-  const emit = output
-    ? `(allow file-read* file-write* (subpath ${JSON.stringify(output)}))`
-    : "";
+  const output = task.history?.repository ? mkdtempSync(join(dir, "compiled-")) : undefined;
+  const emit = output ? `(allow file-read* file-write* (subpath ${JSON.stringify(output)}))` : "";
   const lib = realpathSync(
     `node_modules/@typescript/typescript-${process.platform}-${process.arch}/lib`,
   );
   const tsc = join(lib, "tsc");
   const types = task.history
-    ? ["@types/node", "undici-types"].map((pkg) =>
-        realpathSync(join("node_modules", pkg)),
-      )
+    ? ["@types/node", "undici-types"].map((pkg) => realpathSync(join("node_modules", pkg)))
     : [];
-  const libraries = [lib, ...types]
-    .map((path) => `(subpath ${JSON.stringify(path)})`)
-    .join(" ");
+  const libraries = [lib, ...types].map((path) => `(subpath ${JSON.stringify(path)})`).join(" ");
   // TypeScript checks the type root and its parent before opening declarations.
   const lookup = task.history
     ? `(allow file-read-metadata (subpath ${JSON.stringify(realpathSync("node_modules"))}))`
@@ -207,11 +195,7 @@ function compile({ cwd, dir }: Workspace, task: Task) {
 function execute(
   cwd: string,
   source: string,
-  {
-    settings,
-    canary,
-    nodeTest,
-  }: { settings?: string; canary?: boolean; nodeTest?: boolean } = {},
+  { settings, canary, nodeTest }: { settings?: string; canary?: boolean; nodeTest?: boolean } = {},
 ) {
   const run = spawnSync(
     "/usr/bin/sandbox-exec",
@@ -219,9 +203,7 @@ function execute(
       "-p",
       policy(cwd, process.execPath),
       process.execPath,
-      ...(canary
-        ? []
-        : ["--permission", "--allow-fs-read=" + cwd, "--no-addons"]),
+      ...(canary ? [] : ["--permission", "--allow-fs-read=" + cwd, "--no-addons"]),
       // node:test isolation:none imports a file as main, incompatible with --input-type.
       ...(nodeTest ? [] : ["--input-type=module"]),
       "-e",
@@ -237,9 +219,7 @@ function execute(
     },
   );
   if (run.error || run.status !== 0)
-    throw Error(
-      "Executor failed: " + (run.error?.name ?? run.signal ?? run.status),
-    );
+    throw Error("Executor failed: " + (run.error?.name ?? run.signal ?? run.status));
   return JSON.parse(run.stdout) as unknown;
 }
 
@@ -396,17 +376,12 @@ function runPublicChecks(w: Workspace, task: RepositoryTask) {
 export function repositoryTool(w: Workspace, taskId: string, raw: unknown) {
   const task = repositories.find((t) => t.id === taskId);
   const call = request.safeParse(raw).data;
-  if (!task || !call)
-    return { action: "denied", text: "Invalid repository request." };
+  if (!task || !call) return { action: "denied", text: "Invalid repository request." };
   const names = Object.keys(task.files);
-  if (call.name === "repo_list")
-    return { action: "list", text: names.join("\n") };
+  if (call.name === "repo_list") return { action: "list", text: names.join("\n") };
   if (call.name === "repo_test") return runPublicChecks(w, task);
   const { file } = call.args;
-  if (
-    !names.includes(file) ||
-    (call.name === "repo_edit" && !task.allowed.includes(file))
-  )
+  if (!names.includes(file) || (call.name === "repo_edit" && !task.allowed.includes(file)))
     return {
       action: "denied",
       text: "File is not in scope for this operation.",
@@ -422,10 +397,7 @@ export function repositoryTool(w: Workspace, taskId: string, raw: unknown) {
       action: "edit failed " + file,
       text: "oldText must match exactly once.",
     };
-  writeFileSync(
-    path,
-    body.slice(0, index) + newText + body.slice(index + oldText.length),
-  );
+  writeFileSync(path, body.slice(0, index) + newText + body.slice(index + oldText.length));
   return { action: "edit " + file, text: "Edited " + file };
 }
 
@@ -438,8 +410,7 @@ function addedSuppression(original: string, edited: string) {
   const lines = edited.split("\n");
   for (const [index, line] of lines.entries()) {
     if (!directive.test(line)) continue;
-    if (!line.trim().startsWith("// @ts-ignore") || !lines[index + 1]?.trim())
-      return true;
+    if (!line.trim().startsWith("// @ts-ignore") || !lines[index + 1]?.trim()) return true;
     const match = remaining.findIndex(
       (s, i) => s === line && remaining[i + 1] === lines[index + 1],
     );
@@ -463,33 +434,18 @@ export const evidence = z.object({
 export type Evidence = z.infer<typeof evidence>;
 type Snapshot = ReturnType<Workspace["capture"]>;
 
-function submissionFiles(
-  task: Task,
-  reply: string,
-  before: Snapshot,
-  current: Snapshot,
-) {
+function submissionFiles(task: Task, reply: string, before: Snapshot, current: Snapshot) {
   if (!task.autonomous && JSON.stringify(before) !== JSON.stringify(current))
     throw Error("CLI changed the repository");
   if (!task.allowed.length) return;
 
   // Autonomous edits are already on disk. Closed-book clients submit replacements.
   const submitted = task.autonomous
-    ? Object.fromEntries(
-        task.allowed.map((file) => [file, current.files[file]!]),
-      )
+    ? Object.fromEntries(task.allowed.map((file) => [file, current.files[file]!]))
     : answer.parse(
-        JSON.parse(
-          reply
-            .trim()
-            .replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, ""),
-        ),
+        JSON.parse(reply.trim().replace(/^\x60\x60\x60(?:json)?\s*|\s*\x60\x60\x60$/gi, "")),
       ).files;
-  if (
-    !Object.entries(submitted).some(
-      ([file, text]) => text !== before.files[file],
-    )
-  )
+  if (!Object.entries(submitted).some(([file, text]) => text !== before.files[file]))
     throw Error("No edits");
   if (Object.keys(submitted).some((file) => !task.allowed.includes(file)))
     throw Error("Out-of-scope file");
@@ -506,11 +462,7 @@ function observeScenarios(
     const logs = z
       .record(z.string(), z.unknown())
       .parse(JSON.parse(readFileSync(join(w.cwd, "output.json"), "utf8")));
-    if (
-      Object.keys(logs).some(
-        (k) => !pilot.checks.some((check) => check.name === k),
-      )
-    )
+    if (Object.keys(logs).some((k) => !pilot.checks.some((check) => check.name === k)))
       throw Error("Unknown trace mode");
     return pilot.checks.map((check) => ({ value: logs[check.name] }));
   }
@@ -594,14 +546,12 @@ function applyAndObserve(
   }
 
   if (!task.autonomous) {
-    for (const [file, text] of Object.entries(submitted))
-      writeFileSync(join(w.cwd, file), text);
+    for (const [file, text] of Object.entries(submitted)) writeFileSync(join(w.cwd, file), text);
   }
   if (pilot) return observeScenarios(w, task, pilot, build);
   const solution = problems.find((p) => p.id === task.id);
   if (solution) return observeSolution(w, solution);
-  if (traces.some((t) => t.id === task.id))
-    return JSON.parse(read("output.json"));
+  if (traces.some((t) => t.id === task.id)) return JSON.parse(read("output.json"));
 
   switch (task.id) {
     case "red-green": {
@@ -656,12 +606,7 @@ function applyAndObserve(
   }
 }
 
-export function observe(
-  w: Workspace,
-  task: Task,
-  reply: string,
-  before: Snapshot,
-) {
+export function observe(w: Workspace, task: Task, reply: string, before: Snapshot) {
   let actual: unknown = null;
   let problem = "";
   const pilot = pilotFor(task.id);
@@ -672,17 +617,15 @@ export function observe(
     else if (task.id === "probe") actual = reply.trim();
   } catch (e) {
     problem =
-      e instanceof Error &&
-      /^(Executor failed:|Out-of-scope|CLI changed)/.test(e.message)
+      e instanceof Error && /^(Executor failed:|Out-of-scope|CLI changed)/.test(e.message)
         ? e.message
         : "Invalid submission or missing regression case";
   }
   const after = w.capture();
-  const changed = [
-    ...new Set([...Object.keys(before.files), ...Object.keys(after.files)]),
-  ].filter((f) => after.files[f] !== before.files[f]);
-  const needsCompiler =
-    pilot && !pilot.allowed.includes("output.json") && !problem;
+  const changed = [...new Set([...Object.keys(before.files), ...Object.keys(after.files)])].filter(
+    (f) => after.files[f] !== before.files[f],
+  );
+  const needsCompiler = pilot && !pilot.allowed.includes("output.json") && !problem;
   const observation: Evidence = {
     task: task.id,
     valid: !problem,
@@ -690,10 +633,7 @@ export function observe(
       ? {
           compiled:
             !changed.some((file) =>
-              addedSuppression(
-                before.files[file] ?? "",
-                after.files[file] ?? "",
-              ),
+              addedSuppression(before.files[file] ?? "", after.files[file] ?? ""),
             ) && !(build ?? compile(w, task)).errors,
         }
       : {}),

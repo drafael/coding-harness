@@ -6,15 +6,11 @@ import type { Task } from "./cases.js";
 const prefix = "skills/autopilot/runtime";
 function git(...args: string[]) {
   try {
-    return execFileSync(
-      "/usr/bin/git",
-      ["-C", "..", "--no-replace-objects", ...args],
-      {
-        encoding: "utf8",
-        env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" },
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    );
+    return execFileSync("/usr/bin/git", ["-C", "..", "--no-replace-objects", ...args], {
+      encoding: "utf8",
+      env: { ...process.env, GIT_NO_LAZY_FETCH: "1", GIT_ALLOW_PROTOCOL: "" },
+      stdio: ["pipe", "pipe", "pipe"],
+    });
   } catch (cause) {
     throw Error(
       "Historical suite requires local coding-harness Git objects. Missing or unreadable: " +
@@ -43,9 +39,7 @@ function snapshot(commit: string) {
   )
     .trim()
     .split("\n");
-  return Object.fromEntries(
-    paths.map((path) => [path, git("show", `${tree}/${path}`)]),
-  );
+  return Object.fromEntries(paths.map((path) => [path, git("show", `${tree}/${path}`)]));
 }
 
 // Map the historical NodeNext .js specifiers to the corresponding TS sources.
@@ -81,9 +75,7 @@ registerHooks({resolve(spec,ctx,next){
 
 function replay(command: string, path: string, source: string, count: number) {
   // Both pinned fixtures contain a plain script literal, not a shell command.
-  const script = source
-    .split("const args = process.argv.slice(2);\n")[1]
-    ?.split("\n`;")[0];
+  const script = source.split("const args = process.argv.slice(2);\n")[1]?.split("\n`;")[0];
   const titles = Array.from(source.matchAll(/^test\("([^"]+)"/gm), (m) => m[1]);
   if (!script || script.includes("${") || titles.length !== count)
     throw Error(`Unexpected historical fixture: ${path}`);
@@ -126,10 +118,7 @@ const gitlab = {
 type Check = { name: string; driver: string; expected: unknown };
 function scenarios(spec: typeof github): [Check, Check] {
   const isGitHub = spec.provider === "github";
-  const invoke = (
-    respond: string,
-    body: string,
-  ) => `${bootstrap(spec.cmd, respond)}
+  const invoke = (respond: string, body: string) => `${bootstrap(spec.cmd, respond)}
 const {${spec.adapter}:Adapter}=await import('./delivery/${spec.provider}/index.ts');
 const adapter=new Adapter();
 const result=await (async()=>{${body}})();console.log(JSON.stringify(result));`;
@@ -226,8 +215,7 @@ export const historical: Historical[] = [github, gitlab].map((spec) => {
   function checks() {
     const [issue, extra] = scenarios(spec);
     const regression = git("show", `${spec.fix}:${prefix}/${testPath}`);
-    const existing =
-      files?.[testPath] ?? git("show", `${spec.base}:${prefix}/${testPath}`);
+    const existing = files?.[testPath] ?? git("show", `${spec.base}:${prefix}/${testPath}`);
     return [
       issue,
       {

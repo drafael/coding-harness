@@ -51,9 +51,7 @@ export const suites = {
 };
 
 function usesTools(suite?: Options["suite"]) {
-  return (
-    suite === "autonomous" || suite === "historical" || suite === "upstream"
-  );
+  return suite === "autonomous" || suite === "historical" || suite === "upstream";
 }
 
 export const all = [...Object.values(suites).flat(), ...autonomousPilot];
@@ -92,17 +90,12 @@ export function instructionFiles(
 
 function instructions(profile: Trial["profile"], harness: Harness) {
   return instructionFiles(profile, harness)
-    .map(
-      (file) =>
-        instructionHeaders[file] + readFileSync(join("..", file), "utf8"),
-    )
+    .map((file) => instructionHeaders[file] + readFileSync(join("..", file), "utf8"))
     .join("");
 }
 
 function selectedProfiles(config: Options) {
-  const list = Array.isArray(config.profile)
-    ? config.profile
-    : [config.profile];
+  const list = Array.isArray(config.profile) ? config.profile : [config.profile];
   if (new Set(list).size !== list.length) throw Error("Duplicate profile");
   if (
     config.harness.includes("codex") &&
@@ -125,15 +118,12 @@ type Hosts = Partial<Record<Harness, ReturnType<typeof inspect>>>;
 
 function validateDimensions(config: Options) {
   for (const list of [config.model, config.harness, config.effort])
-    if (new Set<string>(list).size !== list.length)
-      throw Error("Duplicate dimension");
+    if (new Set<string>(list).size !== list.length) throw Error("Duplicate dimension");
   if (usesTools(config.suite)) {
     if (config.harness.some((h) => h !== "pi") || !config.turns)
       throw Error("Autonomous trials require --harness pi and --turns N");
   } else if (config.turns !== undefined)
-    throw Error(
-      "--turns applies only to autonomous, historical and upstream suites",
-    );
+    throw Error("--turns applies only to autonomous, historical and upstream suites");
 }
 
 export function matrix(config: Options, hosts: Hosts) {
@@ -149,8 +139,7 @@ export function matrix(config: Options, hosts: Hosts) {
     effort: Trial["effort"],
   ) {
     // The controlled arm is shared by the effort and instruction comparisons.
-    const controlledOnly =
-      config.instructionsAt && effort !== config.instructionsAt;
+    const controlledOnly = config.instructionsAt && effort !== config.instructionsAt;
     for (const profile of profiles) {
       if (controlledOnly && profile !== "controlled") continue;
       for (let repeat = 1; repeat <= config.repeat; repeat++) {
@@ -176,11 +165,7 @@ export function matrix(config: Options, hosts: Hosts) {
     for (const model of config.model) {
       const levels = host?.models[model];
       for (const effort of config.effort) {
-        if (
-          !host ||
-          levels === undefined ||
-          (levels !== null && !levels.includes(effort))
-        ) {
+        if (!host || levels === undefined || (levels !== null && !levels.includes(effort))) {
           excluded.push(`${harness} ${model} ${effort} not advertised locally`);
           continue;
         }
@@ -247,8 +232,7 @@ export function plan(config: Options) {
     snapshot,
     ...matrix(config, snapshot.hosts),
   };
-  if (!value.trials.length)
-    throw Error("No eligible trials: " + value.excluded.join("; "));
+  if (!value.trials.length) throw Error("No eligible trials: " + value.excluded.join("; "));
   const folder = join(root, "plans");
   mkdirSync(folder, { recursive: true, mode: 0o700 });
   const path = join(folder, value.id + ".json");
@@ -263,15 +247,13 @@ export function plan(config: Options) {
     excluded: value.excluded,
     limits: config,
     instructions: snapshot.context,
-    pricing:
-      "Unknown. Local catalogs do not verify account access, effort or billing.",
+    pricing: "Unknown. Local catalogs do not verify account access, effort or billing.",
   };
 }
 
 export function approve(path: string, approval: string) {
   const raw = readFileSync(path, "utf8");
-  if (digest(raw) !== approval)
-    throw Error("Approval must match the exact reviewed plan SHA-256");
+  if (digest(raw) !== approval) throw Error("Approval must match the exact reviewed plan SHA-256");
   const p = schema.parse(JSON.parse(raw));
   const snapshot = inputs(p.options);
   if (JSON.stringify(snapshot) !== JSON.stringify(p.snapshot))
@@ -302,8 +284,7 @@ export function approve(path: string, approval: string) {
 
 export function preflight(hosts: Harness[], suite?: Options["suite"]) {
   isolationCheck(suite === "advanced" || usesTools(suite));
-  if (suite === "historical" || suite === "upstream")
-    verifyHistory(suites[suite]);
+  if (suite === "historical" || suite === "upstream") verifyHistory(suites[suite]);
   for (const h of hosts) {
     const task = suite && usesTools(suite) ? suites[suite][0]! : probe;
     const w = workspace(task);
@@ -324,8 +305,7 @@ export function preflight(hosts: Harness[], suite?: Options["suite"]) {
       );
       if (
         suite === "autonomous" &&
-        repositoryTool(w, task.id, { name: "repo_test", args: {} }).action !==
-          "test: failed"
+        repositoryTool(w, task.id, { name: "repo_test", args: {} }).action !== "test: failed"
       )
         throw Error("Expected the unchanged public reproduction to fail");
     } finally {
@@ -344,9 +324,7 @@ export function grade(
     "submission and scope",
     ...(pilot
       ? [
-          ...(!pilot.allowed.includes("output.json")
-            ? ["strict TypeScript"]
-            : []),
+          ...(!pilot.allowed.includes("output.json") ? ["strict TypeScript"] : []),
           ...pilot.checks.map((c) => "behavior: " + c.name),
         ]
       : ["contract: " + task.id]),
@@ -392,10 +370,8 @@ export function grade(
         }),
       ]),
     })
-    .parse(JSON.parse(readFileSync(output, "utf8")))
-    .testResults[0].assertionResults;
-  if (tests.some((t, i) => t.title !== titles[i]))
-    throw Error("Missing required check");
+    .parse(JSON.parse(readFileSync(output, "utf8"))).testResults[0].assertionResults;
+  if (tests.some((t, i) => t.title !== titles[i])) throw Error("Missing required check");
   const failed = tests.some((t) => t.status === "failed");
   if (p.status !== (failed ? 1 : 0)) throw Error("Grader execution failed");
   return {
@@ -403,9 +379,8 @@ export function grade(
     ...(pilot
       ? {
           behavior: {
-            passed: tests.filter(
-              (t) => t.title.startsWith("behavior: ") && t.status === "passed",
-            ).length,
+            passed: tests.filter((t) => t.title.startsWith("behavior: ") && t.status === "passed")
+              .length,
             total: pilot.checks.length,
           },
         }
@@ -438,8 +413,7 @@ export async function attempt(
   const w = workspace(task);
   try {
     const before = w.capture();
-    if (!!task.autonomous !== !!t.turns)
-      throw Error("Trial mode does not match task");
+    if (!!task.autonomous !== !!t.turns) throw Error("Trial mode does not match task");
     const prompt = prefix + "\n" + promptFor(task, t.turns);
     if (signal.aborted) {
       r.observed.status = "interrupted";
@@ -450,23 +424,14 @@ export async function attempt(
     if (r.observed.status !== "completed") {
       if (task.autonomous) {
         const after = w.capture();
-        r.changed = task.allowed.filter(
-          (f) => before.files[f] !== after.files[f],
-        );
-        writeFileSync(
-          join(folder, t.id + ".json"),
-          JSON.stringify({ before, after }, null, 2),
-          { flag: "wx" },
-        );
+        r.changed = task.allowed.filter((f) => before.files[f] !== after.files[f]);
+        writeFileSync(join(folder, t.id + ".json"), JSON.stringify({ before, after }, null, 2), {
+          flag: "wx",
+        });
       }
       return r;
     }
-    const { changed, observation, after } = observe(
-      w,
-      task,
-      r.observed.answer,
-      before,
-    );
+    const { changed, observation, after } = observe(w, task, r.observed.answer, before);
     r.changed = changed;
     writeFileSync(
       join(folder, t.id + ".json"),
@@ -476,8 +441,7 @@ export async function attempt(
     Object.assign(r, grade(w.dir, observation, task));
   } catch (e) {
     r.checks.push(
-      "Evaluation error: " +
-        redact(e instanceof Error ? e.message : "unknown").slice(0, 250),
+      "Evaluation error: " + redact(e instanceof Error ? e.message : "unknown").slice(0, 250),
     );
   } finally {
     w.cleanup();
@@ -505,21 +469,9 @@ export async function executePlan(
       const key = [t.harness, t.model, t.effort].join(" ");
       if (disabled.has(key)) continue;
       const prefix = instructions(t.profile, t.harness);
-      if (
-        digest(prefix) !==
-        p.snapshot.context[t.harness + ":" + t.profile]?.sha256
-      )
-        throw Error(
-          "Instructions changed. Stopped before sending the next prompt.",
-        );
-      const r = await attempt(
-        t,
-        folder,
-        p.options.seconds,
-        signal,
-        runClient,
-        prefix,
-      );
+      if (digest(prefix) !== p.snapshot.context[t.harness + ":" + t.profile]?.sha256)
+        throw Error("Instructions changed. Stopped before sending the next prompt.");
+      const r = await attempt(t, folder, p.options.seconds, signal, runClient, prefix);
       appendFileSync(join(folder, "results.jsonl"), JSON.stringify(r) + "\n");
       console.log(
         i + 1,
@@ -531,11 +483,7 @@ export async function executePlan(
         r.observed.ms,
         r.observed.detail,
       );
-      if (
-        r.observed.status === "unsupported" ||
-        r.observed.status === "blocked"
-      )
-        disabled.add(key);
+      if (r.observed.status === "unsupported" || r.observed.status === "blocked") disabled.add(key);
     }
   } finally {
     onUpdate(folder);

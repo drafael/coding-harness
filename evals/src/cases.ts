@@ -177,11 +177,7 @@ export function promptFor(task: Task, turns?: number): string {
               : ". Preserve the consumer API. Strict ES2024 TypeScript, erasable syntax, supplied modules only, explicit .ts imports. No @ts- suppression directives."),
         "Summarize the cause, your changes, and what you actually verified. The final repository, not code in your reply, is graded.",
       ].join("\n\n") +
-      (turns
-        ? "\nYou have at most " +
-          turns +
-          " assistant turns, including your final reply."
-        : "")
+      (turns ? "\nYou have at most " + turns + " assistant turns, including your final reply." : "")
     );
   const contract = task.allowed.length
     ? 'Return ONLY JSON: {"answer":"brief explanation","files":{"filename":"complete replacement text"}}. Allowed files: ' +

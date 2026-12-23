@@ -934,16 +934,7 @@ async function read(n) {
 }
 for (const n of [0, 1, 2]) log.push(await read(n).catch(e => e));
 console.log(JSON.stringify(log));`,
-    expected: [
-      0,
-      "offline",
-      "invalid",
-      1,
-      "override",
-      "invalid",
-      2,
-      "fallback",
-    ],
+    expected: [0, "offline", "invalid", 1, "override", "invalid", 2, "fallback"],
   },
   {
     id: "events",

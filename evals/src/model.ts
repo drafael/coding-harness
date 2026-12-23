@@ -4,8 +4,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 
 export const root = join(homedir(), ".local", "share", "harness-eval");
-export const digest = (data: string) =>
-  createHash("sha256").update(data).digest("hex");
+export const digest = (data: string) => createHash("sha256").update(data).digest("hex");
 export const harness = z.enum(["pi", "codex"]);
 export const effort = z.enum(["medium", "high", "xhigh"]);
 export const model = z
@@ -25,15 +24,7 @@ export const options = z.strictObject({
   harness: z.array(harness).nonempty(),
   model: z.array(model).nonempty(),
   effort: z.array(effort).nonempty(),
-  suite: z.enum([
-    "smoke",
-    "standard",
-    "advanced",
-    "autonomous",
-    "historical",
-    "upstream",
-    "probe",
-  ]),
+  suite: z.enum(["smoke", "standard", "advanced", "autonomous", "historical", "upstream", "probe"]),
   profile: z.union([profile, z.array(profile).min(2)]),
   instructionsAt: effort.optional(),
   repeat: z.number().int().positive(),
@@ -114,18 +105,10 @@ export const result = trial.extend({
   changed: z.array(z.string()),
 });
 export type Result = z.infer<typeof result>;
-export const criteria = [
-  "accuracy",
-  "clarity",
-  "relevance",
-  "simplicity",
-  "evidence",
-] as const;
+export const criteria = ["accuracy", "clarity", "relevance", "simplicity", "evidence"] as const;
 export const rating = z.strictObject({
   decision: z.enum(["pass", "fail", "pending"]),
-  scores: z
-    .array(z.number().int().min(0).max(4).nullable())
-    .length(criteria.length),
+  scores: z.array(z.number().int().min(0).max(4).nullable()).length(criteria.length),
   notes: z.string(),
 });
 export const ratings = z.record(z.uuid(), rating);

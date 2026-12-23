@@ -35,8 +35,7 @@ const dashboard = buildDashboard,
 function outcomeFor(result: Result, rating: Ratings[string] | undefined) {
   if (result.observed.status !== "completed") return result.observed.status;
   if (rating?.decision === "fail") return "failed";
-  if (result.grade === "pending" && rating?.decision === "pass")
-    return "passed";
+  if (result.grade === "pending" && rating?.decision === "pass") return "passed";
   return result.grade;
 }
 
@@ -65,12 +64,7 @@ export function rows(results: Result[], reviews: Ratings) {
       qualityScores: Object.fromEntries(
         criteria.map((criterion, i) => [criterion, rating?.scores[i] ?? null]),
       ),
-      key: [
-        r.harness,
-        r.model,
-        r.effort,
-        ...(mixedProfiles ? [r.profile] : []),
-      ].join(" · "),
+      key: [r.harness, r.model, r.effort, ...(mixedProfiles ? [r.profile] : [])].join(" · "),
     };
   });
 }
@@ -105,12 +99,8 @@ export function summarize(data: Row[]) {
         started.length && started.every((r) => r.observed.cost !== null)
           ? started.reduce((n, r) => n + r.observed.cost!, 0)
           : null;
-      const rated = list.filter((r) =>
-        r.rating?.scores.some((n) => n !== null),
-      );
-      const scores = rated.flatMap((r) =>
-        r.rating!.scores.filter((n) => n !== null),
-      );
+      const rated = list.filter((r) => r.rating?.scores.some((n) => n !== null));
+      const scores = rated.flatMap((r) => r.rating!.scores.filter((n) => n !== null));
       return {
         key,
         list,
@@ -123,9 +113,7 @@ export function summarize(data: Row[]) {
         total,
         estimate: passed && total !== null ? total / passed : null,
         rated: rated.length,
-        quality: scores.length
-          ? scores.reduce((a, b) => a + b) / scores.length
-          : null,
+        quality: scores.length ? scores.reduce((a, b) => a + b) / scores.length : null,
       };
     });
 }
@@ -133,9 +121,7 @@ export function summarize(data: Row[]) {
 export function pairs(data: Row[]) {
   const groups = summarize(
     data.filter(
-      (r) =>
-        r.verified === "confirmed" &&
-        (r.outcome === "passed" || r.outcome === "failed"),
+      (r) => r.verified === "confirmed" && (r.outcome === "passed" || r.outcome === "failed"),
     ),
   );
   const comparisons = [];
@@ -156,10 +142,7 @@ export function pairs(data: Row[]) {
         continue;
       const slot = (r: Row) => r.task + ":" + r.repeat;
       const index = new Map(b.list.map((r) => [slot(r), r]));
-      if (
-        index.size !== b.list.length ||
-        new Set(a.list.map(slot)).size !== a.list.length
-      )
+      if (index.size !== b.list.length || new Set(a.list.map(slot)).size !== a.list.length)
         continue;
       const matched = a.list.flatMap((r) => {
         const other = index.get(slot(r));
@@ -181,19 +164,17 @@ export function pairs(data: Row[]) {
       });
       if (!matched.length) continue;
       const average = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
-      const scores = [...Map.groupBy(matched, (m) => m.task)].map(
-        ([task, items]) => {
-          const a = items.reduce((n, m) => n + m.leftPass, 0);
-          const b = items.reduce((n, m) => n + m.rightPass, 0);
-          return {
-            task,
-            a,
-            b,
-            count: items.length,
-            gap: (a - b) / items.length,
-          };
-        },
-      );
+      const scores = [...Map.groupBy(matched, (m) => m.task)].map(([task, items]) => {
+        const a = items.reduce((n, m) => n + m.leftPass, 0);
+        const b = items.reduce((n, m) => n + m.rightPass, 0);
+        return {
+          task,
+          a,
+          b,
+          count: items.length,
+          gap: (a - b) / items.length,
+        };
+      });
       const deltas = scores.map((s) => s.gap);
       // Resample whole tasks, not individual repeats. Preserve the same range on regeneration.
       let interval: number[] | null = null;
@@ -215,10 +196,7 @@ export function pairs(data: Row[]) {
         matched: matched.length,
         differences: scores
           .filter((s) => s.gap !== 0)
-          .sort(
-            (x, y) =>
-              Math.abs(y.gap) - Math.abs(x.gap) || x.task.localeCompare(y.task),
-          ),
+          .sort((x, y) => Math.abs(y.gap) - Math.abs(x.gap) || x.task.localeCompare(y.task)),
         samples: matched,
         timings: matched.flatMap((m) =>
           m.leftMs === null || m.rightMs === null
@@ -253,27 +231,20 @@ function signTest(a: number, b: number) {
 export function conclusions(data: Row[], plan: Options): string[] {
   if (plan.suite !== "standard" || Array.isArray(plan.profile)) return [];
   if (plan.model.length !== 2)
-    return [
-      "Descriptive only. Plan exactly two models for a head-to-head comparison.",
-    ];
+    return ["Descriptive only. Plan exactly two models for a head-to-head comparison."];
   const tests = plan.harness.length * plan.effort.length;
   const lines: string[] = [];
   for (const h of plan.harness)
     for (const level of plan.effort) {
       const label = h + " · " + level + ": ";
       const subset = data.filter(
-        (r) =>
-          r.harness === h && r.effort === level && r.profile === plan.profile,
+        (r) => r.harness === h && r.effort === level && r.profile === plan.profile,
       );
       const required = standard.length * plan.repeat;
       const usable = subset.filter(
-        (r) =>
-          r.verified === "confirmed" &&
-          (r.outcome === "passed" || r.outcome === "failed"),
+        (r) => r.verified === "confirmed" && (r.outcome === "passed" || r.outcome === "failed"),
       );
-      const keys = new Set(
-        usable.map((r) => JSON.stringify([r.model, r.task, r.repeat])),
-      );
+      const keys = new Set(usable.map((r) => JSON.stringify([r.model, r.task, r.repeat])));
       const complete = plan.model.every((m) =>
         standard.every((task) => {
           for (let i = 1; i <= plan.repeat; i++)
@@ -293,16 +264,11 @@ export function conclusions(data: Row[], plan: Options): string[] {
         continue;
       }
       const pair = pairs(usable)[0]!;
-      const probability = Math.min(
-        1,
-        tests * signTest(pair.leftWins, pair.rightWins),
-      );
+      const probability = Math.min(1, tests * signTest(pair.leftWins, pair.rightWins));
       const direction = Math.sign(pair.leftWins - pair.rightWins);
       const supported = probability <= 0.05 && direction * pair.delta > 0;
       const lead = direction > 0 ? pair.left : pair.right;
-      const verdict = supported
-        ? "Task advantage on this suite: " + lead
-        : "Inconclusive";
+      const verdict = supported ? "Task advantage on this suite: " + lead : "Inconclusive";
       lines.push(
         label +
           verdict +
@@ -328,36 +294,26 @@ function render(data: Row[], biased = false) {
   if (!data.length)
     return '<p role="status">No matching trials. Reset the filters to see the full run.</p>';
   const parts = summarize(data);
-  const seconds = (n: number | null) =>
-    n === null ? "—" : (n / 1000).toFixed(1) + "s";
+  const seconds = (n: number | null) => (n === null ? "—" : (n / 1000).toFixed(1) + "s");
   const rate = (p: number, n: number) =>
     n ? p + "/" + n + " · " + Number(((p * 100) / n).toFixed(1)) + "%" : "—";
   const unique = (v: string[]) => [...new Set(v)].sort();
   const label = (s: string) => "<b>" + esc(s) + "</b>";
   const section = (title: string, caption: string, body: string) =>
-    "<section><h2>" +
-    title +
-    "</h2><p>" +
-    caption +
-    "</p>" +
-    body +
-    "</section>";
+    "<section><h2>" + title + "</h2><p>" + caption + "</p>" + body + "</section>";
   const pp = (x: number) => (100 * x).toFixed(1) + " pp";
   const comparisons = pairs(data);
   const headToHead = parts.length === 2 ? comparisons[0] : undefined;
   const fullyMatched = headToHead && headToHead.matched * 2 === data.length;
-  const allTimed =
-    headToHead && headToHead.timings.length === headToHead.matched;
+  const allTimed = headToHead && headToHead.timings.length === headToHead.matched;
   const sameSetup = data.every(
     (r) =>
       r.harness === data[0]!.harness &&
       r.effort === data[0]!.effort &&
       r.profile === data[0]!.profile,
   );
-  const name = (i: number) =>
-    esc(sameSetup ? parts[i]!.list[0]!.model : parts[i]!.key);
-  const precise = (ms: number) =>
-    ms < 100 ? ms + " ms" : (ms / 1000).toFixed(2) + " s";
+  const name = (i: number) => esc(sameSetup ? parts[i]!.list[0]!.model : parts[i]!.key);
+  const precise = (ms: number) => (ms < 100 ? ms + " ms" : (ms / 1000).toFixed(2) + " s");
 
   function metric(
     title: string,
@@ -369,9 +325,7 @@ function render(data: Row[], biased = false) {
     const [a, b] = values;
     const max = ceiling ?? (Math.max(...values.map((v) => v ?? 0)) || 1);
     const caption =
-      fullyMatched && a != null && b != null
-        ? difference(Math.min(a, b), Math.max(a, b))
-        : "";
+      fullyMatched && a != null && b != null ? difference(Math.min(a, b), Math.max(a, b)) : "";
     const bars = values
       .map(
         (v, i) =>
@@ -382,12 +336,8 @@ function render(data: Row[], biased = false) {
     return `<div><h3>${title}</h3>${bars}<strong>${caption}</strong></div>`;
   }
 
-  const analysis = headToHead
-    ? insights(headToHead, [name(0), name(1)], esc, precise)
-    : null;
-  const plots = headToHead
-    ? diagnostics(headToHead, [name(0), name(1)], esc, median)
-    : null;
+  const analysis = headToHead ? insights(headToHead, [name(0), name(1)], esc, precise) : null;
+  const plots = headToHead ? diagnostics(headToHead, [name(0), name(1)], esc, median) : null;
   const views = dashboard(data, esc, median);
   const panel = (id: string, body: string) =>
     `<div id="panel-${id}" data-panel="${id}">${body}</div>`;
@@ -451,9 +401,7 @@ function render(data: Row[], biased = false) {
         return { category, a, b, n: group.length };
       })
       .sort(
-        (x, y) =>
-          Math.abs(y.a - y.b) - Math.abs(x.a - x.b) ||
-          x.category.localeCompare(y.category),
+        (x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b) || x.category.localeCompare(y.category),
       );
     const max = Math.max(...categories.flatMap((k) => [k.a, k.b])) || 1;
     const lines = categories
@@ -487,13 +435,9 @@ function render(data: Row[], biased = false) {
               const attempts = runs.map((r) =>
                 r.observed.actions.filter((a) => a.startsWith("test: ")),
               );
-              const failed = attempts.filter((a) =>
-                a.some((s) => s !== "test: passed"),
-              );
+              const failed = attempts.filter((a) => a.some((s) => s !== "test: passed"));
               const recovered = failed.filter(
-                (a) =>
-                  a.lastIndexOf("test: passed") >
-                  a.findIndex((s) => s !== "test: passed"),
+                (a) => a.lastIndexOf("test: passed") > a.findIndex((s) => s !== "test: passed"),
               );
               const turns = runs.flatMap((r) => r.observed.turns ?? []);
               return `<tr><th>${esc(p.key)}</th><td>${median(turns) ?? "—"}</td><td>${rate(runs.filter((r) => r.changed.length).length, runs.length)}</td><td>${rate(attempts.filter((a) => a.length).length, runs.length)}</td><td>${rate(recovered.length, failed.length)}</td><td>${rate(runs.filter((r) => r.observed.status === "turn-limit").length, runs.length)}</td></tr>`;
@@ -556,9 +500,7 @@ function render(data: Row[], biased = false) {
     })
     .join("");
   const legend = counts
-    .map(
-      (outcome) => `<span class="tag ${esc(outcome)}">${esc(outcome)}</span>`,
-    )
+    .map((outcome) => `<span class="tag ${esc(outcome)}">${esc(outcome)}</span>`)
     .join(" ");
   const failures = Map.groupBy(
     data.filter((r) => r.outcome === "failed"),
@@ -573,15 +515,12 @@ function render(data: Row[], biased = false) {
     .join(" ");
   function repeatBadge(row: Row) {
     const status = esc(row.outcome);
-    const mark =
-      row.outcome === "passed" ? "✓" : row.outcome === "failed" ? "✕" : status;
+    const mark = row.outcome === "passed" ? "✓" : row.outcome === "failed" ? "✕" : status;
     return `<span class="${status}" title="Trial ${row.repeat}: ${status}">#${row.repeat} ${mark}</span>`;
   }
 
   function taskCell(part: (typeof parts)[number], task: string) {
-    const items = part.list
-      .filter((r) => r.task === task)
-      .sort((a, b) => a.repeat - b.repeat);
+    const items = part.list.filter((r) => r.task === task).sort((a, b) => a.repeat - b.repeat);
     if (!items.length) return "<td>—</td>";
     const outcomes = unique(items.map((r) => r.outcome));
     const uniform = outcomes.length === 1;
@@ -590,16 +529,12 @@ function render(data: Row[], biased = false) {
       ? status
       : `${items.filter((r) => r.outcome === "passed").length} / ${items.length} passed`;
     const badges =
-      items.length > 1
-        ? `<span class="repeats">${items.map(repeatBadge).join("")}</span>`
-        : "";
+      items.length > 1 ? `<span class="repeats">${items.map(repeatBadge).join("")}</span>` : "";
     return `<td><button data-key="${esc(part.key)}" data-task="${esc(task)}" class="${status}">${title}${badges}</button></td>`;
   }
 
   const taskRows = tasks
-    .sort(
-      (a, b) => (failures.get(b)?.length ?? 0) - (failures.get(a)?.length ?? 0),
-    )
+    .sort((a, b) => (failures.get(b)?.length ?? 0) - (failures.get(a)?.length ?? 0))
     .map(
       (task) =>
         `<tr><th>${esc(task)}</th>${parts.map((part) => taskCell(part, task)).join("")}</tr>`,
@@ -610,11 +545,7 @@ function render(data: Row[], biased = false) {
   </table></div>`;
   const max = Math.max(1, ...data.map((r) => r.observed.ms ?? 0));
   const color = (i: number) =>
-    i === 0
-      ? "#096e76"
-      : i === 1
-        ? "#7046ac"
-        : `hsl(${(176 + i * 69) % 360} 60% 37%)`;
+    i === 0 ? "#096e76" : i === 1 ? "#7046ac" : `hsl(${(176 + i * 69) % 360} 60% 37%)`;
   const position = (ms: number) => 10 + (580 * ms) / max;
   const latency = parts
     .map((part, index) => {
@@ -638,9 +569,7 @@ function render(data: Row[], biased = false) {
 
   // Keep the colors aligned with the full list, including configurations missing prices.
   const priced = parts.flatMap((part, index) =>
-    part.estimate === null
-      ? []
-      : [{ ...part, estimate: part.estimate, fill: color(index) }],
+    part.estimate === null ? [] : [{ ...part, estimate: part.estimate, fill: color(index) }],
   );
   function costChart() {
     if (!priced.length) return "No comparable cost data.";
@@ -689,14 +618,7 @@ function render(data: Row[], biased = false) {
         null,
         2,
       );
-      const details = [
-        ...r.checks,
-        o.detail,
-        r.expected,
-        r.question,
-        o.answer,
-        info,
-      ]
+      const details = [...r.checks, o.detail, r.expected, r.question, o.answer, info]
         .filter(Boolean)
         .join("\n\n");
       return `<tr>
@@ -735,11 +657,7 @@ function render(data: Row[], biased = false) {
             summary +
             "</tbody></table></div>",
         ) +
-        section(
-          "Trial outcomes",
-          "Select a segment to inspect those trials.",
-          legend + bars,
-        ),
+        section("Trial outcomes", "Select a segment to inspect those trials.", legend + bars),
     ) +
     panel("Reasoning", views.reasoning) +
     panel(
@@ -753,9 +671,7 @@ function render(data: Row[], biased = false) {
       section(
         "Matched pass rates",
         "Each task counts once across confirmed, graded pairs. Bars extend toward the higher pass rate. Gaps are in percentage points (pp). Select a task to see its trials. Ties do not prove equivalence.",
-        matched
-          ? matched + (analysis?.evidence ?? "")
-          : "No eligible pairs in this selection.",
+        matched ? matched + (analysis?.evidence ?? "") : "No eligible pairs in this selection.",
       ) +
         (plots?.correctness ?? "") +
         section(
@@ -786,9 +702,7 @@ function render(data: Row[], biased = false) {
               "Pass rate vs. estimated cost per pass",
               "Pi price-table estimates, not billed charges. Includes unsuccessful attempts and pending reviews. Estimates are provisional until review. " +
                 (parts.length - priced.length) +
-                (parts.length - priced.length === 1
-                  ? " configuration"
-                  : " configurations") +
+                (parts.length - priced.length === 1 ? " configuration" : " configurations") +
                 " omitted for missing cost or no passes.",
               costChart(),
             )) +
@@ -847,8 +761,7 @@ function activate(data: Row[], fields: (typeof filters)[number][]) {
   for (const [index, tab] of tabs.entries()) {
     tab.onclick = () => {
       show(tab.textContent);
-      if (nav.getBoundingClientRect().top <= 1)
-        target.querySelector("h2")?.scrollIntoView();
+      if (nav.getBoundingClientRect().top <= 1) target.querySelector("h2")?.scrollIntoView();
     };
     tab.onkeydown = (e) => {
       const next =
@@ -871,9 +784,7 @@ function activate(data: Row[], fields: (typeof filters)[number][]) {
   show(active);
   let filtered = data;
   function update() {
-    const pair = form
-      .querySelector<HTMLSelectElement>('[name="pair"]')
-      ?.value.split("|");
+    const pair = form.querySelector<HTMLSelectElement>('[name="pair"]')?.value.split("|");
     filtered = data.filter(
       (r) =>
         (!pair?.[0] || pair.includes(r.key)) &&
@@ -930,15 +841,10 @@ function activate(data: Row[], fields: (typeof filters)[number][]) {
     }
     if (slider.id !== "deadline") return;
     const seconds = slider.valueAsNumber;
-    target.querySelector<HTMLOutputElement>(
-      'label[for="deadline"] output',
-    )!.value = seconds + " s";
+    target.querySelector<HTMLOutputElement>('label[for="deadline"] output')!.value = seconds + " s";
     const marker = target.querySelector("#marker")!;
     for (const attr of ["x1", "x2"])
-      marker.setAttribute(
-        attr,
-        String(50 + (300 * seconds) / Number(slider.max)),
-      );
+      marker.setAttribute(attr, String(50 + (300 * seconds) / Number(slider.max)));
     for (const span of target.querySelectorAll<HTMLElement>("[data-times]")) {
       const n = span.dataset
         .times!.split(",")
@@ -947,16 +853,11 @@ function activate(data: Row[], fields: (typeof filters)[number][]) {
     }
   };
   target.onclick = (e) => {
-    const button =
-      e.target instanceof Element ? e.target.closest("button") : null;
+    const button = e.target instanceof Element ? e.target.closest("button") : null;
     if (!button) return;
     for (const k of ["key", "task", "outcome", "category", "workload"])
       if (button.dataset[k]) select(k).value = button.dataset[k]!;
-    show(
-      button.dataset.workload || button.dataset.category
-        ? "Overview"
-        : "Evidence",
-    );
+    show(button.dataset.workload || button.dataset.category ? "Overview" : "Evidence");
     update();
     if (button.dataset.category || button.dataset.workload) {
       const heading = target.querySelector("h2")!;
@@ -990,9 +891,7 @@ function page(title: string, body: string, js: string) {
   );
 }
 export function report(data: Row[], note: string, findings: string[] = []) {
-  const fields = filters.filter(
-    (k) => k !== "difficulty" || data.some((r) => r.difficulty),
-  );
+  const fields = filters.filter((k) => k !== "difficulty" || data.some((r) => r.difficulty));
   const options = fields
     .map(
       (k) =>
@@ -1005,8 +904,7 @@ export function report(data: Row[], note: string, findings: string[] = []) {
           .sort(
             k === "effort"
               ? (a, b) =>
-                  ["medium", "high", "xhigh"].indexOf(a) -
-                  ["medium", "high", "xhigh"].indexOf(b)
+                  ["medium", "high", "xhigh"].indexOf(a) - ["medium", "high", "xhigh"].indexOf(b)
               : undefined,
           )
           .map((v) => "<option>" + esc(v) + "</option>")
@@ -1014,8 +912,7 @@ export function report(data: Row[], note: string, findings: string[] = []) {
         "</select></label>",
     )
     .join("");
-  const comparisons =
-    new Set(data.map((r) => r.key)).size > 2 ? pairs(data) : [];
+  const comparisons = new Set(data.map((r) => r.key)).size > 2 ? pairs(data) : [];
   const choosePair = comparisons.length
     ? `<label>Head-to-head<select name="pair"><option value="">All configurations</option>${comparisons.map((c) => `<option value="${esc(c.left + "|" + c.right)}">${esc(c.left)} vs ${esc(c.right)}</option>`).join("")}</select></label>`
     : "";
@@ -1050,8 +947,7 @@ export function report(data: Row[], note: string, findings: string[] = []) {
         "<p>Count one win per task with a higher pass rate across repetitions. A lead requires complete coverage, an adjusted two-sided sign-test p ≤ 0.05 and a higher overall pass rate. This describes this task set, not all coding work.</p></section>"
       : "<p>Descriptive results only. This run does not establish a winner.</p>");
   return page(
-    [...new Set(data.map((r) => r.model))].sort().join(" vs. ") ||
-      "Coding task comparison",
+    [...new Set(data.map((r) => r.model))].sort().join(" vs. ") || "Coding task comparison",
     intro +
       "<form>" +
       choosePair +
@@ -1085,9 +981,7 @@ export function report(data: Row[], note: string, findings: string[] = []) {
 function saveReview() {
   const records: Record<string, unknown> = {};
   for (const section of document.querySelectorAll("section")) {
-    const [decision, ...scores] = [...section.querySelectorAll("select")].map(
-      (s) => s.value,
-    );
+    const [decision, ...scores] = [...section.querySelectorAll("select")].map((s) => s.value);
     records[section.id] = {
       decision,
       scores: scores.map((s) => (s === "" ? null : Number(s))),
@@ -1096,9 +990,7 @@ function saveReview() {
   }
   const a = document.createElement("a");
   a.download = "ratings.json";
-  a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(records)], { type: "application/json" }),
-  );
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(records)], { type: "application/json" }));
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -1121,11 +1013,7 @@ export function review(data: Row[]) {
         row.rating?.decision ?? "pending",
       );
       const scores = criteria.map((name, i) =>
-        reviewField(
-          name,
-          ["", "0", "1", "2", "3", "4"],
-          String(row.rating?.scores[i] ?? ""),
-        ),
+        reviewField(name, ["", "0", "1", "2", "3", "4"], String(row.rating?.scores[i] ?? "")),
       );
       return `<section id="${esc(row.id)}">
       <h2>Response ${index + 1} · ${esc(row.task)}</h2>
@@ -1160,10 +1048,7 @@ export function generate(folder: string, importPath?: string) {
     .filter(Boolean)
     .map((l) => result.parse(JSON.parse(l)));
   const suite = manifest.options.suite;
-  if (
-    Array.isArray(manifest.options.profile) ||
-    (suite !== "smoke" && suite !== "probe")
-  ) {
+  if (Array.isArray(manifest.options.profile) || (suite !== "smoke" && suite !== "probe")) {
     const fixtures =
       suite === "autonomous" &&
       manifest.snapshot.revision === digest(JSON.stringify(autonomousPilot))
@@ -1190,17 +1075,11 @@ export function generate(folder: string, importPath?: string) {
     }
   }
   const reviews = ratings.parse(
-    JSON.parse(
-      importPath ? readFileSync(importPath, "utf8") : read("ratings.json"),
-    ),
+    JSON.parse(importPath ? readFileSync(importPath, "utf8") : read("ratings.json")),
   );
   if (Object.keys(reviews).some((id) => !results.some((r) => r.id === id)))
     throw Error("Ratings do not belong to this run");
-  if (importPath)
-    writeFileSync(
-      join(folder, "ratings.json"),
-      JSON.stringify(reviews, null, 2),
-    );
+  if (importPath) writeFileSync(join(folder, "ratings.json"), JSON.stringify(reviews, null, 2));
   const data = rows(results, reviews);
   const note =
     manifest.options.suite +
@@ -1214,9 +1093,7 @@ export function generate(folder: string, importPath?: string) {
     (manifest.trials.length - results.length) +
     " · excluded settings: " +
     (manifest.excluded.join("; ") || "none") +
-    (existsSync(join(folder, "run-note.txt"))
-      ? " · " + read("run-note.txt")
-      : "");
+    (existsSync(join(folder, "run-note.txt")) ? " · " + read("run-note.txt") : "");
   const findings = conclusions(data, manifest.options);
   for (const line of findings) console.log(line);
   writeFileSync(join(folder, "report.html"), report(data, note, findings));

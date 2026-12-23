@@ -8,12 +8,15 @@ Run these commands from `evals/`. Use macOS with `/usr/bin/sandbox-exec`, Git, N
 
 ```sh
 npm ci --ignore-scripts
+npm run format:check
 npm run typecheck
 npm test
 npm run build
 npm run test:browser
 node dist/cli.js doctor
 ```
+
+Use `npm run format` to apply Prettier with the settings in `evals/.editorconfig`. It skips build output, dependencies and the lockfile.
 
 The tests use offline responses. The historical tests require the local Git objects listed below. `doctor` checks local CLI interfaces, advertised models and sandbox restrictions without sending prompts. It does not establish account access. An unavailable isolation check blocks execution. Run only against trusted harness installations on a local development machine.
 

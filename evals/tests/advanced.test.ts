@@ -112,16 +112,13 @@ test("pilot schedules 48 distinct cells without exposing hidden checks", () => {
   expect(excluded).toEqual([]);
   expect(advanced).toHaveLength(8);
   expect(trials).toHaveLength(48);
-  expect(
-    new Set(trials.map((t) => [t.task, t.model, t.effort].join("/"))).size,
-  ).toBe(48);
+  expect(new Set(trials.map((t) => [t.task, t.model, t.effort].join("/"))).size).toBe(48);
   for (const task of advanced) {
     expect(trials.filter((t) => t.task === task.id)).toHaveLength(6);
     expect(task.checks).toHaveLength(4);
     expect(new Set(task.checks.map((c) => c.name)).size).toBe(4);
     const prompt = promptFor(task);
-    for (const c of task.checks)
-      if (c.driver) expect(prompt).not.toContain(c.driver);
+    for (const c of task.checks) if (c.driver) expect(prompt).not.toContain(c.driver);
     expect(prompt).not.toContain(task.rubric);
   }
 });
@@ -219,8 +216,7 @@ local.each(advanced)(
       [editable]: task.files[editable] + "\n",
     });
     expect(baseline.observation.valid).toBe(true);
-    if (editable === "service.ts")
-      expect(baseline.observation.compiled).toBe(true);
+    if (editable === "service.ts") expect(baseline.observation.compiled).toBe(true);
     expect(baseline.grade).toBe("failed");
     expect(baseline.behavior!.passed).toBeLessThan(4);
   },
@@ -253,9 +249,7 @@ local(
 
 local("one missed edge case earns partial behavior credit, not a pass", () => {
   const t = advanced.find((t) => t.id === "generator-drain")!;
-  const logs = Object.fromEntries(
-    t.checks.slice(0, 3).map((c) => [c.name, c.expected]),
-  );
+  const logs = Object.fromEntries(t.checks.slice(0, 3).map((c) => [c.name, c.expected]));
   const result = evaluate(t.id, { "output.json": JSON.stringify(logs) });
   expect(result.behavior).toEqual({ passed: 3, total: 4 });
   expect(result.grade).toBe("failed");

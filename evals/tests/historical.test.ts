@@ -33,12 +33,8 @@ test("historical plans contain only the two pinned incidents with explicit budge
   expect(excluded).toEqual([]);
   expect(trials).toHaveLength(4);
   expect(new Set(trials.map((t) => t.model + ":" + t.task)).size).toBe(4);
-  expect(
-    trials.every((t) => t.turns === 10 && t.task.startsWith("history-")),
-  ).toBe(true);
-  expect(() => matrix({ ...options, turns: undefined }, hosts)).toThrow(
-    /turns/,
-  );
+  expect(trials.every((t) => t.turns === 10 && t.task.startsWith("history-"))).toBe(true);
+  expect(() => matrix({ ...options, turns: undefined }, hosts)).toThrow(/turns/);
   expect(() => matrix({ ...options, harness: ["codex"] }, hosts)).toThrow(/pi/);
 });
 
@@ -46,43 +42,34 @@ const offline = test.runIf(process.platform === "darwin");
 for (const task of historical) {
   const github = task.id === "history-github";
   const testPath = `test/${github ? "github" : "gitlab"}-delivery.test.ts`;
-  offline(
-    task.id +
-      ": reference and regression tests stay out of the editable snapshot",
-    () => {
-      const { file, text } = referencePatch(task);
-      const w = workspace(task);
-      try {
-        const tool = (name: string, args: object) =>
-          repositoryTool(w, task.id, { name, args });
-        const list = tool("repo_list", {}).text.split("\n");
-        expect(list).toHaveLength(77);
-        expect(list).toContain("src/engine.ts");
-        expect(list).toContain(testPath);
-        expect(
-          list.some((p) => p.startsWith("dist/") || p.startsWith(".git/")),
-        ).toBe(false);
-        expect(tool("repo_read", { file }).text).not.toBe(text);
-        expect(promptFor(task, 10)).not.toContain(task.history.fix);
-        expect(task.files[testPath]).not.toContain(
-          github ? "without indexed search" : "rejects conflicting source",
-        );
-        expect(
-          tool("repo_read", { file: "delivery/../../manifest.json" }).action,
-        ).toBe("denied");
-        expect(
-          tool("repo_edit", {
-            file: testPath,
-            oldText: task.files[testPath],
-            newText: "",
-          }).action,
-        ).toBe("denied");
-        expect(w.capture().files).toEqual(task.files);
-      } finally {
-        w.cleanup();
-      }
-    },
-  );
+  offline(task.id + ": reference and regression tests stay out of the editable snapshot", () => {
+    const { file, text } = referencePatch(task);
+    const w = workspace(task);
+    try {
+      const tool = (name: string, args: object) => repositoryTool(w, task.id, { name, args });
+      const list = tool("repo_list", {}).text.split("\n");
+      expect(list).toHaveLength(77);
+      expect(list).toContain("src/engine.ts");
+      expect(list).toContain(testPath);
+      expect(list.some((p) => p.startsWith("dist/") || p.startsWith(".git/"))).toBe(false);
+      expect(tool("repo_read", { file }).text).not.toBe(text);
+      expect(promptFor(task, 10)).not.toContain(task.history.fix);
+      expect(task.files[testPath]).not.toContain(
+        github ? "without indexed search" : "rejects conflicting source",
+      );
+      expect(tool("repo_read", { file: "delivery/../../manifest.json" }).action).toBe("denied");
+      expect(
+        tool("repo_edit", {
+          file: testPath,
+          oldText: task.files[testPath],
+          newText: "",
+        }).action,
+      ).toBe("denied");
+      expect(w.capture().files).toEqual(task.files);
+    } finally {
+      w.cleanup();
+    }
+  });
 
   // The unchanged parent still needs a diff to exercise the submission gate.
   for (const version of ["parent", "partial", "reference"])
@@ -91,9 +78,7 @@ for (const task of historical) {
       async () => {
         const folder = mkdtempSync(join(tmpdir(), "history-eval-"));
         try {
-          const trial = matrix(options, hosts).trials.find(
-            (t) => t.task === task.id,
-          )!;
+          const trial = matrix(options, hosts).trials.find((t) => t.task === task.id)!;
           const { file, text } = referencePatch(task);
           const replacement =
             version === "parent"
@@ -110,53 +95,35 @@ for (const task of historical) {
                       "return sourceHead;",
                     );
           if (version === "partial") expect(replacement).not.toBe(text);
-          const r = await attempt(
-            trial,
-            folder,
-            10,
-            new AbortController().signal,
-            async (t, w) => {
-              const actions = [];
-              const edit = repositoryTool(w, t.task, {
-                name: "repo_edit",
-                args: { file, oldText: task.files[file], newText: replacement },
-              });
-              actions.push(
-                edit.action,
-                repositoryTool(w, t.task, { name: "repo_test", args: {} })
-                  .action,
-              );
-              return {
-                ...empty(),
-                actions,
-                turns: 3,
-                detail: "",
-                answer: "Tested the adapter",
-                status: "completed",
-              };
-            },
-          );
+          const r = await attempt(trial, folder, 10, new AbortController().signal, async (t, w) => {
+            const actions = [];
+            const edit = repositoryTool(w, t.task, {
+              name: "repo_edit",
+              args: { file, oldText: task.files[file], newText: replacement },
+            });
+            actions.push(
+              edit.action,
+              repositoryTool(w, t.task, { name: "repo_test", args: {} }).action,
+            );
+            return {
+              ...empty(),
+              actions,
+              turns: 3,
+              detail: "",
+              answer: "Tested the adapter",
+              status: "completed",
+            };
+          });
           expect(r.observed.actions).toEqual([
             "edit " + file,
             version === "parent" ? "test: failed" : "test: passed",
           ]);
-          expect(r.checks, r.checks.join("\n")).toContain(
-            "passed · strict TypeScript",
-          );
-          expect(r.checks).toContain(
-            "passed · behavior: existing delivery tests",
-          );
+          expect(r.checks, r.checks.join("\n")).toContain("passed · strict TypeScript");
+          expect(r.checks).toContain("passed · behavior: existing delivery tests");
           expect(r.changed).toEqual([file]);
           expect(r.grade).toBe(version === "reference" ? "passed" : "failed");
           expect(r.behavior).toEqual({
-            passed:
-              version === "reference"
-                ? 4
-                : version === "parent"
-                  ? 1
-                  : github
-                    ? 3
-                    : 2,
+            passed: version === "reference" ? 4 : version === "parent" ? 1 : github ? 3 : 2,
             total: 4,
           });
           if (version === "reference") {

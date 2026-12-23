@@ -13,16 +13,7 @@ export function repair(spec: {
   checks: Check[];
   helpers?: Record<string, string>;
 }): Pilot {
-  const {
-    id,
-    category,
-    difficulty,
-    prompt,
-    contract,
-    starter,
-    checks,
-    helpers,
-  } = spec;
+  const { id, category, difficulty, prompt, contract, starter, checks, helpers } = spec;
   return {
     id,
     category,
@@ -40,8 +31,7 @@ import { service } from './service.ts';
 export const run: Contract = service;`,
     },
     rubric:
-      "Preserve the consumer API and satisfy all cases: " +
-      checks.map((c) => c.name).join(", "),
+      "Preserve the consumer API and satisfy all cases: " + checks.map((c) => c.name).join(", "),
   };
 }
 
@@ -321,39 +311,9 @@ const logs: Record<string, unknown[]> = {
     "done",
     "ok",
   ],
-  break: [
-    "open",
-    "peer",
-    1,
-    "queued1",
-    "closing",
-    "flush",
-    "closed",
-    "done",
-    "ok",
-  ],
-  fault: [
-    "open",
-    "peer",
-    1,
-    "queued1",
-    "step",
-    "closing",
-    "flush",
-    "closed",
-    "done",
-    "read",
-  ],
-  "flush-error": [
-    "open",
-    "peer",
-    1,
-    "queued1",
-    "closing",
-    "flush",
-    "done",
-    "write",
-  ],
+  break: ["open", "peer", 1, "queued1", "closing", "flush", "closed", "done", "ok"],
+  fault: ["open", "peer", 1, "queued1", "step", "closing", "flush", "closed", "done", "read"],
+  "flush-error": ["open", "peer", 1, "queued1", "closing", "flush", "done", "write"],
 };
 export const advanced: Pilot[] = [
   ...advancedRepairs,

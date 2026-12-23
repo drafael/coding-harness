@@ -7,10 +7,7 @@ const tools = {
     "Replace one unique exact oldText with newText in an editable file.",
     ["file", "oldText", "newText"],
   ],
-  repo_test: [
-    "Run strict TypeScript and the public reproduction on the current files.",
-    [],
-  ],
+  repo_test: ["Run strict TypeScript and the public reproduction on the current files.", []],
 } as const;
 export const toolNames = Object.keys(tools);
 
@@ -54,9 +51,7 @@ export default function register(pi: Pi) {
       executionMode: "sequential",
       parameters: {
         type: "object",
-        properties: Object.fromEntries(
-          required.map((key) => [key, { type: "string" }]),
-        ),
+        properties: Object.fromEntries(required.map((key) => [key, { type: "string" }])),
         required,
         additionalProperties: false,
       },
