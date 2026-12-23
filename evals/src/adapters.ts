@@ -147,15 +147,18 @@ function str(x: unknown) {
   return typeof x === "string" ? redact(x) : null;
 }
 
-export function stream(h: Harness, autonomous = false) {
+type ClientEvent = z.infer<typeof record>;
+
+export function stream(harness: Harness, autonomous = false) {
   const data = empty();
   if (autonomous) data.turns = 0;
-  let final = false,
-    unexpected = false;
-  let invalid = false,
-    ended = false,
-    problem = "";
+  let final = false;
+  let unexpected = false;
+  let invalid = false;
+  let ended = false;
+  let problem = "";
   const warnings = new Set<string>();
+
   function line(s: string, ms: number) {
     if (!s.trim()) return;
     let event;
@@ -165,8 +168,6 @@ export function stream(h: Harness, autonomous = false) {
       invalid = true;
       return;
     }
-    const message = obj(event.message),
-      item = obj(event.item);
     const kind = event.type;
     if (typeof kind !== "string") {
       invalid = true;
@@ -175,121 +176,137 @@ export function stream(h: Harness, autonomous = false) {
     if (kind === "error" || kind === "turn.failed")
       problem =
         str(obj(event.error).message) ?? str(event.message) ?? "Request failed";
-    if (h === "pi") {
-      if (
-        kind === "message_update" &&
-        obj(event.assistantMessageEvent).type === "text_delta"
-      )
-        data.firstMs ??= ms;
-      if (kind === "tool_execution_end" && autonomous) {
-        if (!toolNames.includes(String(event.toolName))) unexpected = true;
-        else if (event.isError)
-          data.actions.push("failed " + String(event.toolName));
-      } else if (kind === "tool_execution_end")
+    if (harness === "pi") handlePiEvent(kind, event, ms);
+    else handleCodexEvent(kind, event);
+  }
+
+  function handlePiEvent(kind: string, event: ClientEvent, ms: number) {
+    if (
+      kind === "message_update" &&
+      obj(event.assistantMessageEvent).type === "text_delta"
+    )
+      data.firstMs ??= ms;
+    if (kind === "tool_execution_end") {
+      if (!autonomous) {
         data.actions.push(
           event.isError ? "denied or failed tool" : "completed tool",
         );
-      if (kind === "agent_end") ended = true;
-      if (kind !== "message_end" || message.role !== "assistant") return;
-      final = message.stopReason === "stop";
-      // Pi may retry a transport failure inside a single CLI invocation.
-      // Only a later successful terminal assistant message supersedes that error.
-      if (message.stopReason === "error" || message.stopReason === "aborted") {
-        problem = str(message.errorMessage) ?? "Provider error";
-      } else if (message.stopReason === "stop" && problem) {
-        warnings.add(
-          autonomous
-            ? "Recovered from a provider error. Usage may be incomplete."
-            : "Recovered from an earlier provider error. Usage covers the final response.",
-        );
-        problem = "";
+        return;
       }
-      if (Array.isArray(message.content))
-        data.answer = message.content
-          .map((c) => obj(c))
-          .filter((c) => c.type === "text")
-          .map((c) => str(c.text) ?? "")
-          .join("")
-          .trim();
-      const settings = {
-        model: str(message.model),
-        provider: str(message.provider),
-        effort: str(message.thinkingLevel),
-      };
-      for (const k of ["model", "provider", "effort"] as const) {
+      if (!toolNames.includes(String(event.toolName))) unexpected = true;
+      else if (event.isError)
+        data.actions.push("failed " + String(event.toolName));
+    }
+    if (kind === "agent_end") ended = true;
+    if (kind !== "message_end") return;
+    const message = obj(event.message);
+    if (message.role !== "assistant") return;
+    final = message.stopReason === "stop";
+    // Pi may retry a transport failure inside a single CLI invocation.
+    // Only a later successful terminal assistant message supersedes that error.
+    if (message.stopReason === "error" || message.stopReason === "aborted") {
+      problem = str(message.errorMessage) ?? "Provider error";
+    } else if (message.stopReason === "stop" && problem) {
+      warnings.add(
+        autonomous
+          ? "Recovered from a provider error. Usage may be incomplete."
+          : "Recovered from an earlier provider error. Usage covers the final response.",
+      );
+      problem = "";
+    }
+    if (Array.isArray(message.content))
+      data.answer = message.content
+        .map((c) => obj(c))
+        .filter((c) => c.type === "text")
+        .map((c) => str(c.text) ?? "")
+        .join("")
+        .trim();
+    recordPiTurn(message);
+  }
+
+  function recordPiTurn(message: ClientEvent) {
+    const settings = {
+      model: str(message.model),
+      provider: str(message.provider),
+      effort: str(message.thinkingLevel),
+    };
+    for (const k of ["model", "provider", "effort"] as const) {
+      if (
+        data.turns &&
+        data[k] !== null &&
+        settings[k] !== null &&
+        data[k] !== settings[k]
+      )
+        invalid = true;
+      data[k] = data.turns && data[k] === null ? null : settings[k];
+    }
+    const reported = obj(message.usage);
+    // Pi uses a price table, not the amount billed to the account.
+    const usage = {
+      input: num(reported.input),
+      output: num(reported.output),
+      cache: num(reported.cacheRead),
+      reasoning: num(reported.reasoningTokens),
+      cost: num(obj(reported.cost).total),
+    };
+    for (const k of [
+      "input",
+      "output",
+      "cache",
+      "reasoning",
+      "cost",
+    ] as const) {
+      const previous = data[k],
+        current = usage[k];
+      data[k] = !data.turns
+        ? current
+        : previous === null || current === null
+          ? null
+          : previous + current;
+    }
+    if (autonomous) data.turns = (data.turns ?? 0) + 1;
+  }
+
+  function handleCodexEvent(kind: string, event: ClientEvent) {
+    const item = obj(event.item);
+    if (kind === "item.completed") {
+      if (item.type === "agent_message") {
+        data.answer = str(item.text)?.trim() ?? "";
+      } else if (item.type === "error") {
+        const msg = str(item.message) ?? "";
         if (
-          data.turns &&
-          data[k] !== null &&
-          settings[k] !== null &&
-          data[k] !== settings[k]
+          msg.startsWith(
+            "Under-development features enabled: skip_host_skill_discovery",
+          )
         )
-          invalid = true;
-        data[k] = data.turns && data[k] === null ? null : settings[k];
-      }
-      const u = obj(message.usage);
-      // Pi uses a price table, not the amount billed to the account.
-      const usage = {
-        input: num(u.input),
-        output: num(u.output),
-        cache: num(u.cacheRead),
-        reasoning: num(u.reasoningTokens),
-        cost: num(obj(u.cost).total),
-      };
-      for (const k of [
-        "input",
-        "output",
-        "cache",
-        "reasoning",
-        "cost",
-      ] as const) {
-        const previous = data[k],
-          current = usage[k];
-        data[k] = !data.turns
-          ? current
-          : previous === null || current === null
-            ? null
-            : previous + current;
-      }
-      if (autonomous) data.turns = (data.turns ?? 0) + 1;
-    } else {
-      if (kind === "item.completed") {
-        if (item.type === "agent_message") {
-          data.answer = str(item.text)?.trim() ?? "";
-        } else if (item.type === "error") {
-          const msg = str(item.message) ?? "";
-          if (
-            msg.startsWith(
-              "Under-development features enabled: skip_host_skill_discovery",
-            )
+          warnings.add("Experimental host skill isolation.");
+        else if (msg.startsWith("Failed to read global AGENTS.md"))
+          warnings.add("Global AGENTS.md excluded.");
+        else if (
+          msg.startsWith(
+            "Code Mode is unavailable because code-mode host is disabled",
           )
-            warnings.add("Experimental host skill isolation.");
-          else if (msg.startsWith("Failed to read global AGENTS.md"))
-            warnings.add("Global AGENTS.md excluded.");
-          else if (
-            msg.startsWith(
-              "Code Mode is unavailable because code-mode host is disabled",
-            )
-          )
-            warnings.add("Code mode disabled.");
-          else problem = msg || "CLI error";
-        } else if (item.type !== "reasoning")
-          data.actions.push(
-            String(item.type) + ": " + (str(item.status) ?? "completed"),
-          );
-      }
-      if (kind === "turn.completed") {
-        const u = obj(event.usage);
-        data.input = num(u.input_tokens);
-        data.output = num(u.output_tokens);
-        data.cache = num(u.cached_input_tokens);
-        data.reasoning = num(u.reasoning_output_tokens);
-        data.model = str(event.model);
-        data.provider = str(event.model_provider);
-        data.effort = str(event.reasoning_effort);
-        ended = true;
-      }
+        )
+          warnings.add("Code mode disabled.");
+        else problem = msg || "CLI error";
+      } else if (item.type !== "reasoning")
+        data.actions.push(
+          String(item.type) + ": " + (str(item.status) ?? "completed"),
+        );
+    }
+    if (kind === "turn.completed") {
+      const u = obj(event.usage);
+      data.input = num(u.input_tokens);
+      data.output = num(u.output_tokens);
+      data.cache = num(u.cached_input_tokens);
+      data.reasoning = num(u.reasoning_output_tokens);
+      data.model = str(event.model);
+      data.provider = str(event.model_provider);
+      data.effort = str(event.reasoning_effort);
+      ended = true;
     }
   }
+
   function finish(exit: number | null, ms: number, stderr = ""): Telemetry {
     data.ms = ms;
     if (invalid) data.detail = "Invalid structured event";
