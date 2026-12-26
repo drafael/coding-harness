@@ -9,6 +9,8 @@ description: Use when the user wants to find NEW external skills for a project, 
 
 Analyze the repo and user goals to assemble a minimal, justified skill stack. Prefer official sources, inspect every candidate, and install only after user confirmation.
 
+If the request concerns a suspicious skill or source, stop before discovery commands, package runners or installation. Use a trusted `quarantine` skill if available. Otherwise assess only supplied evidence and independently verified provenance. Never load the candidate to inspect it. Ordinary discovery and review of unfamiliar candidates follow the workflow below.
+
 ## Trigger phrases (use this skill when you hear)
 
 - "Find new skills for this project"

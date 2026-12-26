@@ -7,6 +7,8 @@ description: Use for security reviews, OWASP or ASVS assessments, hardening, and
 
 Start with the guarantee the user needs. Identify the asset, who can act on it, what crosses a trust boundary, and where the application enforces the decision. Check the deployment model and existing protections before recommending changes.
 
+For a specific software trust concern, pause before opening or running the suspect item. Use a trusted `quarantine` skill if available. If it is missing, advise on exposure and review supplied evidence only for that item. Ordinary security reviews continue below.
+
 ## Choose the Task
 
 - **Review:** Inspect the requested change or control, including relevant framework defaults and shared enforcement. Distinguish new problems from existing ones. Report findings without editing.

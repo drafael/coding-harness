@@ -93,6 +93,8 @@ Activate the [`code-review`](skills/code-review) skill:
 code review uncommitted changes
 ```
 
+Use [`quarantine`](skills/quarantine) before opening a suspicious interview project, running a script, granting screen control or installing an unfamiliar agent skill. If you already ran it, describe what happened first.
+
 ### Blast-radius analysis
 
 Ask [`blast-radius`](skills/blast-radius) what a specific local change could break, or invoke it directly:

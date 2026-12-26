@@ -9,6 +9,10 @@ Before settling for “unverified” on a runtime claim, discover available exec
 
 ## Activation and ownership
 
+For trusted repositories and environments, follow the normal workflow below, including §4 local startup and approved remote checks. The presence of `quarantine` does not require another preflight or approval. A new checkout, a security test, a failed build or a request to verify a migration is not by itself a trust concern.
+
+If the user questions a specific artifact's trustworthiness or concrete evidence suggests it may harm the host, pause only checks that would acquire, load or run it. Use a trusted `quarantine` skill for that item if available; otherwise assess supplied evidence without executing it. Continue independent verification in a trusted environment. Do not use ordinary verification permissions to run the suspect item.
+
 Use during planning as well as implementation and review when a consequential claim needs runtime evidence that code inspection or existing tests do not provide. Examples include applying a database migration, reproducing a transaction race, or checking an integration against a real service. Discover and use suitable isolated local execution capabilities before declaring verification blocked; use approved remote checks when local verification is inadequate.
 
 Also activate when a consequential technical claim needs support from official documentation or public source repositories, such as a version-specific API guarantee or upstream implementation detail. This is an additional evidence path, not a replacement for the execution workflow. Finding a supporting passage or code excerpt does not discharge a required runtime check; unavailable external sources do not block otherwise feasible local verification.
