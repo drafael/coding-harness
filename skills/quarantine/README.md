@@ -59,6 +59,10 @@ The controller verifies the compressed bytes, creates a disposable boot disk, co
 
 After the guest checks pass and the worker drops privileges, the controller sends only the approved bytes through an input-only port. It checks the bounded report from a separate output-only port against the file size and SHA-256. A failed check, timeout or abnormal shutdown is inconclusive. The controller removes its temporary directory on normal exit and handled errors. An abrupt kill can leave files behind. Never retry with a weaker backend automatically.
 
+### Optional QEMU backend on Linux and Windows
+
+On x86-64 hosts, if this trusted skill includes `scripts/quarantine_qemu.py` and `references/qemu.md`, follow that guide. It covers a separate guest build, explicit acceleration choices and file transfer. If the add-on is absent, the manual workflow below remains available.
+
 ### Offline worker in an existing isolated environment
 
 On other platforms, prefer a [verified disposable VM](references/isolation.md). The controller does not provision private credentials or automate clones. In a preverified, networkless Linux guest, use the trusted `indicators.py` as an unprivileged user. Run `python3 -I -S -B indicators.py --check` first. The worker checks for visible non-loopback interfaces, selected credential variables and runtime sockets. These checks alone cannot verify the VM. After host-side verification, a trusted supervisor can feed one opaque file through standard input to `python3 -I -S -B indicators.py --stdin`. Do not run the worker directly on the workstation or stream raw output to a terminal.

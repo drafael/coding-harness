@@ -18,10 +18,10 @@ Use a trusted, patched image verified independently of the target. Only proceed 
 | --- | --- | --- |
 | macOS | [Dedicated Virtualization.framework guest without a network device](#macos-network-boundary) | Do not use a default Lima or Colima profile. Check the VM separately from any container inside it. |
 | Linux | Dedicated KVM/QEMU or libvirt guest | Remove default NAT, shared filesystems, guest integrations and management sockets. Do not relax host access to make a launcher work. |
-| Windows | Separate Hyper-V guest, or explicitly hardened Windows Sandbox if verified | Check networking, clipboard redirection, mapped folders, enhanced session, integration services and logon actions. Ordinary WSL and desktop container backends may share host files. |
+| Windows | Dedicated QEMU or Hyper-V guest, or explicitly hardened Windows Sandbox if verified | Check networking, clipboard redirection, mapped folders, enhanced session, integration services and logon actions. Ordinary WSL and desktop container backends may share host files. |
 | Other or inadequate local boundary | Separately approved disposable remote VM or security team | Verify confidentiality, costs, network separation, cloud identity, retention and destruction. Never upload by default. |
 
-Only the [Apple Silicon controller](../README.md#preferred-on-apple-silicon-disposable-offline-vm) provisions a VM, and only on explicit request. No approved VM? Explain the missing controls. Offer a separate lower-assurance container choice only for bounded static checks, or stop.
+The [Apple Silicon controller](../README.md#preferred-on-apple-silicon-disposable-offline-vm) and the optional QEMU add-on require explicit launch approval. On x86-64 Linux or Windows, check for `references/qemu.md` and `scripts/quarantine_qemu.py` in the trusted skill. If either is missing, use the criteria above for a separately verified VM. Do not install anything automatically. No approved VM? Explain the missing controls. Offer a separate lower-assurance container choice only for bounded static checks, or stop.
 
 ### macOS network boundary
 
