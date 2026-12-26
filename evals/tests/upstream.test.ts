@@ -1,11 +1,15 @@
+import { legacyRevision } from "../src/catalog.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { promptFor } from "../src/cases.js";
-import { digest, root, type Options } from "../src/model.js";
-import { grade, matrix } from "../src/runner.js";
+import { root, type Options } from "../src/model.js";
+import { grade } from "../src/grading.js";
+import { matrix } from "../src/planning.js";
 import { upstream, upstreamPilot } from "../src/upstream.js";
-import { observe, repositoryTool, verifyHistory, workspace } from "../src/workspace.js";
+import { observe } from "../src/observation.js";
+import { repositoryTool, verifyHistory } from "../src/repository-tools.js";
+import { workspace } from "../src/workspace.js";
 
 const options: Options = {
   suite: "upstream",
@@ -48,10 +52,10 @@ test("plans paired upstream trials without reading source packs or submitting pr
 // Preparation is opt-in. A partially provisioned cache should fail, not skip.
 const prepared = test.runIf(process.platform === "darwin" && existsSync(join(root, "upstream")));
 prepared("pilot revision remains reproducible independently of the expanded suite", () => {
-  expect(digest(JSON.stringify(upstreamPilot))).toBe(
+  expect(legacyRevision(upstreamPilot)).toBe(
     "3f56bfb09ac7e6a66fc4ff5dffdb9b618fe8eefa4edd0dbd1c820db2871ea7dd",
   );
-  expect(digest(JSON.stringify(upstream))).not.toBe(digest(JSON.stringify(upstreamPilot)));
+  expect(legacyRevision(upstream)).not.toBe(legacyRevision(upstreamPilot));
 });
 
 for (const task of upstream) {

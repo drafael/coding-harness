@@ -1,0 +1,1 @@
+let calls=0;const c=run(()=>{if(++calls===1)throw Error('sync');if(calls===2)return Promise.reject(Error('async'));return Promise.resolve(7)});return [await c.get('k').catch(e=>e.message),await c.get('k').catch(e=>e.message),await c.get('k')]

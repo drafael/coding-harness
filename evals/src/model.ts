@@ -33,6 +33,9 @@ export const options = z.strictObject({
 });
 export type Options = z.infer<typeof options>;
 export type Harness = z.infer<typeof harness>;
+export function providerFor(harness: Harness): "openai" | "openai-codex" {
+  return harness === "pi" ? "openai-codex" : "openai";
+}
 export const trial = z.strictObject({
   harness,
   model,
@@ -40,7 +43,7 @@ export const trial = z.strictObject({
   profile,
   task: z.string(),
   turns: z.number().int().positive().optional(),
-  repeat: z.number().int(),
+  repeat: z.number().int().positive(),
   id: z.uuid(),
   provider: z.enum(["openai-codex", "openai"]),
 });
@@ -104,21 +107,49 @@ export function empty(): Telemetry {
     detail: "No final answer",
   };
 }
-export const result = trial.extend({
-  category: z.string(),
-  observed: telemetry,
-  checks: z.array(z.string()),
-  behavior: z
-    .object({
-      passed: z.number().int().nonnegative(),
-      total: z.number().int().positive(),
-    })
-    .optional(),
-  grade: z.enum(["passed", "failed", "pending", "inconclusive"]),
-  started: z.boolean(),
-  changed: z.array(z.string()),
-});
+export const result = trial
+  .extend({
+    category: z.string(),
+    observed: telemetry,
+    checks: z.array(z.string()),
+    behavior: z
+      .object({
+        passed: z.number().int().nonnegative(),
+        total: z.number().int().positive(),
+      })
+      .refine(({ passed, total }) => passed <= total, "Passed checks exceed total")
+      .optional(),
+    grade: z.enum(["passed", "failed", "pending", "inconclusive"]),
+    started: z.boolean(),
+    changed: z.array(z.string()),
+  })
+  .refine(
+    (r) => r.started || r.observed.status !== "completed",
+    "A completed trial must have started",
+  )
+  .refine(
+    (r) => r.grade === "inconclusive" || r.observed.status === "completed",
+    "Only completed trials can be graded",
+  )
+  .refine(
+    (r) =>
+      !r.behavior ||
+      r.grade === "failed" ||
+      (r.grade === "passed" && r.behavior.passed === r.behavior.total),
+    "Behavior checks contradict grade",
+  );
 export type Result = z.infer<typeof result>;
+export const evidence = z.object({
+  task: z.string(),
+  valid: z.boolean(),
+  unchanged: z.boolean(),
+  index: z.boolean(),
+  actual: z.unknown(),
+  compiled: z.boolean().optional(),
+  problem: z.string(),
+});
+export type Evidence = z.infer<typeof evidence>;
+
 export const criteria = ["accuracy", "clarity", "relevance", "simplicity", "evidence"] as const;
 export const rating = z.strictObject({
   decision: z.enum(["pass", "fail", "pending"]),

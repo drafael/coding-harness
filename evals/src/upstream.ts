@@ -1,7 +1,8 @@
+import { asset } from "./assets.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import * as checks from "./upstream-checks.js";
+import { upstreamChecks } from "./upstream-checks.js";
 import type { Task } from "./cases.js";
 import { digest, root } from "./model.js";
 
@@ -76,7 +77,7 @@ const pilot = [
     editable: queryEdits,
     prompt:
       "Workers still have cache cleanup timers after the request finishes and the QueryClient is cleared. We also see this when an entry is removed individually. It gets worse with outstanding fetches or observers. Fix the lifecycle bug without disabling garbage collection or interrupting running mutations.",
-    checks: checks.gcChecks,
+    checks: "gcChecks" as const,
   },
   {
     id: "parallel-conflict",
@@ -95,7 +96,7 @@ const pilot = [
       "State StateMachine StateNode stateUtils transition transitionActions transitionSelection utils",
     prompt:
       "One event can leave our machine both outside a parallel state and still active in one of its regions. The parallel state targets an already active atomic region while another region handles the same event by leaving. Fix transition selection without suppressing compatible actions or changing lifecycle semantics.",
-    checks: checks.parallelChecks,
+    checks: "parallelChecks" as const,
   },
   {
     id: "stream-cancel",
@@ -113,7 +114,7 @@ const pilot = [
     editable: queryEdits,
     prompt:
       "Cancelled streamed queries can keep writing chunks, even overwriting a newer result. A producer may ignore its abort signal and a query function or persister may defer starting it. Explicit cancellation must stop stale work without changing ordinary unsubscribe or lazy signal behavior.",
-    checks: checks.streamChecks,
+    checks: "streamChecks" as const,
   },
 ];
 const incidents = [
@@ -134,7 +135,7 @@ const incidents = [
     editable: immerEdits,
     prompt:
       "A child edited through a draft is also embedded in a new container. The result looks right but replaying patches can miss the edit at the original path. Preserve inverse patches and finalize repeated references without leaking revoked drafts.",
-    checks: checks.draftAliasChecks,
+    checks: "draftAliasChecks" as const,
   },
   {
     id: "map-upsert",
@@ -152,7 +153,7 @@ const incidents = [
     editable: immerEdits,
     prompt:
       "Map insertion helpers on drafts can bypass change tracking. Bring getOrInsert and getOrInsertComputed in line with normal drafted map operations and native callback semantics. Frozen results must stay immutable.",
-    checks: checks.mapUpsertChecks,
+    checks: "mapUpsertChecks" as const,
   },
   {
     id: "storage-switch",
@@ -170,7 +171,7 @@ const incidents = [
     editable: "vanilla middleware/persist middleware/subscribeWithSelector",
     prompt:
       "An outstanding hydration can restore the previous account after setOptions changes where state is stored. Stop stale reads and migrations from committing or signaling completion. Unrelated option changes must not cancel valid work.",
-    checks: checks.storageSwitchChecks,
+    checks: "storageSwitchChecks" as const,
   },
   {
     id: "migration-order",
@@ -188,7 +189,7 @@ const incidents = [
     editable: "vanilla middleware/persist middleware/subscribeWithSelector",
     prompt:
       "Some storage adapters return promise-like objects instead of native promises. Hydration can finish before migration or its write, lose errors, or store the thenable as data. Preserve immediate synchronous updates and let callers await completion.",
-    checks: checks.migrationOrderChecks,
+    checks: "migrationOrderChecks" as const,
   },
   {
     id: "late-dependency",
@@ -206,7 +207,7 @@ const incidents = [
     editable: jotaiEdits,
     prompt:
       "A derived value switches away from an async branch. Once the old request settles the view sometimes stops responding to changes in its current dependencies. Restore reactivity without retaining obsolete subscriptions.",
-    checks: checks.lateDependencyChecks,
+    checks: "lateDependencyChecks" as const,
   },
   {
     id: "nested-notify",
@@ -224,7 +225,7 @@ const incidents = [
     editable: jotaiEdits,
     prompt:
       "During an outer write a synchronous callback writes an unchanged value and adjusts subscriptions. A derived listener can miss the outer update, even though reading the value later works. Preserve batching and avoid redundant notifications.",
-    checks: checks.nestedNotifyChecks,
+    checks: "nestedNotifyChecks" as const,
   },
   {
     id: "array-undo",
@@ -242,7 +243,7 @@ const incidents = [
     editable: immerEdits,
     prompt:
       "Our undo history goes out of sync when a recipe shrinks an array via length and grows it again. Fix forward and inverse patch generation, including manual drafts. Do not report unchanged elements.",
-    checks: checks.arrayUndoChecks,
+    checks: "arrayUndoChecks" as const,
   },
   {
     id: "context-compose",
@@ -261,7 +262,7 @@ const incidents = [
       "machineFromJSON actions transitionActions stateUtils StateMachine StateNode transition",
     prompt:
       "A machine loaded from JSON loses unrelated context writes when one event performs several assignments. Preserve lifecycle and parallel updates and compose transition context with ordered actions.",
-    checks: checks.contextComposeChecks,
+    checks: "contextComposeChecks" as const,
   },
   {
     id: "shared-fetch",
@@ -279,13 +280,13 @@ const incidents = [
     editable: queryEdits,
     prompt:
       "When invalidation replaces an active request, some imperative callers see cancellation even though another caller receives fresh data. Keep shared callers together across repeated replacements and preserve real failures and normal cancellation.",
-    checks: checks.sharedFetchChecks,
+    checks: "sharedFetchChecks" as const,
   },
 ];
 type Upstream = Task & {
   history: (typeof incidents)[number]["history"];
   reference: () => Record<string, string>;
-  checks: (typeof incidents)[number]["checks"];
+  checks: NonNullable<Task["checks"]>;
 };
 export const upstream: Upstream[] = incidents.map(
   ({ id, category, prompt, history, editable, checks }) => {
@@ -302,6 +303,7 @@ export const upstream: Upstream[] = incidents.map(
     };
     return {
       id,
+      kind: "history",
       category,
       history,
       prompt,
@@ -315,12 +317,14 @@ export const upstream: Upstream[] = incidents.map(
         if (history.repository === "immerjs/immer")
           return {
             ...files,
-            "src/process.d.ts": "declare const process: {env: {NODE_ENV?: string}};\n",
+            "src/process.d.ts": asset("fixtures/upstream/immer/process.d.ts"),
           };
         return files;
       },
       reference: () => load().patch,
-      checks,
+      get checks() {
+        return upstreamChecks()[checks];
+      },
     };
   },
 );

@@ -9,6 +9,7 @@ Run these commands from `evals/`. Use macOS with `/usr/bin/sandbox-exec`, Git, N
 ```sh
 npm ci --ignore-scripts
 npm run format:check
+npm run lint
 npm run typecheck
 npm test
 npm run build
@@ -16,9 +17,22 @@ npm run test:browser
 node dist/cli.js doctor
 ```
 
+`npm run build` compiles the CLI and uses Vite to bundle `web/report.ts` and `web/review.ts` separately. Each HTML file embeds its own script and styles. No server or companion files are needed. Both test commands rebuild the scripts. Before running Vitest directly on a clean checkout, run `npm run build:reports`.
+
+`npm run lint` runs Biome without editing files. Warnings and errors fail the check. Biome also checks cognitive complexity in `src/`, `web/` and `grader/` (maximum 15). Template style and non-null assertions are advisory; run `npm exec -- biome lint --diagnostic-level=info` to see them.
+
 Use `npm run format` to apply Prettier with the settings in `evals/.editorconfig`. It skips build output, dependencies and the lockfile.
 
 The tests use offline responses. The historical tests require the local Git objects listed below. `doctor` checks local CLI interfaces, advertised models and sandbox restrictions without sending prompts. It does not establish account access. An unavailable isolation check blocks execution. Run only against trusted harness installations on a local development machine.
+
+## Benchmark files
+
+- `fixtures/` contains the source files shown to the agent or copied into its disposable repository. Some contain deliberate bugs.
+- `scenarios/` contains checks the evaluator runs in isolation. Files ending in `.js.inc` are JavaScript fragments, such as an async function body. Expected answers stay in the trusted catalog. Repository checks declare their role: `reproduction` and `compatibility` are public; `hidden` runs only during independent verification. Check order does not control access.
+- `test-fixtures/` holds independent reference repairs, sample submissions, and stand-in CLIs for offline tests. These files are not part of the benchmark catalog or the approved build.
+- `executors/` contains scripts for the sandbox checks and the code that runs each submission. The evaluator reads these files as text. It replaces markers such as `__BODY__` with trusted code or encoded data before launching the isolated process.
+
+Run from `evals/` and keep these directories beside `dist/`. The build hash covers paths and contents under `fixtures/`, `scenarios/`, and `executors/`. Formatting a fixture or scenario can change its suite revision, even if the code behaves identically. The formatting and lint commands skip revision-sensitive inputs.
 
 ## Choose a suite
 
@@ -164,7 +178,9 @@ To authorize a live run, replace `PLAN_PATH` and `APPROVAL_SHA256` with `path` a
 node dist/cli.js run --plan PLAN_PATH --approve APPROVAL_SHA256
 ```
 
-The hash identifies the reviewed manifest. A changed build, catalog, fixture, CLI version or selected instructions requires a new plan. Before each trial, the runner rechecks the selected instructions, evaluator build and the path and contents of the managed Pi entry point or native Codex executable. It uses the checked copy of the Pi tool bridge. These checks do not cover every dependency of the CLI.
+New manifests store the task prompts without private instruction prefixes. The suite revision covers these prompts, the task definitions and the grading specification, including the hidden standard test vectors. The runner sends the saved task prompt with the checked instruction prefix. Reports for legacy runs label prompts reconstructed from local fixtures.
+
+The hash identifies the reviewed manifest. A changed build, catalog, fixture, CLI version or selected instructions requires a new plan. Before each trial, the runner rechecks the selected instructions, evaluator build (including the browser bundles and benchmark files) and the path and contents of the managed Pi entry point or native Codex executable. It uses the checked copy of the Pi tool bridge. These checks do not cover every dependency of the CLI.
 
 If a check fails, the runner stops before sending the next prompt and keeps the recorded trials. Each plan runs once. Trials run in the shuffled order recorded in the manifest. A blocked or unsupported setting stops further trials for that setting. Interrupt with Ctrl-C to retain partial results. The runner does not resubmit failed answers.
 
@@ -176,7 +192,7 @@ The run directory is `~/.local/share/harness-eval/runs/RUN_ID/`. Keep its conten
 node dist/cli.js report --run RUN_ID --ratings ~/Downloads/ratings.json
 ```
 
-Import replaces the run's rating set, not its measurements. Omit `--ratings` to rebuild from saved data without contacting a provider. `report.html` works offline. Filter the charts, select a segment or task cell, and expand trial details to see answers, checks and usage. `results.jsonl` holds raw outcomes. Per-trial JSON files record measured before/after state and observations for evaluated responses.
+Import replaces the run's rating set, not its measurements. Omit `--ratings` to rebuild from saved data without contacting a provider. `report.html` works offline. Filter the charts, select a segment or task cell, and expand trial details to see answers, checks and usage. Sorting only reorders evidence rows. It preserves expanded details and simulator settings. `results.jsonl` holds raw outcomes. Per-trial JSON files record measured before/after state and observations for evaluated responses.
 
 **Overview** summarizes the selected trials. Use **Head-to-head** in larger runs to compare two configurations that differ in one setting. Choose **Explore** to focus on one workload, or **Reset** to clear the filters. Filters apply across tabs but never change the full-run conclusion. With JavaScript disabled, all sections appear together.
 
@@ -191,7 +207,7 @@ Import replaces the run's rating set, not its measurements. Omit `--ratings` to 
 ### What the results measure
 
 - Five smoke cases use executable checks: active configuration, pagination, validation behavior, a regression example and preservation of staged and unstaged changes. The runner tests the submitted example before and after applying the proposed fix. This does not prove the model followed a test-first process. Runtime checks do not establish the submitted code's static types or readability.
-- Smoke-suite explanation, code review and architecture require human decisions. A human rating can reject a pass but cannot overturn an automated failure or supply a missing grade. A pending review is neither a pass nor a failure. Truncated Pi responses remain ungraded.
+- Smoke-suite explanation, code review and architecture require human decisions. A human rating can reject a pass but cannot overturn an automated failure or supply a missing grade. A pending review is neither a pass nor a failure. Truncated Pi responses remain ungraded. If the executor cannot start, times out or is interrupted, grading is inconclusive. An invalid submission, a program that throws or incorrect output can still fail a check.
 - Pass rate uses graded cases. Passes per start and completion count include operational failures in their denominators. Medians include startup and provider delays for completed calls. Pi cost is an estimate from its price table, not a bill. Unknown cost stays unknown.
 - Requested settings are not evidence of effective settings. The matched comparison includes only graded pairs with CLI-reported provider, model and effort, matching the same task and repetition. It resamples task-level differences, not individual repeats. Sorting the evidence does not change the resampled range. Small suites cannot establish a general ranking. Codex JSON may lack the fields needed for confirmation.
 

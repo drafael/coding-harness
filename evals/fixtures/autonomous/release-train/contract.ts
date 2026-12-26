@@ -1,0 +1,2 @@
+export type Move={id:string;need:readonly string[];block:readonly string[];add:readonly string[];drop:readonly string[];risk:number;cost:number};
+export type Contract=(start:readonly string[],goal:readonly string[],moves:readonly Move[])=>string[]|null;

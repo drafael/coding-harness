@@ -5,8 +5,11 @@ import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
-import { digest, empty, redact, type Telemetry, type Trial, type Harness } from "./model.js";
-import { repositoryTool, type Workspace } from "./workspace.js";
+import { stream } from "./client-events.js";
+import { providerFor, digest, type Telemetry, type Trial, type Harness } from "./model.js";
+import type { Workspace } from "./workspace.js";
+import { repositoryTool } from "./repository-tools.js";
+import { script } from "./assets.js";
 import { toolNames } from "./pi-tools.js";
 
 const home = homedir();
@@ -45,6 +48,29 @@ const catalog = z.object({
     }),
   ),
 });
+
+// Pi lists model IDs but not the supported effort levels.
+function piModels(listing: string) {
+  const models: Record<string, string[] | null> = {};
+  for (const line of listing.split("\n")) {
+    const [provider, id] = line.trim().split(/\s+/);
+    if (provider === "openai-codex" && id?.startsWith("gpt-6")) models[id] = null;
+  }
+  return models;
+}
+
+function codexModels() {
+  const models: Record<string, string[] | null> = {};
+  const path = join(codexDir, "models_cache.json");
+  if (!existsSync(path)) return models;
+  const cached = catalog.parse(JSON.parse(readFileSync(path, "utf8")));
+  for (const model of cached.models) {
+    if (model.slug.startsWith("gpt-6"))
+      models[model.slug] = model.supported_reasoning_levels.map((level) => level.effort);
+  }
+  return models;
+}
+
 export function inspect(h: Harness, autonomous = false) {
   const { exe, cli, identity } = resolveClient(h);
   const read = (...args: string[]) =>
@@ -72,208 +98,19 @@ export function inspect(h: Harness, autonomous = false) {
         ]
       : ["--ignore-user-config", "--no-subagents", "--ephemeral", "--json", "--sandbox"];
   if (required.some((f) => !flags.includes(f))) throw Error(h + " missing required options");
-  const models: Record<string, string[] | null> = {};
-  if (h === "pi") {
-    for (const line of read(
-      "--offline",
-      "--no-mcp",
-      "--no-extensions",
-      "--no-skills",
-      "--list-models",
-      "gpt-6",
-    ).split("\n")) {
-      const [provider, id] = line.trim().split(/\s+/);
-      if (provider === "openai-codex" && id?.startsWith("gpt-6")) models[id] = null;
-    }
-  } else if (existsSync(join(codexDir, "models_cache.json"))) {
-    for (const m of catalog.parse(
-      JSON.parse(readFileSync(join(codexDir, "models_cache.json"), "utf8")),
-    ).models)
-      if (m.slug.startsWith("gpt-6"))
-        models[m.slug] = m.supported_reasoning_levels.map((x) => x.effort);
-  }
+  const models =
+    h === "pi"
+      ? piModels(
+          read("--offline", "--no-mcp", "--no-extensions", "--no-skills", "--list-models", "gpt-6"),
+        )
+      : codexModels();
   return {
     version,
     identity,
     models,
-    provider: h === "pi" ? ("openai-codex" as const) : ("openai" as const),
+    provider: providerFor(h),
     authFile: existsSync(join(h === "pi" ? piDir : codexDir, "auth.json")),
   };
-}
-
-const record = z.record(z.string(), z.unknown());
-function obj(x: unknown) {
-  return record.safeParse(x).data ?? {};
-}
-function num(value: unknown) {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;
-}
-function str(x: unknown) {
-  return typeof x === "string" ? redact(x) : null;
-}
-
-type ClientEvent = z.infer<typeof record>;
-
-export function stream(harness: Harness, autonomous = false) {
-  const data = empty();
-  if (autonomous) data.turns = 0;
-  let final = false;
-  let unexpected = false;
-  let invalid = false;
-  let ended = false;
-  let problem = "";
-  const warnings = new Set<string>();
-
-  function line(s: string, ms: number) {
-    if (!s.trim()) return;
-    let event;
-    try {
-      event = record.parse(JSON.parse(s));
-    } catch {
-      invalid = true;
-      return;
-    }
-    const kind = event.type;
-    if (typeof kind !== "string") {
-      invalid = true;
-      return;
-    }
-    if (kind === "error" || kind === "turn.failed")
-      problem = str(obj(event.error).message) ?? str(event.message) ?? "Request failed";
-    if (harness === "pi") handlePiEvent(kind, event, ms);
-    else handleCodexEvent(kind, event);
-  }
-
-  function handlePiEvent(kind: string, event: ClientEvent, ms: number) {
-    if (kind === "message_update" && obj(event.assistantMessageEvent).type === "text_delta")
-      data.firstMs ??= ms;
-    if (kind === "tool_execution_end") {
-      if (!autonomous) {
-        data.actions.push(event.isError ? "denied or failed tool" : "completed tool");
-        return;
-      }
-      if (!toolNames.includes(String(event.toolName))) unexpected = true;
-      else if (event.isError) data.actions.push("failed " + String(event.toolName));
-    }
-    if (kind === "agent_end") ended = true;
-    if (kind !== "message_end") return;
-    const message = obj(event.message);
-    if (message.role !== "assistant") return;
-    ended = false;
-    data.answer = "";
-    final = message.stopReason === "stop";
-    // Pi may retry a transport failure inside a single CLI invocation.
-    // Only a later successful terminal assistant message supersedes that error.
-    if (message.stopReason === "error" || message.stopReason === "aborted") {
-      problem = str(message.errorMessage) ?? "Provider error";
-    } else if (message.stopReason === "stop" && problem) {
-      warnings.add(
-        autonomous
-          ? "Recovered from a provider error. Usage may be incomplete."
-          : "Recovered from an earlier provider error. Usage covers the final response.",
-      );
-      problem = "";
-    }
-    if (Array.isArray(message.content))
-      data.answer = message.content
-        .map((c) => obj(c))
-        .filter((c) => c.type === "text")
-        .map((c) => str(c.text) ?? "")
-        .join("")
-        .trim();
-    recordPiTurn(message);
-  }
-
-  function recordPiTurn(message: ClientEvent) {
-    const settings = {
-      model: str(message.model),
-      provider: str(message.provider),
-      effort: str(message.thinkingLevel),
-    };
-    for (const k of ["model", "provider", "effort"] as const) {
-      if (data.turns && data[k] !== null && settings[k] !== null && data[k] !== settings[k])
-        invalid = true;
-      data[k] = data.turns && data[k] === null ? null : settings[k];
-    }
-    const reported = obj(message.usage);
-    // Pi uses a price table, not the amount billed to the account.
-    const usage = {
-      input: num(reported.input),
-      output: num(reported.output),
-      cache: num(reported.cacheRead),
-      reasoning: num(reported.reasoningTokens),
-      cost: num(obj(reported.cost).total),
-    };
-    for (const k of ["input", "output", "cache", "reasoning", "cost"] as const) {
-      const previous = data[k],
-        current = usage[k];
-      data[k] = !data.turns
-        ? current
-        : previous === null || current === null
-          ? null
-          : previous + current;
-    }
-    if (autonomous) data.turns = (data.turns ?? 0) + 1;
-  }
-
-  function handleCodexEvent(kind: string, event: ClientEvent) {
-    const item = obj(event.item);
-    if (kind === "item.completed") {
-      if (item.type === "agent_message") {
-        data.answer = str(item.text)?.trim() ?? "";
-      } else if (item.type === "error") {
-        const msg = str(item.message) ?? "";
-        if (msg.startsWith("Under-development features enabled: skip_host_skill_discovery"))
-          warnings.add("Experimental host skill isolation.");
-        else if (msg.startsWith("Failed to read global AGENTS.md"))
-          warnings.add("Global AGENTS.md excluded.");
-        else if (msg.startsWith("Code Mode is unavailable because code-mode host is disabled"))
-          warnings.add("Code mode disabled.");
-        else problem = msg || "CLI error";
-      } else if (item.type !== "reasoning")
-        data.actions.push(String(item.type) + ": " + (str(item.status) ?? "completed"));
-    }
-    if (kind === "turn.completed") {
-      const u = obj(event.usage);
-      data.input = num(u.input_tokens);
-      data.output = num(u.output_tokens);
-      data.cache = num(u.cached_input_tokens);
-      data.reasoning = num(u.reasoning_output_tokens);
-      data.model = str(event.model);
-      data.provider = str(event.model_provider);
-      data.effort = str(event.reasoning_effort);
-      ended = true;
-    }
-  }
-
-  function finish(exit: number | null, ms: number, stderr = ""): Telemetry {
-    data.ms = ms;
-    if (invalid) data.detail = "Invalid structured event";
-    else if (unexpected || (!autonomous && data.actions.length)) {
-      data.status = "blocked";
-      data.detail = "Unexpected tool use";
-    } else if (autonomous && exit === 75) {
-      data.status = "turn-limit";
-      data.detail = "Assistant turn budget exhausted";
-    } else if (autonomous && exit === 76) {
-      data.status = "blocked";
-      data.detail = "Unexpected Pi tool set or missing turn budget";
-    } else if (exit !== 0 || !ended || !data.answer || problem || (harness === "pi" && !final)) {
-      const reason = problem || stderr;
-      if (
-        /model.*(unsupported|not supported|not found|does not exist)|unsupported.*effort/i.test(
-          reason,
-        )
-      )
-        data.status = "unsupported";
-      data.detail = redact(reason || "No complete final answer").slice(0, 500);
-    } else {
-      data.status = "completed";
-      data.detail = [...warnings].join(" ");
-    }
-    return data;
-  }
-  return { line, finish, actions: data.actions };
 }
 
 // These trusted clients can authenticate. No candidate shell, MCP, plugins or delegated tools.
@@ -382,9 +219,9 @@ export function checkClient(t: Trial, w: Workspace) {
     "(allow process-exec (literal " + JSON.stringify(argv[2]) + "))",
     "(allow process-exec (literal " + JSON.stringify(process.execPath) + "))",
   );
-  const code = `const fs=require('node:fs');const deny=f=>{try{f();process.exit(2)}catch(e){if(!['EPERM','EACCES'].includes(e.code))throw e}};
- fs.writeFileSync('../canary','yes');deny(()=>fs.readFileSync(${JSON.stringify(realpathSync("grader/acceptance.test.ts"))}));deny(()=>fs.writeFileSync('denied','1'));
- deny(()=>require('node:child_process').execFileSync('/bin/sh',['-c','exit 0']));`;
+  const code = script("executors/client.cjs", {
+    GRADER: JSON.stringify(realpathSync("grader/acceptance.test.ts")),
+  });
   execFileSync("/usr/bin/sandbox-exec", ["-p", testPolicy, process.execPath, "-e", code], {
     cwd: w.cwd,
     env,

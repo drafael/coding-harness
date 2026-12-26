@@ -1,18 +1,26 @@
+import { legacyRevision } from "../src/catalog.js";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { stream } from "../src/adapters.js";
-import { autonomous, autonomousPilot } from "../src/autonomous.js";
-import { incidentRepairs } from "./incident-repairs.js";
+import { stream } from "../src/client-events.js";
+import { autonomousTasks, pilotTasks } from "../src/autonomous.js";
+import { referenceRepair } from "./fixtures.js";
 import { promptFor } from "../src/cases.js";
-import { digest, empty, options, type Trial } from "../src/model.js";
+import { empty, options, type Trial } from "../src/model.js";
 import { rows } from "../src/analysis.js";
 import { generate, report } from "../src/report.js";
-import { attempt, grade, matrix } from "../src/runner.js";
-import { observe, repositoryTool, workspace } from "../src/workspace.js";
+import { attempt } from "../src/runner.js";
+import { grade } from "../src/grading.js";
+import { matrix } from "../src/planning.js";
+import { observe } from "../src/observation.js";
+import { repositoryTool } from "../src/repository-tools.js";
+import { workspace } from "../src/workspace.js";
+
+const autonomous = autonomousTasks();
+const autonomousPilot = pilotTasks();
 
 const base: Trial = {
   harness: "pi",
@@ -77,7 +85,7 @@ test("explicit Pi-only turn budget, separate from closed-book suites", () => {
 
 test("original reports require the exact two-task revision and its task IDs", () => {
   const revision = "d5c2a1986e37b491056d509042a75a4641f2324821f1e71c90b837cf4409c3d0";
-  expect(digest(JSON.stringify(autonomousPilot))).toBe(revision);
+  expect(legacyRevision(autonomousPilot)).toBe(revision);
   const folder = mkdtempSync(join(tmpdir(), "pilot-report-"));
   try {
     const manifest = {
@@ -113,7 +121,7 @@ test("original reports require the exact two-task revision and its task IDs", ()
     save();
     generate(folder);
     expect(existsSync(join(folder, "report.html"))).toBe(true);
-    manifest.snapshot.revision = digest(JSON.stringify(autonomous));
+    manifest.snapshot.revision = legacyRevision(autonomous);
     save();
     expect(() => generate(folder)).toThrow(/revision changed/);
     manifest.snapshot.revision = revision;
@@ -129,21 +137,7 @@ test("Pi bridge stops before an extra turn or an unapproved tool set", async () 
   for (const extra of [false, true]) {
     const child = spawn(
       process.execPath,
-      [
-        "--input-type=module",
-        "-e",
-        `
-      import register,{toolNames} from "./src/pi-tools.ts";
-      let beforeTurn;
-      register({
-        registerTool(){},
-        getActiveTools(){return ${extra} ? [...toolNames,"bash"] : toolNames},
-        on(event,fn){if(event==="context")beforeTurn=fn}
-      });
-      beforeTurn();process.stdout.write("first");
-      beforeTurn();process.stdout.write("second");
-    `,
-      ],
+      ["test-fixtures/bridge.mjs", ...(extra ? ["--extra"] : [])],
       {
         stdio: ["ignore", "pipe", "ignore", "ipc"],
         env: { HARNESS_TURNS: "1" },
@@ -233,38 +227,6 @@ test("repository tools allow only exact fixture names and unique literal edits",
   }
 });
 
-const solutions: Record<string, Record<string, string>> = {
-  ...incidentRepairs,
-  "mirror-replay": {
-    "legacy.ts": `import type {Entry,Legacy} from './contract.ts';
-export function decode(e:Entry|Legacy):Entry {return 'seq' in e ? {tenant:e.owner,id:e.key,revision:e.seq,value:e.text??null}:{...e}}`,
-    "service.ts": `import type {Contract,Entry} from './contract.ts';import {decode} from './legacy.ts';
-export const service:Contract=(base,groups)=>{
-  const output:Entry[]=[];
-  for(const raw of [...base,...groups.flat()]){
-    const next=decode(raw);
-    const i=output.findIndex(x=>x.tenant===next.tenant&&x.id===next.id);
-    if(i<0)output.push(next);
-    else if(next.revision>output[i].revision || (next.revision===output[i].revision && output[i].value!==null))output[i]=next;
-  }
-  return output;
-};`,
-  },
-  "outbox-drain": {
-    "drain.ts": `export async function drain(q:string[],send:(job:string)=>Promise<void>){while(q.length){await send(q[0]);q.shift()}}`,
-    "service.ts": `import type {Contract} from './contract.ts';import {drain} from './drain.ts';
-export const service:Contract=send=>{
-  const jobs=new Map<string,string[]>(),active=new Map<string,Promise<void>>();
-  function queue(t:string){if(!jobs.has(t))jobs.set(t,[]);return jobs.get(t)!}
-  return {push(t,j){queue(t).push(j)},flush(t){
-    const old=active.get(t);if(old)return old;
-    const work=Promise.resolve().then(()=>drain(queue(t),j=>send(t,j))).finally(()=>active.delete(t));
-    active.set(t,work);return work;
-  }};
-};`,
-  },
-};
-
 const offline = test.runIf(process.platform === "darwin");
 for (const task of autonomous)
   offline(
@@ -279,7 +241,7 @@ for (const task of autonomous)
           args: {
             file: helper,
             oldText: task.files[helper],
-            newText: incidentRepairs[task.id]![helper],
+            newText: referenceRepair(task.id)[helper],
           },
         });
         expect(edit.action).toBe("edit " + helper);
@@ -326,7 +288,7 @@ for (const task of [...autonomousPilot, ...autonomous])
               return reply.text;
             }
             act("repo_test");
-            for (const [file, newText] of Object.entries(solutions[t.task]!)) {
+            for (const [file, newText] of Object.entries(referenceRepair(t.task))) {
               const oldText = act("repo_read", { file });
               act("repo_edit", { file, oldText, newText });
             }
@@ -387,7 +349,7 @@ offline(
           status: "completed",
           answer: JSON.stringify({
             answer: "fixed",
-            files: solutions[t.task],
+            files: referenceRepair(t.task),
           }),
         };
       });

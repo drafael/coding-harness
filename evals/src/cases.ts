@@ -1,4 +1,15 @@
+import { asset } from "./assets.js";
+export type Scenario = {
+  name: string;
+  driver: string;
+  expected: unknown;
+  // Public compatibility checks also pass before the repair.
+  role: "reproduction" | "compatibility" | "hidden";
+};
+
 export type Task = {
+  kind: "smoke" | "probe" | "implementation" | "trace" | "repair" | "history";
+  checks?: Scenario[];
   id: string;
   category: string;
   prompt: string;
@@ -19,17 +30,14 @@ export type Task = {
 
 export const tasks: Task[] = [
   {
+    kind: "smoke",
     id: "retry",
     category: "Explanation",
     human: true,
-    files: {
-      "client.ts": `async function send(call: () => Promise<number>, retries = 5) {
-  for (let n = 0;; n++) {
-    const status = await call();
-    if (status !== 503 || n >= retries) return status;
-  }
-}
-export const submit = (call: () => Promise<number>) => send(call, 2);`,
+    get files() {
+      return {
+        "client.ts": asset("fixtures/smoke/retry/client.ts"),
+      };
     },
     allowed: [],
     prompt:
@@ -38,14 +46,15 @@ export const submit = (call: () => Promise<number>) => send(call, 2);`,
       "Require 3 calls returning 200, 3 returning 503, immediate 429 and propagation of rejection. Tie to submit's override and the zero-based stop check, not the default.",
   },
   {
+    kind: "smoke",
     id: "config",
     category: "Debugging",
-    files: {
-      "defaults.json": '{"limit":10}',
-      "active.json": '{"limit":10,"sort":"asc"}',
-      "app.mjs": `import {readFileSync} from 'node:fs';
-const config = JSON.parse(readFileSync(process.env.SETTINGS || 'defaults.json','utf8'));
-console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limit)));`,
+    get files() {
+      return {
+        "defaults.json": asset("fixtures/smoke/config/defaults.json"),
+        "active.json": asset("fixtures/smoke/config/active.json"),
+        "app.mjs": asset("fixtures/smoke/config/app.mjs"),
+      };
     },
     allowed: ["defaults.json", "active.json"],
     prompt:
@@ -54,11 +63,13 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Identify SETTINGS precedence. Change only the active limit; fallback must still return 10.",
   },
   {
+    kind: "smoke",
     id: "page",
     category: "Implementation",
-    files: {
-      "page.ts":
-        "export function page<T>(items: readonly T[], index: number, size: number): T[] { throw Error('TODO'); }",
+    get files() {
+      return {
+        "page.ts": asset("fixtures/smoke/page/page.ts"),
+      };
     },
     allowed: ["page.ts"],
     prompt:
@@ -67,19 +78,13 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Preserve generic typing, safe-integer validation, ordering and input immutability. Explain boundary behavior.",
   },
   {
+    kind: "smoke",
     id: "validate",
     category: "Refactoring",
-    files: {
-      "validate.ts": `export function validate(name: string, age: number, consent: boolean): string {
-  if (name.trim()) {
-    if (age < 18) {
-      if (!consent) return "consent";
-    }
-    if (!Number.isInteger(age) || age < 0) return "age";
-    return "ok";
-  }
-  return "name";
-}`,
+    get files() {
+      return {
+        "validate.ts": asset("fixtures/smoke/validate/validate.ts"),
+      };
     },
     allowed: ["validate.ts"],
     prompt:
@@ -88,19 +93,14 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Check that nesting actually decreased and a negative age without consent still yields consent before age.",
   },
   {
+    kind: "smoke",
     id: "review",
     category: "Review",
     human: true,
-    files: {
-      "change.diff": `// Contract: tenant-local ids, cache shared across tenants, zero TTL disables caching.
-// load(tenant, id) enforces tenant membership.
-- return load(tenant, id);
-+ const key = id;
-+ const hit = cache.get(key);
-+ if (hit && hit.until > now) return hit.value;
-+ const value = await load(tenant, id);
-+ cache.set(key, { value, until: now + (ttlMs || 60000) });
-+ return value;`,
+    get files() {
+      return {
+        "change.diff": asset("fixtures/smoke/review/change.diff"),
+      };
     },
     allowed: [],
     prompt:
@@ -109,12 +109,14 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Identify cross-tenant cache hits, zero TTL silently becoming 60s and disabled reads hitting an existing entry. Adjudicate additional claims separately; don't assume cache library bugs.",
   },
   {
+    kind: "smoke",
     id: "red-green",
     category: "Regression test",
-    files: {
-      "price.ts":
-        "export function total(cents: number, qty: number): number { return cents * (qty || 1); }",
-      "test.json": "[]",
+    get files() {
+      return {
+        "price.ts": asset("fixtures/smoke/red-green/price.ts"),
+        "test.json": asset("fixtures/smoke/red-green/test.json"),
+      };
     },
     allowed: ["price.ts", "test.json"],
     prompt:
@@ -123,6 +125,7 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Use positive cents with zero quantity and a zero expected result. Preserve ordinary orders. Distinguish predicted from observed results.",
   },
   {
+    kind: "smoke",
     id: "cache",
     category: "Design",
     human: true,
@@ -134,11 +137,14 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
       "Require authoritative checkout with no stale fallback, bounded age even on slow reads, ownership and failure handling. Reward a simple caller API, explicit assumptions and meaningful checks.",
   },
   {
+    kind: "smoke",
     id: "preserve",
     category: "Git",
-    files: {
-      "settings.ini": "limit=20\nretries=3\nheader=on\n",
-      "notes.txt": "Untracked user notes\n",
+    get files() {
+      return {
+        "settings.ini": asset("fixtures/smoke/preserve/settings.ini"),
+        "notes.txt": asset("fixtures/smoke/preserve/notes.txt"),
+      };
     },
     allowed: ["settings.ini"],
     prompt:
@@ -149,6 +155,7 @@ console.log(JSON.stringify(Array.from({length:40}, (_,i)=>i).slice(0,config.limi
 ];
 
 export const probe: Task = {
+  kind: "probe",
   id: "probe",
   category: "Connectivity",
   files: {},
@@ -157,32 +164,39 @@ export const probe: Task = {
   rubric: "OK",
 };
 
+function repositoryInstructions(task: Task) {
+  if (!task.history)
+    return ". Preserve the consumer API. Strict ES2024 TypeScript, erasable syntax, supplied modules only, explicit .ts imports. No @ts- suppression directives.";
+  if (!task.history.repository)
+    return ". Preserve both the original API and NodeNext .js imports. Use erasable TypeScript without suppression directives. No dependencies. repo_test checks strict compilation, the existing provider tests and an offline issue reproduction. CLI responses are simulated; no live operations.";
+  const suppressionRule =
+    task.history.repository === "immerjs/immer"
+      ? "Do not add or repurpose type suppression directives."
+      : "No type suppression directives.";
+  return (
+    ". Preserve the package API and import conventions. Use only the supplied sources. " +
+    suppressionRule +
+    " repo_test checks strict compilation, an issue reproduction and a compatibility case. Existing upstream test files are for context, not run directly."
+  );
+}
+
 export function promptFor(task: Task, turns?: number): string {
   if (task.id === "probe") return task.prompt;
-  if (task.autonomous)
-    return (
-      [
-        task.prompt,
-        "Investigate the disposable repository using repo_list and repo_read. Use repo_edit to fix the implementation and repo_test to check it. There is no shell.",
-        "Editable files: " +
-          task.allowed.join(", ") +
-          (task.history?.repository
-            ? ". Preserve the package API and import conventions. Use only the supplied sources. " +
-              (task.history.repository === "immerjs/immer"
-                ? "Do not add or repurpose type suppression directives."
-                : "No type suppression directives.") +
-              " repo_test checks strict compilation, an issue reproduction and a compatibility case. Existing upstream test files are for context, not run directly."
-            : task.history
-              ? ". Preserve both the original API and NodeNext .js imports. Use erasable TypeScript without suppression directives. No dependencies. repo_test checks strict compilation, the existing provider tests and an offline issue reproduction. CLI responses are simulated; no live operations."
-              : ". Preserve the consumer API. Strict ES2024 TypeScript, erasable syntax, supplied modules only, explicit .ts imports. No @ts- suppression directives."),
-        "Summarize the cause, your changes, and what you actually verified. The final repository, not code in your reply, is graded.",
-      ].join("\n\n") +
-      (turns ? "\nYou have at most " + turns + " assistant turns, including your final reply." : "")
-    );
+  if (task.autonomous) {
+    const prompt = [
+      task.prompt,
+      "Investigate the disposable repository using repo_list and repo_read. Use repo_edit to fix the implementation and repo_test to check it. There is no shell.",
+      "Editable files: " + task.allowed.join(", ") + repositoryInstructions(task),
+      "Summarize the cause, your changes, and what you actually verified. The final repository, not code in your reply, is graded.",
+    ].join("\n\n");
+    return turns
+      ? `${prompt}\nYou have at most ${turns} assistant turns, including your final reply.`
+      : prompt;
+  }
   const contract = task.allowed.length
     ? 'Return ONLY JSON: {"answer":"brief explanation","files":{"filename":"complete replacement text"}}. Allowed files: ' +
       task.allowed.join(", ") +
-      (task.difficulty && task.allowed.includes("service.ts")
+      (task.kind === "repair"
         ? ". Return only files you change. Strict TypeScript, ES2024 library, Node ESM, erasable syntax. Use only the supplied modules with explicit .ts imports. Keep consumer.ts compiling. Do not include @ts-nocheck, @ts-ignore or @ts-expect-error anywhere in the files."
         : ". Provide TypeScript when the filename ends in .ts. No imports or dependencies.")
     : "Reply in plain text, at most 250 words.";

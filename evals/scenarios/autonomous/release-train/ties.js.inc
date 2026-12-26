@@ -1,0 +1,3 @@
+const {preview}=await import('./client.ts');const m=(id,a,b,cost)=>({id,need:[a],block:[],drop:[a],add:[b],risk:1,cost});
+const moves=[m('a,','s','x',0),m('b','x','t',2),m('a','s','y',1),m('z','y','t',1)];
+const state=Object.freeze(['s','s','u']);return [preview(state,{...m('go','s','s',0),add:['s','u']}),preview(state,{...m('go','s','t',0),block:['s']}),run(['s'],['t'],moves),run(['s'],['t'],[...moves,m('z2','s','t',2)])]

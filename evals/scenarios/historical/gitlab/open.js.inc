@@ -1,0 +1,1 @@
+return inspect({sha:'abc'})

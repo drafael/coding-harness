@@ -1,12 +1,16 @@
 import { expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { empty, type Result, type Options } from "../src/model.js";
-import { conclusions, pairs, rows } from "../src/analysis.js";
+import { conclusions, rows } from "../src/analysis.js";
+import { pairs } from "../src/statistics.js";
 import { execFileSync } from "node:child_process";
-import { isolationCheck, observe, workspace } from "../src/workspace.js";
-import { grade, matrix } from "../src/runner.js";
-import { all } from "../src/catalog.js";
-import { problems, standard, traces } from "../src/standard.js";
+import { isolationCheck, workspace } from "../src/workspace.js";
+import { observe } from "../src/observation.js";
+import { grade } from "../src/grading.js";
+import { matrix } from "../src/planning.js";
+import { allTasks } from "../src/catalog.js";
+import { problems } from "../src/problems.js";
+import { standard, traces } from "../src/standard.js";
 import { promptFor } from "../src/cases.js";
 
 test("standard schedules distinct automatically graded cases and keeps the smoke suite separate", () => {
@@ -28,6 +32,7 @@ test("standard schedules distinct automatically graded cases and keeps the smoke
     },
   );
   expect(run.trials).toHaveLength(192);
+  const all = allTasks();
   expect(new Set(all.map((c) => c.id)).size).toBe(all.length);
   expect(new Set(run.trials.map((r) => r.task)).size).toBe(32);
   expect(standard.every((t) => !t.human)).toBe(true);
@@ -102,6 +107,11 @@ test("missing, unconfirmed and duplicated pairs cannot support a lead", () => {
   const first = full[0]!,
     rest = full.slice(1);
   expect(conclusions(rest, comparison)[0]).toContain("Inconclusive");
+  for (const change of [{ started: false }, { turns: 8 }]) {
+    expect(conclusions([{ ...first, ...change }, ...rest], comparison)[0]).toContain(
+      "Inconclusive",
+    );
+  }
   expect(conclusions([...rest, { ...first, verified: "unconfirmed" }], comparison)[0]).toContain(
     "Inconclusive",
   );

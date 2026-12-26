@@ -1,41 +1,83 @@
 import { test, expect } from "vitest";
 import { chromium } from "playwright-core";
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { rows } from "../src/analysis.js";
-import { report } from "../src/report.js";
-import { empty, type Result } from "../src/model.js";
+import { report, review } from "../src/report.js";
+import { empty, ratings, type Result } from "../src/model.js";
+
+const hostile = "</script><img src=x onerror=alert(1)>";
+
+function completedTrial(): Result {
+  return {
+    task: "page",
+    category: "Implementation",
+    id: randomUUID(),
+    harness: "pi",
+    provider: "openai-codex",
+    model: "gpt-6-luna",
+    effort: "high",
+    repeat: 1,
+    profile: "controlled",
+    grade: "passed",
+    started: true,
+    checks: ["check"],
+    changed: [],
+    observed: {
+      ...empty(),
+      status: "completed",
+      answer: hostile,
+      ms: 5,
+      cost: 0.2,
+    },
+  };
+}
+
+test("standalone blind review downloads ratings without disclosing the model", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "review-"));
+  const chrome = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const trial = completedTrial();
+    const path = join(temp, "review.html");
+    const html = review(rows([trial], {}));
+    expect(html).not.toContain(trial.model);
+    writeFileSync(path, html);
+    const page = await chrome.newPage({ offline: true });
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("request", (request) => {
+      if (request.url() !== pathToFileURL(path).href) errors.push(request.url());
+    });
+    await page.goto(pathToFileURL(path).href);
+    expect(await page.locator("img").count()).toBe(0);
+    expect(await page.locator("section").innerText()).toContain(hostile);
+    await page.getByLabel("Mandatory criteria").selectOption("pass");
+    await page.getByLabel("accuracy").selectOption("0");
+    await page.getByLabel("evidence").selectOption("4");
+    await page.getByLabel("Notes").fill(hostile);
+    const downloading = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download ratings" }).click();
+    const download = await downloading;
+    expect(download.suggestedFilename()).toBe("ratings.json");
+    const saved = JSON.parse(readFileSync(await download.path(), "utf8"));
+    expect(ratings.parse(saved)).toEqual({
+      [trial.id]: { decision: "pass", scores: [0, null, null, null, 4], notes: hostile },
+    });
+    expect(errors).toEqual([]);
+  } finally {
+    await chrome.close();
+    rmSync(temp, { recursive: true, force: true });
+  }
+}, 20000);
 
 test("offline report, malicious text, keyboard filtering and static fallback", async () => {
   const temp = mkdtempSync(join(tmpdir(), "charts-"));
   const chrome = await chromium.launch({ channel: "chrome", headless: true });
   try {
-    const hostile = "</script><img src=x onerror=alert(1)>";
-    const r: Result = {
-      task: "page",
-      category: "Implementation",
-      id: randomUUID(),
-      harness: "pi",
-      provider: "openai-codex",
-      model: "gpt-6-luna",
-      effort: "high",
-      repeat: 1,
-      profile: "controlled",
-      grade: "passed",
-      started: true,
-      checks: ["check"],
-      changed: [],
-      observed: {
-        ...empty(),
-        status: "completed",
-        answer: hostile,
-        ms: 5,
-        cost: 0.2,
-      },
-    };
+    const r = completedTrial();
     const path = join(temp, "only.html");
     writeFileSync(
       path,
@@ -60,6 +102,9 @@ test("offline report, malicious text, keyboard filtering and static fallback", a
       const page = await chrome.newPage({ offline: true, javaScriptEnabled });
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      page.on("request", (request) => {
+        if (request.url() !== pathToFileURL(path).href) errors.push(request.url());
+      });
       await page.goto(pathToFileURL(path).href);
       expect(errors).toEqual([]);
       expect(await page.locator("img").count()).toBe(0);
@@ -304,6 +349,17 @@ test("effort comparisons and routing use only shared verified repetitions", asyn
     await panel.getByRole("slider", { name: /Speed/ }).press("Home");
     await panel.getByRole("slider", { name: /Savings/ }).press("Home");
     expect(await route.getByRole("cell").last().innerText()).toBe("100.0");
+    await page.getByRole("tab", { name: "Evidence" }).click();
+    await panel.locator("summary").first().click();
+    const open = panel.locator("details[open]");
+    const beforeSort = await open.innerText();
+    await page.getByLabel("Sort").selectOption("task");
+    expect(await open.innerText()).toBe(beforeSort);
+    const tasks = await panel.locator("tbody tr td:first-child").allTextContents();
+    expect(tasks).toEqual(tasks.toSorted());
+    await page.getByRole("tab", { name: "Simulator" }).click();
+    expect(await route.getByRole("cell").last().innerText()).toBe("100.0");
+    expect(await panel.getByRole("slider", { name: /Speed/ }).inputValue()).toBe("0");
     await page.getByLabel("Head-to-head").selectOption({ index: 1 });
     await page.getByRole("tab", { name: "Performance" }).click();
     await panel.getByRole("slider", { name: /Treat gaps/ }).press("End");

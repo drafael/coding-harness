@@ -1,0 +1,41 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "build-reports.ts",
+      "web/**",
+      "src/**",
+      "grader/**",
+      "tests/**",
+      "browser/**",
+      "executors/**",
+      "scenarios/smoke/**"
+    ]
+  },
+  "formatter": {
+    "enabled": false
+  },
+  "assist": {
+    "enabled": false
+  },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "style": {
+        "noNonNullAssertion": "info"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/**", "web/**", "grader/**"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noExcessiveCognitiveComplexity": "error"
+          }
+        }
+      }
+    }
+  ]
+}

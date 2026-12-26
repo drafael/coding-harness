@@ -6,18 +6,22 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && npm run build:reports",
+    "build:reports": "node build-reports.ts",
     "typecheck": "tsc --noEmit",
-    "format": "prettier --write src tests browser grader report.css package.json tsconfig*.json README.md",
-    "format:check": "prettier --check src tests browser grader report.css package.json tsconfig*.json README.md",
-    "test": "vitest run tests/",
-    "test:browser": "vitest run browser/"
+    "lint": "biome lint --diagnostic-level=warn --error-on-warnings",
+    "format": "prettier --write build-reports.ts web src tests test-fixtures browser grader executors scenarios/smoke report.css biome.json package.json tsconfig*.json README.md",
+    "format:check": "prettier --check build-reports.ts web src tests test-fixtures browser grader executors scenarios/smoke report.css biome.json package.json tsconfig*.json README.md",
+    "test": "npm run build:reports && vitest run tests/",
+    "test:browser": "npm run build:reports && vitest run browser/"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
     "@types/node": "^26.6.12",
     "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "dependencies": {

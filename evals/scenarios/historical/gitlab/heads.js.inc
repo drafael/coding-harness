@@ -1,0 +1,1 @@
+const results=[];for(const raw of [{sha:'',diff_refs:{head_sha:'older'},state:'merged'},{sha:'new',diff_refs:null},{sha:'a',diff_refs:{head_sha:'b'}},{diff_refs:{head_sha:''}},{sha:'ab',diff_refs:{head_sha:'ab'},state:'closed'}])results.push(await inspect(raw));return results

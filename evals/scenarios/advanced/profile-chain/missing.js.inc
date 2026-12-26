@@ -1,0 +1,1 @@
+return ['p','toString','constructor'].map(k=>{try{return run({p:{parent:'absent'}},k,{})}catch(e){return e instanceof RangeError&&e.message}})

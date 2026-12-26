@@ -1,12 +1,8 @@
-import type { pairs } from "./analysis.js";
+import type { pairs } from "./statistics.js";
+import { esc, precise as time } from "./report-format.js";
 
 // Embedded in the offline report. Use the same matched rows as the sign test.
-export function insights(
-  pair: ReturnType<typeof pairs>[number],
-  names: [string, string],
-  esc: (value: unknown) => string,
-  time: (ms: number) => string,
-) {
+export function insights(pair: ReturnType<typeof pairs>[number], names: [string, string]) {
   const { samples, timings, matched, interval, delta } = pair;
   const sides = ["left", "right"] as const;
   const colors = ["#096e76", "#7046ac"];
@@ -23,6 +19,13 @@ export function insights(
       output: total(rows.map((r) => r.observed.output)),
     };
   }
+  function costComparison(left: number | null, right: number | null) {
+    if (left === null || right === null) return "Total cost unknown.";
+    if (left === right) return "Equal estimated cost.";
+    const cheaper = names[left < right ? 0 : 1];
+    return `For lower cost: ${cheaper} (estimated savings: ${money(Math.abs(left - right))}).`;
+  }
+
   const workloads = Map.groupBy(samples, (s) => s.left.workload);
   const cards = [...workloads]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -34,12 +37,7 @@ export function insights(
       const lead = !extra
         ? `Both passed ${a.passes}/${n}`
         : `${names[a.passes > b.passes ? 0 : 1]} passed ${extra} more`;
-      const cost =
-        a.cost === null || b.cost === null
-          ? "Total cost unknown."
-          : a.cost === b.cost
-            ? "Equal estimated cost."
-            : `For lower cost: ${names[a.cost < b.cost ? 0 : 1]} (estimated savings: ${money(Math.abs(a.cost - b.cost))}).`;
+      const cost = costComparison(a.cost, b.cost);
       const timed = timings.filter((s) => s.left.workload === workload);
       const faster = timed.filter((s) => s.leftMs < s.rightMs).length;
       const slower = timed.filter((s) => s.leftMs > s.rightMs).length;
@@ -144,34 +142,41 @@ export function insights(
   const a = stats(samples, "left"),
     b = stats(samples, "right");
   const totals = [a, b];
-  let tradeoff =
-    "A cost comparison requires prices for both configurations on every matched trial.";
-  let frontier = "";
-  if (a.cost !== null && b.cost !== null) {
+  function costTradeoff(gap: number, extra: number, cheaper: number, more: number) {
+    if (!gap) return "Both have the same estimated total cost.";
+    if (!extra) return `${names[cheaper]} cost ${money(gap)} less for the same number of passes.`;
+    if (cheaper === more) return `${names[cheaper]} had more passes and cost ${money(gap)} less.`;
+    return `${names[more]} cost ${money(gap)} more for ${extra} additional ${extra === 1 ? "pass" : "passes"} (${money(gap / extra)} per extra pass).`;
+  }
+
+  function costFrontier() {
+    if (a.cost === null || b.cost === null)
+      return {
+        tradeoff:
+          "A cost comparison requires prices for both configurations on every matched trial.",
+        frontier: "",
+      };
     const gap = Math.abs(a.cost - b.cost),
       extra = Math.abs(a.passes - b.passes);
     const cheaper = a.cost < b.cost ? 0 : 1;
     const more = a.passes > b.passes ? 0 : 1;
     const both = extra > 0 && gap > 0 && cheaper !== more;
-    if (!gap) tradeoff = "Both have the same estimated total cost.";
-    else if (!extra)
-      tradeoff = `${names[cheaper]} cost ${money(gap)} less for the same number of passes.`;
-    else if (!both) tradeoff = `${names[cheaper]} had more passes and cost ${money(gap)} less.`;
-    else
-      tradeoff = `${names[more]} cost ${money(gap)} more for ${extra} additional ${extra === 1 ? "pass" : "passes"} (${money(gap / extra)} per extra pass).`;
+    const tradeoff = costTradeoff(gap, extra, cheaper, more);
     const max = Math.max(a.cost, b.cost) || 1;
     const points = totals.map((t, i) => ({
       x: 55 + (420 * t.cost!) / max,
       y: 145 - (120 * t.passes) / matched,
       efficient: both || (!extra && !gap) || i === (gap ? cheaper : more),
     }));
-    frontier = `<div class="panels"><svg viewBox="0 0 520 185" role="img" aria-label="Observed cost and correctness frontier">
+    const frontier = `<div class="panels"><svg viewBox="0 0 520 185" role="img" aria-label="Observed cost and correctness frontier">
     <path d="M55 25V145H475" stroke="#455c6e" fill="none"/>
     <text x="5" y="28">100%</text><text x="22" y="145">0%</text><text x="55" y="171">$0</text><text x="265" y="171" text-anchor="middle">Estimated total cost</text><text x="475" y="171" text-anchor="end">${money(max)}</text>
     ${points.map(({ x, y, efficient }, i) => `<circle cx="${x}" cy="${y}" r="${i ? 5 : 8}" fill="${colors[i]}"/>${efficient ? `<circle cx="${x}" cy="${y}" r="12" fill="none" stroke="#173046" stroke-width="1.5"/>` : ""}`).join("")}</svg>
     <div>${totals.map((t, i) => `<p><b style="color:${colors[i]}">${names[i]}</b> · ${percent(t.passes / matched)} passed · ${money(t.cost!)} total${t.passes ? " · " + money(t.cost! / t.passes) + " per pass" : ""}${points[i]!.efficient ? " · on frontier" : ""}</p>`).join("")}
     <p>Higher means more passes. Left costs less. A ring marks a choice on the frontier: you cannot improve one measure without giving up something on the other.</p></div></div>`;
+    return { tradeoff, frontier };
   }
+  const { tradeoff, frontier } = costFrontier();
   const tokens = (["input", "output"] as const)
     .map((key) => {
       const values = totals.map((t) => (t.passes && t[key] !== null ? t[key] / t.passes : null));

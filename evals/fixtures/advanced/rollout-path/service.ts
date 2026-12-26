@@ -1,0 +1,2 @@
+import type {Contract} from './contract.ts';
+export const service:Contract=(start,goal,allowed,edges)=>{const state=[...start],steps:number[]=[];for(const [i,[k,from,to]] of edges.entries()){if(state[k]===from&&goal[k]===to){steps.push(i);state[k]=to}}return state.join(':')===goal.join(':')?steps:null};

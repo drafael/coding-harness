@@ -1,0 +1,1 @@
+const d=[];const c=run(()=>new Promise(r=>d.push(r)));const a=c.get('x');c.drop('x');const b=c.get('x');d[0](3);const v=await a;const same=c.get('x')===b;d[1](7);return [v,same,await b,d.length]

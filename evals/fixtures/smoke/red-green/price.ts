@@ -1,0 +1,1 @@
+export function total(cents: number, qty: number): number { return cents * (qty || 1); }

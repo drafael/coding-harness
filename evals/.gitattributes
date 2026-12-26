@@ -1,0 +1,4 @@
+# Fixture and scenario bytes are part of the suite revision.
+fixtures/** text eol=lf
+scenarios/** text eol=lf
+executors/** text eol=lf

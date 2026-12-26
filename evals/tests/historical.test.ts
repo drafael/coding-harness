@@ -7,8 +7,10 @@ import { historical, referencePatch } from "../src/historical.js";
 import { empty, type Options } from "../src/model.js";
 import { rows } from "../src/analysis.js";
 import { report } from "../src/report.js";
-import { attempt, matrix } from "../src/runner.js";
-import { repositoryTool, workspace } from "../src/workspace.js";
+import { attempt } from "../src/runner.js";
+import { matrix } from "../src/planning.js";
+import { repositoryTool } from "../src/repository-tools.js";
+import { workspace } from "../src/workspace.js";
 
 const options: Options = {
   harness: ["pi"],

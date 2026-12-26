@@ -1,0 +1,2 @@
+const log=[];let nested;const b=run({async send(k,id){log.push(k+id);if(log.length===1){b.put(k,id);nested=b.flush(k);b.put('y','2');await b.flush('y')}},async commit(k,id){log.push('c'+k)}});
+b.put('x','1');const p=b.flush('x');await p;return [nested===p,log]

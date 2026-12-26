@@ -1,0 +1,1 @@
+export type Contract=(chunks:Iterable<string>)=>string[][];

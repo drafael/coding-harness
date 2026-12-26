@@ -1,0 +1,3 @@
+const {handle}=await import('./client.ts');let n=0;const h=handle({},()=>{if(++n===1)h.release()});h.release();
+const e={},closed=[];let calls=0,next;const p=run(()=>{calls++;if(calls===1)throw e;if(calls===2)return Promise.reject(e);return Promise.resolve({label:String(calls)})},v=>{closed.push(v.label);if(!next)next=p.acquire('x')});
+const first=await p.acquire('x').ready.catch(x=>x===e);const second=await p.acquire('x').ready.catch(x=>x===e);(await p.acquire('x').ready).release();(await next.ready).release();return [n,first,second,closed]

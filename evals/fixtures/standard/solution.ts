@@ -1,0 +1,1 @@
+export function solve(input: __INPUT__): __OUTPUT__ { throw Error("TODO"); }

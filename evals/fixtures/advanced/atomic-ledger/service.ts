@@ -1,0 +1,2 @@
+import type {Contract} from './contract.ts';
+export const service:Contract=initial=>{const b={...initial};return {post(batch){for(const [,from,to,n] of batch){if(b[from]!<n)return false;b[from]!-=n;b[to]!+=n}return true},snapshot:()=>b}};

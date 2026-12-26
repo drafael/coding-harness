@@ -1,0 +1,1 @@
+const q=run([['constructor',-1,0],['',-2,9]]);return [q('',0),q('constructor',0),q('other',0),run([])('',1)]

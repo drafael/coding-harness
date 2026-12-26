@@ -1,0 +1,1 @@
+export function width(text:string){return text.length}

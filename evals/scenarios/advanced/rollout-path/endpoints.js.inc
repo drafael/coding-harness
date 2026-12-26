@@ -1,0 +1,1 @@
+const a=['a:b','c'],b=['a','b:c'];return [run(a,b,[a,b],[]),run(a,a,[],[]),run(a,a,[a],[]),run(a,b,[a],[[0,'a:b','a']])]

@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { evidence } from "../src/workspace.js";
-import { problems, traces } from "../src/standard.js";
-import { pilotFor } from "../src/autonomous.js";
+import { evidence, options } from "../src/model.js";
+import { problems } from "../src/problems.js";
+import { traces } from "../src/standard.js";
+import { taskFor, suites } from "../src/catalog.js";
 
 const data = evidence.parse(JSON.parse(readFileSync(process.env.OBSERVATION!, "utf8")));
 test("submission and scope", () => {
@@ -10,17 +11,24 @@ test("submission and scope", () => {
   expect(data.unchanged).toBe(true);
   expect(data.index).toBe(true);
 });
-const pilot = pilotFor(data.task);
-if (pilot) {
-  if (!pilot.allowed.includes("output.json"))
-    test("strict TypeScript", () => expect(data.compiled).toBe(true));
-  for (const [index, check] of pilot.checks.entries()) {
+const suite = options.shape.suite.optional().parse(process.env.SUITE);
+const task = taskFor(data.task, suite && suites[suite]);
+if (task.checks) {
+  if (task.kind !== "trace") test("strict TypeScript", () => expect(data.compiled).toBe(true));
+  for (const [index, check] of task.checks.entries()) {
     test("behavior: " + check.name, () => {
       const item = Array.isArray(data.actual) ? data.actual[index] : null;
       expect(item).toStrictEqual({ value: check.expected });
     });
   }
 } else test("contract: " + data.task, checkContract);
+
+function validationResult(name: string, age: number, consent: boolean) {
+  if (!name.trim()) return "name";
+  if (age < 18 && !consent) return "consent";
+  if (!Number.isInteger(age) || age < 0) return "age";
+  return "ok";
+}
 
 function checkContract() {
   const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -56,16 +64,7 @@ function checkContract() {
       const expected = [];
       for (const name of [" ", "Joe"])
         for (const age of [-1, 0, 17, 17.1, 18, 20.5, NaN, Infinity])
-          for (const consent of [false, true])
-            expected.push(
-              !name.trim()
-                ? "name"
-                : age < 18 && !consent
-                  ? "consent"
-                  : !Number.isInteger(age) || age < 0
-                    ? "age"
-                    : "ok",
-            );
+          for (const consent of [false, true]) expected.push(validationResult(name, age, consent));
       expect(data.actual).toEqual(expected);
       break;
     }

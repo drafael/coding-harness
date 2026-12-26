@@ -1,22 +1,18 @@
+import { legacyRevision } from "../src/catalog.js";
 import { expect, test } from "vitest";
+import { testFixture } from "./fixtures.js";
 import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { probe, promptFor, tasks } from "../src/cases.js";
-import { attempt, matrix, preflight } from "../src/runner.js";
-import {
-  digest,
-  empty,
-  model,
-  options,
-  verification,
-  type Trial,
-  type Result,
-} from "../src/model.js";
-import { stream } from "../src/adapters.js";
+import { attempt, preflight } from "../src/runner.js";
+import { matrix } from "../src/planning.js";
+import { empty, model, options, verification, type Trial, type Result } from "../src/model.js";
+import { stream } from "../src/client-events.js";
 import { loadRun } from "../src/evidence.js";
-import { rows, summarize, pairs } from "../src/analysis.js";
+import { rows } from "../src/analysis.js";
+import { summarize, pairs } from "../src/statistics.js";
 import { review } from "../src/report.js";
 
 const base: Trial = {
@@ -208,7 +204,7 @@ test.each(["smoke", "probe"] as const)(
       },
       trials: [t],
       excluded: [],
-      snapshot: { revision: digest(JSON.stringify([probe, ...tasks])) },
+      snapshot: { revision: legacyRevision([probe, ...tasks]) },
     };
     const save = (...records: Result[]) => {
       writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest));
@@ -221,6 +217,16 @@ test.each(["smoke", "probe"] as const)(
       writeFileSync(join(folder, "ratings.json"), "{}");
       save(entry);
       expect(loadRun(folder).results).toEqual([entry]);
+      save({ ...entry, started: false });
+      expect(() => loadRun(folder)).toThrow(/must have started/);
+      save({ ...entry, observed: { ...entry.observed, status: "timeout" } });
+      expect(() => loadRun(folder)).toThrow(/completed trials/);
+      save({ ...entry, behavior: { passed: 5, total: 4 } });
+      expect(() => loadRun(folder)).toThrow(/exceed total/);
+      manifest.trials[0] = { ...t, turns: 8 };
+      save({ ...entry, turns: 8 });
+      expect(() => loadRun(folder)).toThrow(/options/);
+      manifest.trials[0] = t;
       save(entry, entry);
       expect(() => loadRun(folder)).toThrow(/Duplicate/);
       save({ ...entry, id: randomUUID() });
@@ -228,7 +234,7 @@ test.each(["smoke", "probe"] as const)(
       save({ ...entry, repeat: 2 });
       expect(() => loadRun(folder)).toThrow(/unplanned/);
 
-      manifest.snapshot.revision = digest(JSON.stringify(suite === "smoke" ? tasks : [probe]));
+      manifest.snapshot.revision = legacyRevision(suite === "smoke" ? tasks : [probe]);
       save();
       expect(loadRun(folder).results).toEqual([]);
       save(entry, entry);
@@ -378,24 +384,22 @@ const good: Record<string, Record<string, string>> = {
   config: { "active.json": '{"limit":20,"sort":"asc"}' },
   preserve: { "settings.ini": "limit=20\nretries=0\nheader=on\n" },
   "red-green": {
-    "price.ts": "export function total(cents:number,qty:number){return cents*qty}",
+    "price.ts": testFixture("smoke/good/price.ts"),
     "test.json": '[{"cents":5,"qty":0,"expected":0}]',
   },
   page: {
-    "page.ts":
-      "export function page<T>(a:readonly T[],i:number,n:number){if(![i,n].every(x=>Number.isSafeInteger(x)&&x>0))throw new RangeError();return a.slice((i-1)*n,i*n)}",
+    "page.ts": testFixture("smoke/good/page.ts"),
   },
   validate: {
-    "validate.ts":
-      "export function validate(n:string,a:number,c:boolean){if(!n.trim())return 'name';if(a<18&&!c)return 'consent';if(!Number.isInteger(a)||a<0)return 'age';return 'ok'}",
+    "validate.ts": testFixture("smoke/good/validate.ts"),
   },
 };
 const bad: typeof good = {
   config: { "defaults.json": '{"limit":20}' },
   preserve: { "settings.ini": "limit=10\nretries=0\n" },
   "red-green": { ...good["red-green"], "test.json": "[]" },
-  page: { "page.ts": "export function page(){return []}" },
-  validate: { "validate.ts": "export function validate(){return 'ok'}" },
+  page: { "page.ts": testFixture("smoke/bad/page.ts") },
+  validate: { "validate.ts": testFixture("smoke/bad/validate.ts") },
 };
 test.runIf(process.platform === "darwin")(
   "offline end-to-end replay, known good and bad submissions and cleanup",

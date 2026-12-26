@@ -1,0 +1,1 @@
+export function page<T>(items: readonly T[], index: number, size: number): T[] { throw Error('TODO'); }

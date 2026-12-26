@@ -1,0 +1,1 @@
+const s='|a\\|b\n||';return Array.from({length:s.length+1},(_,i)=>run([s.slice(0,i),s.slice(i)].values()))
