@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { z } from "zod";
 import { checkClient, inspect, runClient } from "./adapters.js";
-import { probe, tasks, promptFor, type Task } from "./cases.js";
+import { probe, promptFor, type Task } from "./cases.js";
 import {
   digest,
   empty,
@@ -19,6 +19,7 @@ import {
   root,
   shuffle,
   trial,
+  trialSlot,
   redact,
   type Harness,
   type Options,
@@ -33,86 +34,15 @@ import {
   repositoryTool,
   type Evidence,
 } from "./workspace.js";
-
-import { standard } from "./standard.js";
-import { advanced } from "./advanced.js";
-import { autonomous, autonomousPilot, pilotFor } from "./autonomous.js";
-import { upstream } from "./upstream.js";
-import { historical } from "./historical.js";
-
-export const suites = {
-  probe: [probe],
-  smoke: tasks,
-  standard,
-  advanced,
-  autonomous,
-  historical,
-  upstream,
-};
-
-function usesTools(suite?: Options["suite"]) {
-  return suite === "autonomous" || suite === "historical" || suite === "upstream";
-}
-
-export const all = [...Object.values(suites).flat(), ...autonomousPilot];
-
-// Supply text explicitly without enabling discovery, plugins or extra tools.
-const agents = "AGENTS.md";
-const typescript = "skills/typescript-coder/SKILL.md";
-const debugging = "skills/debug-error/SKILL.md";
-const instructionHeaders = {
-  [agents]: "",
-  [typescript]: "\nTypeScript project guidance:\n",
-  [debugging]: "\nDebugging guidance:\n",
-};
-
-export function instructionFiles(
-  profile: Trial["profile"],
-  harness: Harness,
-): (keyof typeof instructionHeaders)[] {
-  switch (profile) {
-    case "controlled":
-      return [];
-    case "agents":
-      return [agents];
-    case "typescript-coder":
-      return [typescript];
-    case "debug-error":
-      return [debugging];
-    case "skills":
-      return [typescript, debugging];
-    case "combined":
-      return [agents, typescript, debugging];
-    case "personal":
-      return harness === "pi" ? [agents, typescript] : [agents];
-  }
-}
-
-function instructions(profile: Trial["profile"], harness: Harness) {
-  return instructionFiles(profile, harness)
-    .map((file) => instructionHeaders[file] + readFileSync(join("..", file), "utf8"))
-    .join("");
-}
-
-function selectedProfiles(config: Options) {
-  const list = Array.isArray(config.profile) ? config.profile : [config.profile];
-  if (new Set(list).size !== list.length) throw Error("Duplicate profile");
-  if (
-    config.harness.includes("codex") &&
-    (list.length > 1 || !["controlled", "personal"].includes(list[0]!))
-  )
-    throw Error("Instruction comparisons require --harness pi");
-  if (
-    config.instructionsAt &&
-    (!config.effort.includes(config.instructionsAt) ||
-      list.length < 2 ||
-      !list.includes("controlled"))
-  )
-    throw Error(
-      "--instructions-at requires a planned effort and multiple profiles including controlled",
-    );
-  return list;
-}
+import { pilotFor } from "./autonomous.js";
+import {
+  all,
+  instructionFiles,
+  instructions,
+  selectedProfiles,
+  suites,
+  usesTools,
+} from "./catalog.js";
 
 type Hosts = Partial<Record<Harness, ReturnType<typeof inspect>>>;
 
@@ -258,21 +188,7 @@ export function approve(path: string, approval: string) {
   const snapshot = inputs(p.options);
   if (JSON.stringify(snapshot) !== JSON.stringify(p.snapshot))
     throw Error("Inputs changed. Replan before running.");
-  const keys = (ts: Trial[]) =>
-    ts
-      .map((t) =>
-        JSON.stringify([
-          t.harness,
-          t.model,
-          t.effort,
-          t.provider,
-          t.profile,
-          t.task,
-          t.repeat,
-          t.turns,
-        ]),
-      )
-      .sort();
+  const keys = (ts: Trial[]) => ts.map(trialSlot).sort();
   const expected = matrix(p.options, snapshot.hosts);
   if (
     JSON.stringify(keys(expected.trials)) !== JSON.stringify(keys(p.trials)) ||

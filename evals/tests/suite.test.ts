@@ -1,12 +1,21 @@
 import { expect, test } from "vitest";
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { promptFor, tasks } from "../src/cases.js";
+import { probe, promptFor, tasks } from "../src/cases.js";
 import { attempt, matrix, preflight } from "../src/runner.js";
-import { empty, model, options, verification, type Trial, type Result } from "../src/model.js";
+import {
+  digest,
+  empty,
+  model,
+  options,
+  verification,
+  type Trial,
+  type Result,
+} from "../src/model.js";
 import { stream } from "../src/adapters.js";
+import { loadRun } from "../src/evidence.js";
 import { rows, summarize, review, pairs } from "../src/report.js";
 
 const base: Trial = {
@@ -179,6 +188,63 @@ test("counts pending, failed and incomplete trials without inventing cost or cha
   expect(pending.grade).toBe("pending");
   expect(review(rows([pending], reviews))).not.toContain("gpt-6-luna");
 });
+test.each(["smoke", "probe"] as const)(
+  "%s checks recorded trials even with the original shared fixture digest",
+  (suite) => {
+    const folder = mkdtempSync(join(tmpdir(), "evidence-"));
+    const t = { ...base, task: suite === "smoke" ? base.task : probe.id };
+    const entry = { ...r, ...t };
+    const manifest = {
+      id: randomUUID(),
+      options: {
+        suite,
+        harness: [t.harness],
+        model: [t.model],
+        effort: [t.effort],
+        profile: t.profile,
+        repeat: 1,
+        seconds: 30,
+      },
+      trials: [t],
+      excluded: [],
+      snapshot: { revision: digest(JSON.stringify([probe, ...tasks])) },
+    };
+    const save = (...records: Result[]) => {
+      writeFileSync(join(folder, "manifest.json"), JSON.stringify(manifest));
+      writeFileSync(
+        join(folder, "results.jsonl"),
+        records.map((x) => JSON.stringify(x)).join("\n"),
+      );
+    };
+    try {
+      writeFileSync(join(folder, "ratings.json"), "{}");
+      save(entry);
+      expect(loadRun(folder).results).toEqual([entry]);
+      save(entry, entry);
+      expect(() => loadRun(folder)).toThrow(/Duplicate/);
+      save({ ...entry, id: randomUUID() });
+      expect(() => loadRun(folder)).toThrow(/unplanned/);
+      save({ ...entry, repeat: 2 });
+      expect(() => loadRun(folder)).toThrow(/unplanned/);
+
+      manifest.snapshot.revision = digest(JSON.stringify(suite === "smoke" ? tasks : [probe]));
+      save();
+      expect(loadRun(folder).results).toEqual([]);
+      save(entry, entry);
+      expect(() => loadRun(folder)).toThrow(/Duplicate/);
+      manifest.trials.push({ ...t, id: randomUUID() });
+      save(entry);
+      expect(() => loadRun(folder)).toThrow(/Duplicate planned trial/);
+      manifest.trials.pop();
+      manifest.snapshot.revision = "unknown";
+      save(entry);
+      expect(() => loadRun(folder)).toThrow(/revision changed/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  },
+);
+
 test("pair only confirmed observations with the same task and repetition", () => {
   const left = {
     ...r,

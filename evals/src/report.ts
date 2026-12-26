@@ -1,24 +1,17 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { z } from "zod";
 import {
   criteria,
-  digest,
-  options,
-  type Options,
-  trial,
-  ratings,
-  result,
   shuffle,
   verification,
+  type Options,
   type Ratings,
   type Result,
 } from "./model.js";
-import { all, instructionFiles, suites } from "./runner.js";
+import { all, instructionFiles } from "./catalog.js";
+import { loadRun } from "./evidence.js";
 import { promptFor } from "./cases.js";
 import { standard } from "./standard.js";
-import { upstreamPilot } from "./upstream.js";
-import { autonomousPilot } from "./autonomous.js";
 import { insights as buildInsights } from "./insights.js";
 import {
   dashboard as buildDashboard,
@@ -1035,52 +1028,7 @@ export function review(data: Row[]) {
   );
 }
 export function generate(folder: string, importPath?: string) {
-  const read = (file: string) => readFileSync(join(folder, file), "utf8");
-  const manifest = z
-    .object({
-      id: z.uuid(),
-      trials: z.array(trial),
-      options,
-      snapshot: z.object({ revision: z.string() }),
-      excluded: z.array(z.string()),
-    })
-    .parse(JSON.parse(read("manifest.json")));
-  const results = read("results.jsonl")
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => result.parse(JSON.parse(l)));
-  const suite = manifest.options.suite;
-  if (Array.isArray(manifest.options.profile) || (suite !== "smoke" && suite !== "probe")) {
-    const fixtures =
-      suite === "autonomous" &&
-      manifest.snapshot.revision === digest(JSON.stringify(autonomousPilot))
-        ? autonomousPilot
-        : suite === "upstream" &&
-            manifest.snapshot.revision === digest(JSON.stringify(upstreamPilot))
-          ? upstreamPilot
-          : suites[suite];
-    if (
-      manifest.snapshot.revision !== digest(JSON.stringify(fixtures)) ||
-      manifest.trials.some((t) => !fixtures.some((f) => f.id === t.task))
-    )
-      throw Error(
-        suite[0]!.toUpperCase() +
-          suite.slice(1) +
-          " suite revision changed. Rebuild with the original fixtures.",
-      );
-    const planned = new Map(manifest.trials.map((t) => [t.id, t]));
-    for (const r of results) {
-      const t = planned.get(r.id);
-      if (!t || JSON.stringify(t) !== JSON.stringify(trial.strip().parse(r)))
-        throw Error("Duplicate or unplanned trial");
-      planned.delete(r.id);
-    }
-  }
-  const reviews = ratings.parse(
-    JSON.parse(importPath ? readFileSync(importPath, "utf8") : read("ratings.json")),
-  );
-  if (Object.keys(reviews).some((id) => !results.some((r) => r.id === id)))
-    throw Error("Ratings do not belong to this run");
+  const { manifest, results, reviews, note: runNote } = loadRun(folder, importPath);
   if (importPath) writeFileSync(join(folder, "ratings.json"), JSON.stringify(reviews, null, 2));
   const data = rows(results, reviews);
   const note =
@@ -1095,7 +1043,7 @@ export function generate(folder: string, importPath?: string) {
     (manifest.trials.length - results.length) +
     " · excluded settings: " +
     (manifest.excluded.join("; ") || "none") +
-    (existsSync(join(folder, "run-note.txt")) ? " · " + read("run-note.txt") : "");
+    (runNote ? " · " + runNote : "");
   const findings = conclusions(data, manifest.options);
   for (const line of findings) console.log(line);
   writeFileSync(join(folder, "report.html"), report(data, note, findings));

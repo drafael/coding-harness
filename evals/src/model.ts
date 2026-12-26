@@ -45,6 +45,20 @@ export const trial = z.strictObject({
   provider: z.enum(["openai-codex", "openai"]),
 });
 export type Trial = z.infer<typeof trial>;
+// A slot is independent of the random ID and the shuffled execution order.
+export function trialSlot(t: Trial) {
+  return JSON.stringify([
+    t.harness,
+    t.model,
+    t.effort,
+    t.provider,
+    t.profile,
+    t.task,
+    t.repeat,
+    t.turns,
+  ]);
+}
+
 const count = z.number().nonnegative().nullable();
 export const telemetry = z.object({
   model: z.string().nullable(),

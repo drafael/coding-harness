@@ -4,7 +4,8 @@ import { empty, type Result, type Options } from "../src/model.js";
 import { conclusions, pairs, rows } from "../src/report.js";
 import { execFileSync } from "node:child_process";
 import { isolationCheck, observe, workspace } from "../src/workspace.js";
-import { grade, matrix, all } from "../src/runner.js";
+import { grade, matrix } from "../src/runner.js";
+import { all } from "../src/catalog.js";
 import { problems, standard, traces } from "../src/standard.js";
 import { promptFor } from "../src/cases.js";
 
