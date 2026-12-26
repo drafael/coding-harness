@@ -1,0 +1,85 @@
+name: Quarantine portability
+
+on:
+  pull_request:
+    paths:
+      - 'skills/quarantine/**'
+      - '.github/workflows/quarantine.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: skills/quarantine
+      - name: Linux controller and offline tests
+        working-directory: skills/quarantine
+        run: |
+          python3 --version
+          python3 -I -S -B scripts/quarantine.py doctor
+          python3 -I -S -B tests/test_quarantine.py -v
+      - name: Verify the real Linux Docker backend
+        working-directory: skills/quarantine
+        run: |
+          image=python:3.13-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+          docker --host unix:///var/run/docker.sock pull "$image"
+          python3 -I -S -B tests/ci/verify.py docker "$image"
+      - name: Build a synthetic Linux guest on the disposable runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 cpio
+          bash skills/quarantine/tests/ci/build-guest.sh "$RUNNER_TEMP/guest"
+      - name: Share only the test kernel and synthetic initramfs with Windows
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: quarantine-test-guest
+          path: |
+            ${{ runner.temp }}/guest/kernel
+            ${{ runner.temp }}/guest/initrd.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Boot without a NIC and run the worker
+        run: python3 -I -S -B skills/quarantine/tests/ci/verify.py vm "$RUNNER_TEMP/guest"
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    needs: linux
+    if: ${{ !cancelled() }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: skills/quarantine
+      - name: Windows controller and offline tests
+        working-directory: skills/quarantine
+        run: |
+          python --version
+          python -I -S -B scripts/quarantine.py doctor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -I -S -B tests/test_quarantine.py -v
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: quarantine-test-guest
+          path: ${{ runner.temp }}/guest
+      - name: Boot the same offline guest with software emulation
+        run: |
+          # Installer and digest from the Microsoft WinGet QEMU 11.1.0 x64 manifest.
+          $installer = Join-Path $env:RUNNER_TEMP qemu.exe
+          $dir = Join-Path $env:RUNNER_TEMP qemu
+          Invoke-WebRequest https://qemu.weilnetz.de/w64/2026/qemu-w64-setup-20260811.exe -OutFile $installer
+          if ((Get-FileHash $installer).Hash -ne 'F98A8AEB5F7FAEA9765B6DEE28316C266CD179D80354A2FED8E50176F9A2E59F') {
+            throw 'QEMU package digest mismatch'
+          }
+          # Extract only on this runner; do not run the installer or change system settings.
+          7z x $installer "-o$dir" -y | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PATH = "$dir;$env:PATH"
+          python -I -S -B skills/quarantine/tests/ci/verify.py vm "$env:RUNNER_TEMP/guest"

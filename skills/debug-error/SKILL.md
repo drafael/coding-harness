@@ -9,6 +9,8 @@ Systematically debug and fix errors.
 
 ## Instructions
 
+A failed build or authentication error alone is not a trust concern. If the user reports possible exposure or there are concrete signs of harmful software, do not replay the suspect action. For that assessment, use a trusted `quarantine` skill if available, or advise on containment using supplied evidence.
+
 Investigate the error the user described. Use the relevant symptoms, messages, and reproduction steps from the conversation.
 
 1. **Error Information Gathering**
