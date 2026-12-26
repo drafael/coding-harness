@@ -34,6 +34,7 @@ const dashboard = buildDashboard,
 
 function outcomeFor(result: Result, rating: Ratings[string] | undefined) {
   if (result.observed.status !== "completed") return result.observed.status;
+  if (result.grade === "inconclusive") return result.grade;
   if (rating?.decision === "fail") return "failed";
   if (result.grade === "pending" && rating?.decision === "pass") return "passed";
   return result.grade;
@@ -175,7 +176,8 @@ export function pairs(data: Row[]) {
           gap: (a - b) / items.length,
         };
       });
-      const deltas = scores.map((s) => s.gap);
+      // Keep the seeded population independent of the evidence table sort order.
+      const deltas = scores.sort((a, b) => a.task.localeCompare(b.task)).map((s) => s.gap);
       // Resample whole tasks, not individual repeats. Preserve the same range on regeneration.
       let interval: number[] | null = null;
       if (new Set(deltas).size > 1) {

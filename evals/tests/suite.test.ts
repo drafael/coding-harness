@@ -216,7 +216,7 @@ test("pair only confirmed observations with the same task and repetition", () =>
   ).toEqual([0, 1]);
 });
 
-function replay(t: Trial, text: string) {
+function replay(t: Trial, text: string, stopReason = "stop") {
   const s = stream(t.harness);
   const events =
     t.harness === "pi"
@@ -225,6 +225,7 @@ function replay(t: Trial, text: string) {
             type: "message_end",
             message: {
               role: "assistant",
+              stopReason,
               model: t.model,
               provider: t.provider,
               content: [
@@ -263,6 +264,23 @@ test("event integrity: ignore reasoning and reject malformed or incomplete strea
     expect(JSON.stringify(sample)).not.toContain("private");
   }
 });
+test("a truncated Pi response is not graded even when the text satisfies the probe", async () => {
+  const t = { ...base, task: "probe" };
+  const folder = mkdtempSync(join(tmpdir(), "probe-"));
+  try {
+    const result = await attempt(t, folder, 1, new AbortController().signal, async () =>
+      replay(t, "OK", "length"),
+    );
+
+    expect(result.observed.status).toBe("infrastructure-error");
+    expect(result.observed.answer).toBe("OK");
+    expect(result.grade).toBe("inconclusive");
+    expect(existsSync(join(folder, t.id + ".json"))).toBe(false);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test("Pi keeps recovered errors visible without discarding the final message", () => {
   const events = stream("pi");
   const event = (stopReason: string) =>

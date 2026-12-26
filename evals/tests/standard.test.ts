@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { empty, type Result, type Options } from "../src/model.js";
-import { conclusions, rows } from "../src/report.js";
+import { conclusions, pairs, rows } from "../src/report.js";
 import { execFileSync } from "node:child_process";
 import { isolationCheck, observe, workspace } from "../src/workspace.js";
 import { grade, matrix, all } from "../src/runner.js";
@@ -108,6 +108,33 @@ test("missing, unconfirmed and duplicated pairs cannot support a lead", () => {
   );
   expect(conclusions([...rest, rest[0]!], comparison)[0]).toContain("Inconclusive");
   expect(conclusions(full, { ...comparison, suite: "smoke" })).toEqual([]);
+});
+
+test("human feedback cannot turn a missing grade into a decisive loss", () => {
+  const results = outcomes(6, 0);
+  const missing = results.find((r) => r.grade === "failed")!;
+  missing.grade = "inconclusive";
+  missing.checks = ["Evaluation error: Missing grader output"];
+
+  const reviewed = rows(results, {
+    [missing.id]: { decision: "fail", scores: [1, null, null, null, null], notes: "" },
+  });
+
+  expect(conclusions(reviewed, comparison)[0]).toContain("Inconclusive");
+  expect(reviewed.find((r) => r.id === missing.id)?.outcome).toBe("inconclusive");
+});
+
+test("sorting evidence cannot change the task bootstrap interval", () => {
+  const data = outcomes(0, 0)
+    .filter((r) => r.repeat === 1)
+    .slice(0, 28)
+    .map((r, i): Result => ({ ...r, grade: i % 5 === 0 ? "failed" : "passed" }));
+  const original = rows(data, {});
+  const sorted = original.toSorted((a, b) => a.task.localeCompare(b.task));
+
+  const interval = pairs(original)[0]!.interval;
+  expect(interval).not.toBeNull();
+  expect(pairs(sorted)[0]!.interval).toEqual(interval);
 });
 
 // Independent working submissions catch wrong expected values, invalid signatures

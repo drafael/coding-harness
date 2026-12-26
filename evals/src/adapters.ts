@@ -150,6 +150,8 @@ export function stream(harness: Harness, autonomous = false) {
     if (kind !== "message_end") return;
     const message = obj(event.message);
     if (message.role !== "assistant") return;
+    ended = false;
+    data.answer = "";
     final = message.stopReason === "stop";
     // Pi may retry a transport failure inside a single CLI invocation.
     // Only a later successful terminal assistant message supersedes that error.
@@ -247,7 +249,7 @@ export function stream(harness: Harness, autonomous = false) {
     } else if (autonomous && exit === 76) {
       data.status = "blocked";
       data.detail = "Unexpected Pi tool set or missing turn budget";
-    } else if (exit !== 0 || !ended || !data.answer || problem || (autonomous && !final)) {
+    } else if (exit !== 0 || !ended || !data.answer || problem || (harness === "pi" && !final)) {
       const reason = problem || stderr;
       if (
         /model.*(unsupported|not supported|not found|does not exist)|unsupported.*effort/i.test(
