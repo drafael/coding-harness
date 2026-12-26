@@ -1,0 +1,92 @@
+name: Quarantine QEMU
+
+on:
+  pull_request:
+    paths:
+      - 'skills/quarantine/**'
+      - '.github/workflows/quarantine-qemu.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: skills/quarantine
+      # Until the standalone skill (#194) lands, test against its reviewed snapshot.
+      - if: hashFiles('skills/quarantine/scripts/quarantine.py') == ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: e17ea9a70b1a910be27124deaad78820702cc8da
+          path: base
+          persist-credentials: false
+          sparse-checkout: skills/quarantine/scripts
+      - name: Check approval and isolation gates
+        run: |
+          if test -d base; then cp base/skills/quarantine/scripts/{quarantine,indicators}.py skills/quarantine/scripts/; fi
+          python3 -I -S -B skills/quarantine/tests/test_qemu.py -v
+      - name: Prepare the diskless guest
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 cpio
+          bash skills/quarantine/scripts/build-qemu-guest.sh --allow-build "$RUNNER_TEMP/guest"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: qemu-ci-guest
+          path: |
+            ${{ runner.temp }}/guest/kernel
+            ${{ runner.temp }}/guest/initrd.gz
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+      - name: Verify the QEMU controller on Ubuntu
+        run: |
+          python3 -I -S -B skills/quarantine/scripts/quarantine_qemu.py doctor
+          python3 -I -S -B skills/quarantine/tests/verify_qemu.py "$RUNNER_TEMP/guest"
+
+  windows:
+    needs: linux
+    if: ${{ !cancelled() }}
+    runs-on: windows-2025
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          sparse-checkout: skills/quarantine
+      - if: hashFiles('skills/quarantine/scripts/quarantine.py') == ''
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: e17ea9a70b1a910be27124deaad78820702cc8da
+          path: base
+          persist-credentials: false
+          sparse-checkout: skills/quarantine/scripts
+      - name: Check approval and isolation gates
+        shell: bash
+        run: |
+          if test -d base; then cp base/skills/quarantine/scripts/{quarantine,indicators}.py skills/quarantine/scripts/; fi
+          python -I -S -B skills/quarantine/tests/test_qemu.py -v
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: qemu-ci-guest
+          path: ${{ runner.temp }}/guest
+      - name: Verify the QEMU controller on Windows
+        run: |
+          # Microsoft WinGet manifest for SoftwareFreedomConservancy.QEMU 11.1.0 x64.
+          $installer = Join-Path $env:RUNNER_TEMP qemu.exe
+          $dir = Join-Path $env:RUNNER_TEMP qemu
+          Invoke-WebRequest https://qemu.weilnetz.de/w64/2026/qemu-w64-setup-20260811.exe -OutFile $installer
+          if ((Get-FileHash $installer).Hash -ne 'F98A8AEB5F7FAEA9765B6DEE28316C266CD179D80354A2FED8E50176F9A2E59F') {
+            throw 'QEMU package digest mismatch'
+          }
+          7z x $installer "-o$dir" -y | Out-Null
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:PATH = "$dir;$env:PATH"
+          python -I -S -B skills/quarantine/scripts/quarantine_qemu.py doctor
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -I -S -B skills/quarantine/tests/verify_qemu.py "$env:RUNNER_TEMP/guest"
