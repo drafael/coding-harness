@@ -1,4 +1,4 @@
-import type { pairs } from "./report.js";
+import type { pairs } from "./analysis.js";
 
 // Embedded in the offline report. Use the same matched rows as the sign test.
 export function insights(

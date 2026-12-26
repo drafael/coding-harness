@@ -5,7 +5,8 @@ import { expect, test } from "vitest";
 import { promptFor } from "../src/cases.js";
 import { historical, referencePatch } from "../src/historical.js";
 import { empty, type Options } from "../src/model.js";
-import { report, rows } from "../src/report.js";
+import { rows } from "../src/analysis.js";
+import { report } from "../src/report.js";
 import { attempt, matrix } from "../src/runner.js";
 import { repositoryTool, workspace } from "../src/workspace.js";
 

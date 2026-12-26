@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { randomUUID } from "node:crypto";
 import { empty, type Result, type Options } from "../src/model.js";
-import { conclusions, pairs, rows } from "../src/report.js";
+import { conclusions, pairs, rows } from "../src/analysis.js";
 import { execFileSync } from "node:child_process";
 import { isolationCheck, observe, workspace } from "../src/workspace.js";
 import { grade, matrix } from "../src/runner.js";

@@ -16,7 +16,8 @@ import {
 } from "../src/model.js";
 import { stream } from "../src/adapters.js";
 import { loadRun } from "../src/evidence.js";
-import { rows, summarize, review, pairs } from "../src/report.js";
+import { rows, summarize, pairs } from "../src/analysis.js";
+import { review } from "../src/report.js";
 
 const base: Trial = {
   task: "config",

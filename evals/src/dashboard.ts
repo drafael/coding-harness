@@ -1,15 +1,17 @@
-import type { pairs, rows } from "./report.js";
+import type { pairs, Row } from "./analysis.js";
 
-type Row = ReturnType<typeof rows>[number];
 type Escape = (value: unknown) => string;
 type Median = (values: number[]) => number | null;
 
 // Serialized into the offline page. Only compare observations within this run.
-export function dashboard(data: Row[], esc: Escape, median: Median, controls?: HTMLElement) {
+export function dashboard(
+  data: Row[],
+  usable: Row[],
+  esc: Escape,
+  median: Median,
+  controls?: HTMLElement,
+) {
   const levels = ["medium", "high", "xhigh"] as const;
-  const usable = data.filter(
-    (r) => r.verified === "confirmed" && (r.outcome === "passed" || r.outcome === "failed"),
-  );
   const setup = (r: Row) => [r.harness, r.provider, r.profile].join(" · ");
   const slot = (r: Row) => JSON.stringify([r.task, r.repeat]);
   function align(groups: Row[][]) {

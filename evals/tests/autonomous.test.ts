@@ -9,7 +9,8 @@ import { autonomous, autonomousPilot } from "../src/autonomous.js";
 import { incidentRepairs } from "./incident-repairs.js";
 import { promptFor } from "../src/cases.js";
 import { digest, empty, options, type Trial } from "../src/model.js";
-import { generate, report, rows } from "../src/report.js";
+import { rows } from "../src/analysis.js";
+import { generate, report } from "../src/report.js";
 import { attempt, grade, matrix } from "../src/runner.js";
 import { observe, repositoryTool, workspace } from "../src/workspace.js";
 

@@ -5,7 +5,8 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { report, rows } from "../src/report.js";
+import { rows } from "../src/analysis.js";
+import { report } from "../src/report.js";
 import { empty, type Result } from "../src/model.js";
 
 test("offline report, malicious text, keyboard filtering and static fallback", async () => {
