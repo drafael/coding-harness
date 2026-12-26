@@ -93,7 +93,11 @@ Activate the [`code-review`](skills/code-review) skill:
 code review uncommitted changes
 ```
 
-Use [`quarantine`](skills/quarantine) before opening a suspicious interview project, running a script, granting screen control or installing an unfamiliar agent skill. If you already ran it, describe what happened first.
+Use [`quarantine`](skills/quarantine) if you’re unsure whether to trust a download, project or setup request. Say what you’ve already opened, run or approved.
+
+> A recruiter sent me a coding test and a patched video app. I haven’t opened either. How can I verify the invitation without installing anything?
+
+See [example prompts](skills/quarantine/README.md#example-prompts) for interview scams, suspicious dependencies and what to do after possible exposure.
 
 ### Blast-radius analysis
 

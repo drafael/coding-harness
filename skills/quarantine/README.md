@@ -8,11 +8,28 @@ Copy the complete `quarantine/` directory to a trusted skill location. No other 
 
 For example, “Help me check my camera and screen-recording settings for a Claude certification exam” is routine support, not a quarantine request. “Someone sent me a replacement exam client outside the official portal. Should I trust it?” calls for a trust assessment.
 
-Example requests:
+## Example prompts
 
-- “A recruiter sent me a coding test and a patched screen-sharing client. I haven't opened either. What should I do?”
-- “Assess this public GitHub skill at the specified commit before I install it. Use only the GitHub API.”
-- “I already ran a setup script and approved Accessibility. Help me contain potential exposure.”
+Describe what you were asked to do and how far you got. Leave out private invitation links, credentials and confidential assignment code.
+
+**Job offers and interview software**
+
+- “The recruiter’s email domain differs from the company’s, and I can’t find the job on its careers page. How can I confirm the role without following their links?”
+- “The video interview page says my camera needs a special update. I haven’t downloaded it. How do I check whether it’s from the real vendor?”
+- “The coding whiteboard says to paste a command into Terminal to prove I’m human. I haven’t done it. Help me ask for a browser-only interview instead.”
+- “The interviewer sent a patched chat app and wants remote control for screen sharing. What would that let them do, and how can I decline without cancelling the interview?”
+
+**Code and software supply chains**
+
+- “A dependency update changed the package name by one letter and switched the download host. From this redacted lockfile diff, what should I verify before installing?”
+- “The take-home project has an npm `postinstall` script that fetches another file. Review this redacted snippet without running it or contacting the download site. What would run automatically?”
+- “I was asked to run just one failing test, but its shared setup reads my home directory. Help me trace what runs before the test from these excerpts. Don’t run the suite.”
+- “Before I install this agent skill, check the public GitHub repository at this commit for unexpected permissions or data sharing. Use only the GitHub API.”
+
+**If you already acted**
+
+- “I ran `npm install` on a recruiter’s project before noticing the hook. This work laptop has access to private repositories. What should I do first, and what should I tell IT?”
+- “I granted Accessibility and remote control to an unofficial interview app. The session is still active. Help me contain the exposure now.”
 
 ## Controller
 

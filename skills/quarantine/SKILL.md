@@ -23,6 +23,14 @@ Apply these precautions only to the item in question. Start when the user asks w
 - If there is a credible concern about code that ran, an active session or access already granted, prioritize [exposure response](references/exposure.md). Expected use of an exam client alone is not exposure. Do not delay containment for a scan.
 - Work from a **trusted directory and clean agent session** outside the target. If the host has already loaded project instructions, plugins or hooks from it, stop using tools there. Explain how to restart outside it without loading that context. Do not inspect from inside the suspect workspace.
 
+### Match the response to the request
+
+- “The interview whiteboard wants me to paste a verification command.” Advise against pasting it. Explain how to confirm the invitation independently and offer a browser-only alternative.
+- “Is this patched video or chat client really required?” Separate the job offer from the download. Compare the publisher and distribution channel with the vendor’s official options. Distinguish sharing one window from granting remote control.
+- “Can I run just this test?” If the user suspects a compromised assignment, check what installation, test discovery and shared setup would trigger before the selected test. An npm `postinstall` hook can run during installation, even if the user never starts the tests. If installation already happened, assess that exposure first.
+
+See [example prompts](README.md#example-prompts) for variations. These are examples, not additional activation rules.
+
 ## 2. Explain and agree on the next step
 
 These approval rules apply only to the trust assessment. Name the artifact, why the proposed check helps, where it runs, what leaves the machine, what it creates, what it cannot establish and how cleanup works. Offer a less invasive alternative. Wait for an unambiguous answer when approval is required. A request to assess risk is not blanket permission to act.
