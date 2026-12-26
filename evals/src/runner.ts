@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { z } from "zod";
-import { checkClient, inspect, runClient } from "./adapters.js";
+import { checkClient, inspect, prepareClient } from "./adapters.js";
 import { probe, promptFor, type Task } from "./cases.js";
 import {
   digest,
@@ -56,7 +56,10 @@ function validateDimensions(config: Options) {
     throw Error("--turns applies only to autonomous, historical and upstream suites");
 }
 
-export function matrix(config: Options, hosts: Hosts) {
+export function matrix(
+  config: Options,
+  hosts: Partial<Record<Harness, Pick<ReturnType<typeof inspect>, "provider" | "models">>>,
+) {
   validateDimensions(config);
   const profiles = selectedProfiles(config);
   const trials: Trial[] = [];
@@ -106,6 +109,20 @@ export function matrix(config: Options, hosts: Hosts) {
   return { trials: shuffle(trials), excluded };
 }
 
+function buildInputs() {
+  const sources = [
+    "package-lock.json",
+    "report.css",
+    "grader/acceptance.test.ts",
+    ...readdirSync("dist")
+      .filter((f) => f.endsWith(".js"))
+      .sort()
+      .map((f) => "dist/" + f),
+  ];
+  const files = Object.fromEntries(sources.map((f) => [f, readFileSync(f, "utf8")]));
+  return { sha256: digest(JSON.stringify(files)), bridge: files["dist/pi-tools.js"] };
+}
+
 function inputs(config: Options) {
   const hosts: Hosts = {};
   const context: Record<string, { files: string[]; sha256: string }> = {};
@@ -119,15 +136,6 @@ function inputs(config: Options) {
       };
     }
   }
-  const sources = [
-    "package-lock.json",
-    "report.css",
-    "grader/acceptance.test.ts",
-    ...readdirSync("dist")
-      .filter((f) => f.endsWith(".js"))
-      .sort()
-      .map((f) => "dist/" + f),
-  ];
   return {
     hosts,
     context,
@@ -141,7 +149,7 @@ function inputs(config: Options) {
           })),
         }
       : {}),
-    build: digest(JSON.stringify(sources.map((f) => readFileSync(f, "utf8")))),
+    build: buildInputs().sha256,
   };
 }
 const schema = z.strictObject({
@@ -313,7 +321,7 @@ export async function attempt(
   folder: string,
   seconds: number,
   signal: AbortSignal,
-  client = runClient,
+  client: ReturnType<typeof prepareClient>,
   prefix = instructions(t.profile, t.harness),
 ): Promise<Result> {
   const task = all.find((c) => c.id === t.task)!;
@@ -387,7 +395,13 @@ export async function executePlan(
       const prefix = instructions(t.profile, t.harness);
       if (digest(prefix) !== p.snapshot.context[t.harness + ":" + t.profile]?.sha256)
         throw Error("Instructions changed. Stopped before sending the next prompt.");
-      const r = await attempt(t, folder, p.options.seconds, signal, runClient, prefix);
+      const build = buildInputs();
+      if (build.sha256 !== p.snapshot.build || (t.turns && !build.bridge))
+        throw Error("Build changed. Stopped before sending the next prompt.");
+      const host = p.snapshot.hosts[t.harness];
+      if (!host) throw Error("Missing approved CLI");
+      const client = prepareClient(t.harness, host.identity, build.bridge ?? "");
+      const r = await attempt(t, folder, p.options.seconds, signal, client, prefix);
       appendFileSync(join(folder, "results.jsonl"), JSON.stringify(r) + "\n");
       console.log(
         i + 1,

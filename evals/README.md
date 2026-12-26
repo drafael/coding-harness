@@ -164,7 +164,9 @@ To authorize a live run, replace `PLAN_PATH` and `APPROVAL_SHA256` with `path` a
 node dist/cli.js run --plan PLAN_PATH --approve APPROVAL_SHA256
 ```
 
-The hash identifies the reviewed manifest. A changed build, catalog, fixture, CLI version or selected instructions requires a new plan. Each plan runs once. Trials run in the shuffled order recorded in the manifest. A blocked or unsupported setting stops further trials for that setting. Interrupt with Ctrl-C to retain partial results. The runner does not resubmit failed answers.
+The hash identifies the reviewed manifest. A changed build, catalog, fixture, CLI version or selected instructions requires a new plan. Before each trial, the runner rechecks the selected instructions, evaluator build and the path and contents of the managed Pi entry point or native Codex executable. It uses the checked copy of the Pi tool bridge. These checks do not cover every dependency of the CLI.
+
+If a check fails, the runner stops before sending the next prompt and keeps the recorded trials. Each plan runs once. Trials run in the shuffled order recorded in the manifest. A blocked or unsupported setting stops further trials for that setting. Interrupt with Ctrl-C to retain partial results. The runner does not resubmit failed answers.
 
 ## Read the results
 
@@ -189,9 +191,9 @@ Import replaces the run's rating set, not its measurements. Omit `--ratings` to 
 ### What the results measure
 
 - Five smoke cases use executable checks: active configuration, pagination, validation behavior, a regression example and preservation of staged and unstaged changes. The runner tests the submitted example before and after applying the proposed fix. This does not prove the model followed a test-first process. Runtime checks do not establish the submitted code's static types or readability.
-- Smoke-suite explanation, code review and architecture require human decisions. A human rating cannot overturn an automated failure. A pending review is neither a pass nor a failure.
+- Smoke-suite explanation, code review and architecture require human decisions. A human rating can reject a pass but cannot overturn an automated failure or supply a missing grade. A pending review is neither a pass nor a failure. Truncated Pi responses remain ungraded.
 - Pass rate uses graded cases. Passes per start and completion count include operational failures in their denominators. Medians include startup and provider delays for completed calls. Pi cost is an estimate from its price table, not a bill. Unknown cost stays unknown.
-- Requested settings are not evidence of effective settings. The matched comparison includes only graded pairs with CLI-reported provider, model and effort, matching the same task and repetition. It resamples task-level differences, not individual repeats. Small suites cannot establish a general ranking. Codex JSON may lack the fields needed for confirmation.
+- Requested settings are not evidence of effective settings. The matched comparison includes only graded pairs with CLI-reported provider, model and effort, matching the same task and repetition. It resamples task-level differences, not individual repeats. Sorting the evidence does not change the resampled range. Small suites cannot establish a general ranking. Codex JSON may lack the fields needed for confirmation.
 
 ## Interpret the full-run comparison
 

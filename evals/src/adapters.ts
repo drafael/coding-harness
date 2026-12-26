@@ -1,10 +1,11 @@
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, readFileSync, existsSync, realpathSync, globSync } from "node:fs";
+import { hash } from "node:crypto";
+import { writeFileSync, readFileSync, existsSync, realpathSync, globSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, dirname } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
-import { empty, redact, type Telemetry, type Trial, type Harness } from "./model.js";
+import { digest, empty, redact, type Telemetry, type Trial, type Harness } from "./model.js";
 import { repositoryTool, type Workspace } from "./workspace.js";
 import { toolNames } from "./pi-tools.js";
 
@@ -28,6 +29,14 @@ function entry(h: Harness) {
   return [realpathSync(join(piDir, "install/releases", version, "node_modules/.bin/pi"))];
 }
 
+function resolveClient(h: Harness) {
+  const exe = executable(h);
+  const cli = entry(h);
+  // Pin the managed Pi entry point or native Codex binary without storing local paths.
+  const sha256 = hash("sha256", readFileSync(cli[0] ?? exe));
+  return { exe, cli, identity: digest(JSON.stringify([exe, cli, sha256])) };
+}
+
 const catalog = z.object({
   models: z.array(
     z.object({
@@ -37,8 +46,7 @@ const catalog = z.object({
   ),
 });
 export function inspect(h: Harness, autonomous = false) {
-  const exe = executable(h);
-  const cli = entry(h);
+  const { exe, cli, identity } = resolveClient(h);
   const read = (...args: string[]) =>
     execFileSync(exe, [...cli, ...args], {
       encoding: "utf8",
@@ -86,6 +94,7 @@ export function inspect(h: Harness, autonomous = false) {
   }
   return {
     version,
+    identity,
     models,
     provider: h === "pi" ? ("openai-codex" as const) : ("openai" as const),
     authFile: existsSync(join(h === "pi" ? piDir : codexDir, "auth.json")),
@@ -269,9 +278,13 @@ export function stream(harness: Harness, autonomous = false) {
 
 // These trusted clients can authenticate. No candidate shell, MCP, plugins or delegated tools.
 // Only the named CLI executable can start. Generated source never runs inside this boundary.
-function invocation(t: Trial, w: Workspace) {
+function invocation(
+  t: Trial,
+  w: Workspace,
+  { exe, cli }: ReturnType<typeof resolveClient>,
+  bridgeSource: string,
+) {
   const pi = t.harness === "pi";
-  const exe = executable(t.harness);
   const config = pi ? piDir : codexDir;
   const q = (p: string) => JSON.stringify(p);
   const policy = `(version 1)(allow default)
@@ -284,7 +297,7 @@ function invocation(t: Trial, w: Workspace) {
   const bridge = join(w.dir, "pi-tools.mjs");
   if (t.turns) {
     if (!pi) throw Error("Autonomous tools require Pi");
-    copyFileSync("dist/pi-tools.js", bridge);
+    writeFileSync(bridge, bridgeSource, { flag: "wx" });
   }
   const env = {
     ...(t.turns ? { HARNESS_TURNS: String(t.turns) } : {}),
@@ -298,7 +311,7 @@ function invocation(t: Trial, w: Workspace) {
   };
   const args = pi
     ? [
-        ...entry(t.harness),
+        ...cli,
         "--offline",
         ...(t.turns
           ? ["--no-builtin-tools", "--tools", toolNames.join(","), "--extension", bridge]
@@ -357,7 +370,13 @@ function invocation(t: Trial, w: Workspace) {
 }
 
 export function checkClient(t: Trial, w: Workspace) {
-  const { env, argv } = invocation(t, w);
+  const command = resolveClient(t.harness);
+  const { env, argv } = invocation(
+    t,
+    w,
+    command,
+    t.turns ? readFileSync("dist/pi-tools.js", "utf8") : "",
+  );
   // Exercise the same file rules with a trusted probe; only substitute the probe executable.
   const testPolicy = argv[1]!.replace(
     "(allow process-exec (literal " + JSON.stringify(argv[2]) + "))",
@@ -371,7 +390,7 @@ export function checkClient(t: Trial, w: Workspace) {
     env,
     timeout: 10000,
   });
-  const flags = t.harness === "pi" ? [...entry("pi"), "--version"] : ["--version"];
+  const flags = [...command.cli, "--version"];
   const v = execFileSync("/usr/bin/sandbox-exec", [...argv.slice(0, 3), ...flags], {
     cwd: w.cwd,
     env,
@@ -381,14 +400,23 @@ export function checkClient(t: Trial, w: Workspace) {
   if (!v.trim()) throw Error("Sandboxed CLI failed to start");
 }
 
-export async function runClient(
+export function prepareClient(harness: Harness, identity: string, bridgeSource: string) {
+  const command = resolveClient(harness);
+  if (command.identity !== identity)
+    throw Error("CLI changed. Stopped before sending the next prompt.");
+  return runClient.bind(null, command, bridgeSource);
+}
+
+async function runClient(
+  command: ReturnType<typeof resolveClient>,
+  bridgeSource: string,
   t: Trial,
   w: Workspace,
   prompt: string,
   seconds: number,
   signal: AbortSignal,
 ): Promise<Telemetry> {
-  const { env, argv } = invocation(t, w);
+  const { env, argv } = invocation(t, w, command, bridgeSource);
   const parser = stream(t.harness, !!t.turns);
   const start = performance.now();
   const child = spawn("/usr/bin/sandbox-exec", argv, {

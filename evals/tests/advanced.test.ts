@@ -103,9 +103,7 @@ test("pilot schedules 48 distinct cells without exposing hidden checks", () => {
     },
     {
       pi: {
-        version: "offline",
         provider: "openai-codex",
-        authFile: false,
         models: { "gpt-6-luna": null, "gpt-6.2-sol": null },
       },
     },

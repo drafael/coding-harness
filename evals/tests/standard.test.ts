@@ -22,9 +22,7 @@ test("standard schedules distinct automatically graded cases and keeps the smoke
     },
     {
       pi: {
-        version: "test",
         provider: "openai-codex",
-        authFile: false,
         models: { "gpt-6-luna": null, "gpt-6.2-sol": null },
       },
     },
