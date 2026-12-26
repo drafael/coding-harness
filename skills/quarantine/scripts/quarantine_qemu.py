@@ -1,21 +1,23 @@
 """Optional, explicitly approved diskless QEMU inspection for Linux and Windows."""
 
-import base64
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
 import platform
 import re
+import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
+import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:
-    from quarantine import Blocked, Parser, open_regular, regular_file, validate_response
+    from quarantine import Blocked, Parser, open_regular, regular_file, transfer
 except ImportError:
     sys.exit('Install the complete trusted quarantine skill before using the QEMU add-on.')
 
@@ -41,34 +43,33 @@ def snapshot(source, expected, destination, target):
         raise Blocked('Guest digest mismatch. No VM started.')
 
 
-def transfer(proc, path, metadata):
-    if proc.stdout.readline(7) != b'READY\n':
-        raise Blocked('QEMU or guest preflight failed. No file sent.')
-    print('Guest checks passed. Streaming one file.', file=sys.stderr)
-    digest = hashlib.sha256()
-    with open_regular(path, metadata) as source:
-        remaining = metadata.st_size
-        while remaining:
-            if proc.stdout.readline(6) != b'NEXT\n':
-                raise Blocked('Invalid guest block request.')
-            block = source.read(min(12288, remaining))
-            if not block:
-                raise Blocked('File shortened during inspection.')
-            proc.stdin.write(base64.b64encode(block))
-            proc.stdin.flush()
-            digest.update(block)
-            remaining -= len(block)
-        if source.read(1) or os.fstat(source.fileno()).st_mtime_ns != metadata.st_mtime_ns:
-            raise Blocked('File changed during inspection.')
-    raw = proc.stdout.readline(4097)
-    if not raw.endswith(b'\n'):
-        raise Blocked('Missing or oversized guest report.')
-    report = validate_response(raw, metadata.st_size)
-    if report['sha256'] != digest.hexdigest():
-        raise Blocked('Guest report did not match the streamed file.')
-    if proc.wait(timeout=30) or proc.stdout.read(1):
-        raise Blocked('Unexpected guest output or shutdown failure.')
-    return report
+def connect_windows_pipe(proc, name):
+    # Unlike QEMU's Windows stdio handler, a byte-mode pipe preserves CR and
+    # applies backpressure instead of discarding input when buffers are full.
+    import ctypes
+    from ctypes import wintypes
+    import msvcrt
+
+    server_pid = ctypes.WinDLL('kernel32').GetNamedPipeServerProcessId
+    server_pid.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.ULONG)]
+    server_pid.restype = wintypes.BOOL
+    while proc.poll() is None:
+        try:
+            port = open('\\\\.\\pipe\\' + name, 'r+b', buffering=0)
+        except FileNotFoundError:
+            time.sleep(0.05)
+            continue
+        owner = wintypes.ULONG()
+        if (not server_pid(msvcrt.get_osfhandle(port.fileno()), ctypes.byref(owner))
+                or owner.value != proc.pid):
+            port.close()
+            raise Blocked('Cannot confirm the local pipe owner.')
+        # Popen closes these streams on exit. The input and output share a
+        # duplex pipe, not a seekable file, so do not use BufferedRandom.
+        proc.stdin = io.BufferedWriter(port)
+        proc.stdout = io.BufferedReader(port)
+        return
+    raise Blocked('QEMU stopped before opening its local pipe.')
 
 
 def inspect_file(args):
@@ -87,22 +88,30 @@ def inspect_file(args):
         env = {'HOME': directory, 'TMPDIR': directory, 'TEMP': directory, 'TMP': directory}
         if os.name == 'nt':
             env['SystemRoot'] = os.environ['SystemRoot']
+            name = 'quarantine-' + secrets.token_hex(16)
+            channel = 'pipe,id=worker,path=' + name
+            stdio = subprocess.DEVNULL
+        else:
+            channel = 'stdio,id=worker,signal=off'
+            stdio = subprocess.PIPE
         # No shell, terminal, monitor, host path in the guest, disk or network device.
         command = [
             executable, '-no-user-config', '-nodefaults', '-no-reboot', '-display', 'none',
             '-monitor', 'none', '-serial', 'none', '-nic', 'none', '-accel', args.accel,
             '-m', '512M', '-kernel', 'kernel', '-initrd', 'initrd.gz',
-            '-chardev', 'stdio,id=worker,signal=off', '-device', 'virtio-serial-pci',
+            '-chardev', channel, '-device', 'virtio-serial-pci',
             '-device', 'virtserialport,nr=1,chardev=worker,name=quarantine',
             '-append', f'quiet panic=1 -- {target.st_size}',
         ]
         print(f'Starting diskless QEMU ({args.accel}) without a NIC or shares.', file=sys.stderr)
-        with subprocess.Popen(command, cwd=folder, env=env, stdin=subprocess.PIPE,
-                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as proc:
+        with subprocess.Popen(command, cwd=folder, env=env, stdin=stdio,
+                              stdout=stdio, stderr=subprocess.DEVNULL) as proc:
             # Terminating QEMU unblocks pipe I/O on both supported hosts.
             timer = threading.Timer(180, proc.kill)
             try:
                 timer.start()
+                if os.name == 'nt':
+                    connect_windows_pipe(proc, name)
                 report = transfer(proc, args.path, target)
             finally:
                 timer.cancel()

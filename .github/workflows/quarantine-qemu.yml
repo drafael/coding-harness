@@ -18,11 +18,11 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: skills/quarantine
-      # Until the standalone skill (#194) lands, test against its reviewed snapshot.
+      # Until the standalone skill (#194) lands, test against its pinned snapshot.
       - if: hashFiles('skills/quarantine/scripts/quarantine.py') == ''
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: e17ea9a70b1a910be27124deaad78820702cc8da
+          ref: 6f94f11c70dea1fdca64a1b2ac576c5a533e51a7
           path: base
           persist-credentials: false
           sparse-checkout: skills/quarantine/scripts
@@ -62,7 +62,7 @@ jobs:
       - if: hashFiles('skills/quarantine/scripts/quarantine.py') == ''
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: e17ea9a70b1a910be27124deaad78820702cc8da
+          ref: 6f94f11c70dea1fdca64a1b2ac576c5a533e51a7
           path: base
           persist-credentials: false
           sparse-checkout: skills/quarantine/scripts

@@ -2,7 +2,7 @@
 
 Use this optional add-on with the complete trusted `quarantine` skill. It needs the adjacent `scripts/quarantine.py` and `scripts/indicators.py`. It does not replace the native Apple Silicon backend and does not run automatically. Ordinary development and trusted runtime verification do not require QEMU.
 
-The host boots one x86-64 Linux guest in 512 MiB of RAM, with no disk, NIC, monitor, shared directory or forwarded agent. The guest checks its initial network namespace, loopback, off-machine routes, mounts and visible block devices. It drops privileges before asking for file bytes. A single data port carries bounded requests, encoded input and the report. The controller validates the size, SHA-256, type and indicator fields, waits for QEMU to exit and removes the temporary copies. It never executes the input. This is a static check, not a guarantee against VM or parser defects.
+The host boots one x86-64 Linux guest in 512 MiB of RAM, with no disk, NIC, monitor, shared directory or forwarded agent. The guest checks its initial network namespace, loopback, off-machine routes, mounts and visible block devices. It drops privileges before asking for file bytes. A single data port carries the input and a bounded report. The controller validates the size, SHA-256, type and indicator fields, waits for QEMU to exit and removes the temporary copies. It never executes the input. This is a static check, not a guarantee against VM or parser defects.
 
 ## Before use
 
@@ -30,7 +30,7 @@ Replace every uppercase placeholder. Pass paths as separate arguments, using abs
 python3 -I -S -B scripts/quarantine_qemu.py vm FILE --qemu QEMU_EXECUTABLE --accel MODE --kernel KERNEL --kernel-sha256 KERNEL_DIGEST --initrd INITRD --initrd-sha256 INITRD_DIGEST --allow-vm
 ```
 
-The launcher verifies private copies before boot, never mounts the sample and waits for guest readiness. It sends the file as base64 blocks because the Windows standard-input backend can discard carriage returns. Encoding is not encryption. The 180-second VM limit includes boot and transfer. Keep hashes and results local unless disclosure is approved.
+The launcher verifies private copies before boot, never mounts the sample and waits for guest readiness. On Linux the launcher uses private subprocess pipes. On Windows it uses a randomly named local byte pipe and checks that the QEMU process owns it before transferring data. The 180-second VM limit includes boot and transfer. Keep hashes and results local unless disclosure is approved.
 
 For a first check, use a harmless file with `Screen recording` on line 2. Confirm `sensitive-permission: 2`, its exact byte count and a separately computed SHA-256. Check that the printed temporary directory is gone. A nonzero exit is inconclusive. After interruption, verify that the specific QEMU process exited and check only that directory. A forced kill of the controller can leave resources behind.
 

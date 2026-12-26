@@ -1,6 +1,5 @@
 """Trusted diskless Linux guest only. No host path or guest shell input."""
 
-import base64
 import errno
 import json
 import os
@@ -29,28 +28,6 @@ def check_isolation():
                 raise ValueError
 
 
-class Input:
-    def __init__(self, port):
-        self.port = port
-
-    def read(self, count):
-        # Request each block separately: a Windows stdio chardev may discard
-        # input when guest buffers fill. Base64 also preserves carriage returns.
-        count = min(count, 12288)
-        self.port.write(b'NEXT\n')
-        length = 4 * ((count + 2) // 3)
-        encoded = bytearray()
-        while len(encoded) < length:
-            chunk = self.port.read(length - len(encoded))
-            if not chunk:
-                raise ValueError
-            encoded.extend(chunk)
-        block = base64.b64decode(encoded, validate=True)
-        if len(block) != count:
-            raise ValueError
-        return block
-
-
 def main():
     if os.getppid() != 1 or os.getuid() != 0:
         raise ValueError
@@ -65,7 +42,7 @@ def main():
         os.setuid(65534)
         check_guest()
         port.write(b'READY\n')
-        report = inspect_stream(Input(port), size)
+        report = inspect_stream(port, size)
         port.write(json.dumps(report).encode('ascii') + b'\n')
 
 
