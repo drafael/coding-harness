@@ -1,6 +1,7 @@
 ---
 name: verify-and-show-evidence
 description: Verify material migration, transaction, concurrency, API, service-integration, or runtime claims during planning, implementation, or review through scoped execution. Discover the OS, CLI tools, and execution environments; prefer isolated local checks and support explicitly user-approved endpoints, CI/CD, and cloud tests. Recommend missing tools with OS-appropriate installation guidance; own isolation, cleanup, and evidence limits. Additionally verify claims against official documentation and public source repositories, preserving claim-source URLs, names, excerpts, dates, versions/commits, and conflicts through synthesis. Source evidence supplements—not replaces—required runtime checks. Not a general workstation-setup or deployment skill.
+license: See LICENSE
 ---
 
 # Verify and Show Evidence

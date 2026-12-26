@@ -1,6 +1,7 @@
 ---
 name: quarantine
 description: Assess whether to trust a specific repository, script, app, archive, extension, agent skill or MCP server, or advise after suspected exposure. Use for explicit software trust questions or concrete warning signs such as an unsolicited interview setup script or a patched screen-sharing client. Do not activate for routine exam proctoring, expected permission prompts, unfamiliarity alone, ordinary security reviews or trusted runtime verification. Static inspection only.
+license: See LICENSE
 ---
 
 # Quarantine

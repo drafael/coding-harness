@@ -85,3 +85,7 @@ No particular OS, shell, agent host, programming language, container runtime, da
 | [Remote verification](references/remote-verification.md) | CI/CD and cloud approval, execution, cost, and cleanup |
 
 References are loaded only when relevant. Language skills and `write-tests`, when available, govern test implementation; otherwise repository conventions apply. No companion skill or delegation is required.
+
+## Origin and license
+
+[Denys Rafael (@drafael)](https://github.com/drafael) created this skill for [coding-harness](https://github.com/drafael/coding-harness). It is distributed under the [MIT License](LICENSE).

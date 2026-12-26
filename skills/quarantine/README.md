@@ -121,3 +121,7 @@ These use synthetic files and simulated provider, VM and container responses. Th
 The repository’s `Quarantine portability` workflow runs the offline tests on GitHub-hosted Linux and Windows runners. Linux also checks the `file` controller against a local Docker engine. Both hosts boot the same disposable Linux test guest with QEMU, without a network adapter, shared directory or persistent disk. The guest checks its own namespace and runs `indicators.py` on an internal synthetic fixture. The workflow shares the kernel and test initramfs as a one-day Actions artifact, never a user file.
 
 These checks exercise the worker, not a production QEMU launcher or host-to-guest file transfer. Software emulation does not establish hardware isolation. A Windows host running this test does not verify Hyper-V, Windows Sandbox or the Windows Docker named pipe. Do not submit suspect files to CI.
+
+## Origin and license
+
+[Denys Rafael (@drafael)](https://github.com/drafael) created this skill for [coding-harness](https://github.com/drafael/coding-harness). It is distributed under the [MIT License](LICENSE).
