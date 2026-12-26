@@ -97,7 +97,7 @@ Use [`quarantine`](skills/quarantine) if you’re unsure whether to trust a down
 
 > A recruiter sent me a coding test and a patched video app. I haven’t opened either. How can I verify the invitation without installing anything?
 
-See [example prompts](skills/quarantine/README.md#example-prompts) for interview scams, suspicious dependencies and what to do after possible exposure.
+See [example prompts](skills/quarantine/README.md#example-prompts) for interview scams, suspicious dependencies and what to do after possible exposure. You can request an [offline findings report](skills/quarantine/README.md#optional-findings-report) with mitigation steps and advisory links.
 
 ### Blast-radius analysis
 

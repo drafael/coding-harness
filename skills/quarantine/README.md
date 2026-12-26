@@ -31,6 +31,14 @@ Describe what you were asked to do and how far you got. Leave out private invita
 - “I ran `npm install` on a recruiter’s project before noticing the hook. This work laptop has access to private repositories. What should I do first, and what should I tell IT?”
 - “I granted Accessibility and remote control to an unofficial interview app. The session is still active. Help me contain the exposure now.”
 
+## Optional findings report
+
+If the assessment identifies credible threats, the skill offers a single offline HTML or plain-text report. It includes every finding, mitigation steps and how to verify each fix. Where applicable, it links to verified CVE records, Snyk entries, GitHub Security Advisories or vendor guidance. Scams and suspicious behavior may have no published advisory.
+
+> Create a self-contained HTML report for our security team. Put urgent actions first, separate confirmed findings from open questions, and include verified advisory links. Ask me where to save it. Don’t upload anything.
+
+For a support ticket, ask for plain text instead. Nothing is saved by default.
+
 ## Controller
 
 Use a trusted, maintained Python 3 interpreter (syntax requires 3.9+) outside the suspect directory. From this trusted skill directory, run:
