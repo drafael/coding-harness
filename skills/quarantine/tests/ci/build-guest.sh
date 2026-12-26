@@ -24,6 +24,8 @@ cat > init <<'EOF'
 exec </dev/null >/dev/console 2>&1
 /bin/busybox mount -t proc proc /proc || exit 1
 /bin/busybox mount -t sysfs sysfs /sys || exit 1
+# A minimal initramfs has no network manager to initialize loopback.
+/bin/busybox ip link set lo up || exit 1
 /usr/bin/python3 -I -S -B /guest.py
 /bin/busybox reboot -f
 EOF

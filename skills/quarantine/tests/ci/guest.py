@@ -14,10 +14,13 @@ assert all(
 )
 assert not any(line.split()[2] in ('9p', 'virtiofs', 'nfs', 'cifs')
                for line in Path('/proc/mounts').read_text().splitlines())
+assert not Path('/proc/net/route').read_text().splitlines()[1:]
 for family, address in ((socket.AF_INET, '192.0.2.1'), (socket.AF_INET6, '2001:db8::1')):
     # Route selection only: UDP connect sends no packets.
     with socket.socket(family, socket.SOCK_DGRAM) as probe:
-        assert probe.connect_ex((address, 53)) == errno.ENETUNREACH
+        result = probe.connect_ex((address, 53))
+        print(f'{family.name}: {errno.errorcode.get(result, result)}', flush=True)
+        assert result == errno.ENETUNREACH, (family.name, result)
 
 os.setgroups([])
 os.setgid(65534)
