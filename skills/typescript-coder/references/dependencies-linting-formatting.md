@@ -10,6 +10,8 @@ Before adding a dependency, check:
 - What transitive dependencies, bundle size, permissions, and license obligations does it add?
 - Is the package needed in production or only development?
 
+Check that the consuming package declares third-party dependencies it imports directly, including those used by build scripts and configuration. Don't rely on a transitive dependency being installed or hoisted. Respect explicit workspace conventions, peer dependencies, and packages supplied by the host.
+
 Use the repository package manager to change dependencies. Review both manifest and lockfile. Do not hand-edit integrity data or use forced resolutions/overrides without documenting the incompatibility and validating runtime behavior.
 
 Keep dependency upgrades focused. Major upgrades, runtime changes, framework migrations, and formatter-version changes deserve separate reviewed work because they can produce wide semantic or formatting diffs.

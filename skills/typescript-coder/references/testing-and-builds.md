@@ -56,6 +56,8 @@ Avoid replacing a runner only for style preference.
 
 ## Builds by Artifact
 
+When changing the build pipeline, moving modules, or adding generated runtime assets, build into an empty output directory and exercise the resulting artifact. Stale files can hide missing imports or assets. Use an isolated directory or disposable checkout rather than deleting existing output. Routine source edits don't require a fresh install.
+
 Choose tools from the output, not popularity:
 
 - **Direct Node application:** `tsc` emit can be sufficient when no bundling is needed.

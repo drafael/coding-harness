@@ -41,6 +41,7 @@ Never silently change the runtime, package manager, lockfile format, module syst
 - Comment intent, constraints, or non-obvious trade-offs—not syntax.
 - Prefer platform and existing-project capabilities before adding a dependency.
 - Keep generated files generated; change their source or generator instead.
+- Prefer standalone files for substantial scripts and fixtures. Use modules and imports instead of stitching together function source with `toString()`. Keep short expressions or generated code inline when clearer.
 - Avoid speculative abstractions. Extract shared code when real duplication or a stable boundary justifies it.
 
 ## Scope and Complexity Discipline
