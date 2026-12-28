@@ -66,6 +66,8 @@ Implement the agreed plan and provide human-verifiable evidence.
 Then suggest any needed ADRs or documentation updates.
 ```
 
+Invoke [`next-shift`](skills/next-shift) explicitly to agree on the scope, limits and checks for a local coding assignment before work starts.
+
 ### Architecture design
 
 Use [`architect`](skills/architect) to request a structural design once the behavior and important constraints are understood. Ask in natural language or invoke the skill directly.
