@@ -10,17 +10,17 @@ Select by **worker**, not by where the owner typed `next-shift`. For example, a 
 
 | Worker | Directory | Bundled capability on macOS with Node.js 26 |
 |---|---|---|
-| Pi 1.12.0 | `next-shift-pi` | Live standalone JavaScript repair via `live.ts` or scripted text rehearsal via `launch.ts` |
+| Pi 1.12.0 | `next-shift-pi` | Live standalone JavaScript or focused Java/Maven repair via `live.ts` or scripted text rehearsal via `launch.ts` |
 | Codex CLI 0.180.0 | `next-shift-codex` | Offline App Server tests only |
 | OpenCode 2.6.7 | `next-shift-opencode` | Offline managed-service tests only |
 | Claude Code 2.1.358 | `next-shift-claude` | Offline print-mode tests only |
 | GitHub Copilot CLI 1.0.129 | `next-shift-copilot` | Offline ACP tests only |
 
-Report the resolved location, worker version, supported mode and whether it meets the request. For Pi, require the selected launcher, `worker.ts` and either `sdk.ts` (live) or `offline.ts` (rehearsal). Don't use `tests/qualify.ts` as a launcher, forward fixture traffic, install anything or inspect credentials. If a required component is missing, offer an attended alternative without starting it.
+Report the resolved location, worker version, supported mode and whether it meets the request. For Pi, require the selected launcher and `worker.ts`. Live execution also needs `sdk.ts` and `maven.ts`; rehearsals need `offline.ts`. Don't use `tests/qualify.ts` as a launcher, forward fixture traffic, install anything or inspect credentials. If a required component is missing, offer an attended alternative without starting it.
 
 ## Run a live Pi repair
 
-Use only for one standalone `.mjs` default export with JSON inputs and outputs. No package imports, project build, arbitrary test commands or repository writes. For other projects, require a separately qualified host. A scripted answer is not a live repair.
+Choose one standalone `.mjs` default export with JSON inputs and outputs, or one Java source or test file in a trusted single-module Maven project. For Java, require the documented JDK, Maven, offline cache, clean build snapshot and one selectable JUnit method. Review the build, plugins and case changes as executable code. Keep the private project separate from the files the model can read. No arbitrary commands or repository writes. For other projects, require a separately qualified host.
 
 1. **Plan.** Follow the [Pi checks](pi.md) and read the trusted supervisor's `README.md` and `LIVE.md`. Name the surviving Node.js parent, runtime pins, selected subscription, model, effort, exact outbound access, snapshot, independent controls, limits and stop channel. Include the network-disabled preflight and live dispatch in one agreement. Plan only until the owner approves.
 2. **Prepare and launch.** Outside the project, prepare the private assignment JSON from the approved baseline. Keep the known-good control and hidden cases out of the prompt and files. Run `live.ts check`, compare the pins and inputs with the agreement, then `live.ts preflight` and `live.ts run` with the same digest and bytes. Only the restricted SDK may read the selected credential. Require zero preflight dispatches. Check authority and remaining allowances before each step. Never recreate a run to reset limits.

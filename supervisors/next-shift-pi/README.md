@@ -2,7 +2,7 @@
 
 This reference implementation shows how a trusted Node.js parent supervises **one approved local task**. It controls a fixed set of text files, runs one restricted Pi SDK worker at a time and can replace a lost worker once. The portable `next-shift` skill works without it.
 
-The [skill's supervisor instructions](../../skills/next-shift/references/supervisors.md) distinguish two routes: a scripted offline rehearsal and an experimental [live JavaScript repair](LIVE.md) using a subscription. Both require a trusted caller. Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code.
+The [skill's supervisor instructions](../../skills/next-shift/references/supervisors.md) distinguish two routes: a scripted offline rehearsal and an experimental [live JavaScript or Java/Maven repair](LIVE.md) using a subscription. Both require a trusted caller. Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code.
 
 ## Run the offline checks
 
@@ -48,7 +48,7 @@ node launch.ts run "$run" "$digest" < "$task"
 
 Exit zero means `awaiting review`. Match `input.sha256` to the checked digest and both passing verdicts (`initial.json`, `replay.json`) to the SHA-256 of `awaiting-review/files.json`. Follow [Stop and inspect](#stop-and-inspect) for closure. `SIGINT` or `SIGTERM` to the launcher also requests cancellation. Don't retry a failed launch with a new directory or deadline without reconciling the previous run.
 
-With `PI_PACKAGE` exported, run `node --test --test-concurrency=1 tests/launch.ts tests/live.ts tests/qualify.ts` for both launchers and the supervisor. Even `tests/live.ts` uses synthetic credentials, a simulated transport and disabled networking. Never supply a real credential to the tests.
+With `PI_PACKAGE` exported, run `node --test --test-concurrency=1 tests/launch.ts tests/live.ts tests/qualify.ts` for both launchers and the supervisor. Even `tests/live.ts` uses synthetic credentials, a simulated transport and disabled networking. Never supply a real credential to the tests. To include the [Maven checks](LIVE.md#java-and-maven), also set `PI_MAVEN_TESTS=1`, `JAVA_HOME`, `MAVEN_HOME` and `MAVEN_REPO_LOCAL` to use the reviewed local toolchain and populated cache. The test project uses JUnit Jupiter 6.1.3, Resources 3.5.0, Compiler 3.16.0 and Surefire 3.5.6.
 
 ## Integration boundary
 

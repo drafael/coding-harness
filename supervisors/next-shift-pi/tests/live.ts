@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { createHash, randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
@@ -22,10 +22,10 @@ function setup(t: TestContext, scenario = "sdk-repair") {
   const auth = join(host, "synthetic.json");
   const claims = { "https://api.openai.com/auth": { chatgpt_account_id: "synthetic-account" } };
   const access = "synthetic." + Buffer.from(JSON.stringify(claims)).toString("base64") + ".unsigned";
-  const deadline = Date.now() + 120_000;
+  const deadline = Date.now() + (scenario === "sdk-java" ? 300_000 : 120_000);
   const token = { type: "oauth", access, refresh: "", expires: deadline + (scenario === "expiry" ? 300_000 : 600_000) };
   writeFileSync(auth, JSON.stringify({ "openai-codex": token }), { mode: 0o600 });
-  for (const name of ["sdk.ts", "worker.ts", "supervisor.ts"]) copyFileSync(join(source, name), join(host, name));
+  for (const name of ["sdk.ts", "worker.ts", "supervisor.ts", "maven.ts"]) copyFileSync(join(source, name), join(host, name));
   // Keep the injection outside the published launcher. Deny network even with Node's live-mode flag.
   if (scenario === "wrong endpoint") {
     // Redirect the SDK's first request to an unapproved URL before it reaches the transport guard.
@@ -60,7 +60,7 @@ function setup(t: TestContext, scenario = "sdk-repair") {
     const args = [entry, mode, root];
     if (digest) args.push(digest);
     const result = spawnSync(process.execPath, args, { env: { PI_PACKAGE: process.env.PI_PACKAGE, PI_AUTH: auth },
-      encoding: "utf8", input: JSON.stringify(task), timeout: 40_000 });
+      encoding: "utf8", input: JSON.stringify(task), timeout: scenario === "sdk-java" ? 150_000 : 40_000 });
     assert.ifError(result.error);
     assert.equal(result.signal, null);
     assert.doesNotMatch(result.stdout + result.stderr, /synthetic|unsigned|Bearer/);
@@ -73,7 +73,99 @@ function setup(t: TestContext, scenario = "sdk-repair") {
     return JSON.parse(result.stdout).digest;
   }
   const record = (file: string) => JSON.parse(read(join(root, file)));
-  return { root, task, call, check, record, auth, entry };
+  return { root, task, call, check, record, auth, entry, host };
+}
+
+// Opt in with local, reviewed Java/Maven installations and a populated offline cache.
+if (process.env.PI_MAVEN_TESTS === "1") {
+  function fixture(t: TestContext) {
+    const context = setup(t, "sdk-java");
+    const project = join(context.host, "project");
+    const editable = "src/main/java/Cap.java";
+    const file = "src/test/java/CapTest.java";
+    const original = "class Cap { static int cap(int n) { return n; } }";
+    mkdirSync(join(project, "src/main/java"), { recursive: true });
+    mkdirSync(join(project, "src/test/java"), { recursive: true });
+    writeFileSync(join(project, editable), original);
+    writeFileSync(join(project, "pom.xml"), `<project>
+      <modelVersion>4.0.0</modelVersion><groupId>example</groupId><artifactId>cap</artifactId><version>1</version>
+      <properties><maven.compiler.release>21</maven.compiler.release></properties>
+      <dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId>
+        <version>6.1.3</version><scope>test</scope></dependency></dependencies>
+      <build><plugins>${["resources:3.5.0", "compiler:3.16.0", "surefire:3.5.6"].map(plugin => {
+        const [name, version] = plugin.split(":");
+        return `<plugin><artifactId>maven-${name}-plugin</artifactId><version>${version}</version></plugin>`;
+      }).join("")}</plugins></build></project>`);
+    const spec = `import java.nio.file.*;
+      class CapTest {
+        @org.junit.jupiter.api.Test void lower() throws Exception {
+          if (Files.isReadable(Path.of("${context.auth}")) || System.getenv("PI_AUTH") != null) throw new Error();
+          if (Cap.cap(-1) != 0) throw new AssertionError("lower bound");
+        }
+      }`;
+    writeFileSync(join(project, file), spec);
+    const maven = { project, javaHome: process.env.JAVA_HOME, mavenHome: process.env.MAVEN_HOME,
+      repository: process.env.MAVEN_REPO_LOCAL, test: "CapTest#lower" };
+    const input = { file, oldText: "cap(-1)", newText: "cap(-3)" };
+    Object.assign(context.task, { maven, editable, prompt: "Repair Cap", attemptMs: 60_000, files: { [editable]: original },
+      control: original.replace("return n;", "return n < 0 ? 0 : n;"), cases: [
+        { id: "public", public: true, input: null, expected: "pass" },
+        { id: "hidden", public: false, input, expected: "pass" },
+        { id: "contrast", public: false, input: { ...input, newText: "cap(1)" }, expected: { assertion: "lower bound" } },
+      ] });
+    return { ...context, project, file, spec, maven, input };
+  }
+
+  test("Maven: rehearse a source repair, public test, assertion contrast and independent replay", t => {
+    const { call, check, record, project, file, spec } = fixture(t);
+    const digest = check();
+    assert.equal(call("preflight", digest).status, 0);
+    assert.deepEqual(record("preflight/controls.json").defects, ["public", "hidden"]);
+    writeFileSync(join(project, file), spec + "\n");
+    assert.equal(call("run", digest).status, 1);
+    writeFileSync(join(project, file), spec);
+    assert.equal(call("run", digest).status, 0);
+    assert.equal(record("run/receipt.json").dispatches, 4);
+    const initial = record("run/initial.json");
+    assert.deepEqual(initial.tests, ["public", "hidden", "contrast"]);
+    assert.deepEqual(initial.failures, []);
+    assert.deepEqual(record("run/replay.json"), initial);
+    assert(!existsSync(join(project, "target")));
+  });
+
+  test("Maven: cancel a running Surefire fork and drain it before closing preflight", async t => {
+    const { task, project, file, spec, root, check, entry, auth } = fixture(t);
+    writeFileSync(join(project, file), spec.replace("if (Cap.cap", `
+          Files.writeString(Path.of("fork"), Long.toString(ProcessHandle.current().pid()));
+          Thread.sleep(60000);
+          if (Cap.cap`));
+    const child = spawn(process.execPath, [entry, "preflight", root, check()], {
+      env: { PI_PACKAGE: process.env.PI_PACKAGE, PI_AUTH: auth }, stdio: ["pipe", "ignore", "ignore"], timeout: 45_000,
+    });
+    const closed = once(child, "close");
+    child.stdin.end(JSON.stringify(task));
+    const dry = join(root, "preflight");
+    let fork = 0;
+    while (!fork && child.exitCode === null && !child.signalCode) {
+      await pause(25);
+      const dir = existsSync(dry) && readdirSync(dry).find(name => name.startsWith("maven-"));
+      if (dir && existsSync(join(dry, dir, "fork"))) fork = Number(read(join(dry, dir, "fork")));
+    }
+    assert.ok(fork > 0);
+    renameSync(join(dry, "active"), join(dry, "stop-requested"));
+    assert.deepEqual(await closed, [1, null]);
+    assert.throws(() => process.kill(fork, 0), { code: "ESRCH" });
+    assert.deepEqual(readdirSync(dry).sort(), ["sdk", "stop-requested"]);
+  });
+
+  test("Maven: reject selector options and patches outside the snapshot", t => {
+    const { call, maven, input } = fixture(t);
+    maven.test = "-DskipTests";
+    assert.equal(call("check").status, 1);
+    maven.test = "CapTest#lower";
+    input.file = "src/main/java/../../../other.java";
+    assert.equal(call("check").status, 1);
+  });
 }
 
 for (const scenario of ["sdk-repair", "sdk-recovery"]) {

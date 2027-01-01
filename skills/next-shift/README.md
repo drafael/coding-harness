@@ -53,7 +53,16 @@ interval. Keep the result local. Propose the checks, subscription
 use, limits and stop procedure. Wait for approval.
 ```
 
-The experimental [live Pi route](references/supervisors.md#run-a-live-pi-repair) supports one standalone JavaScript function on macOS. The caller prepares the snapshot, known-good control and independent cases. The model sees the task and approved files, not the control or private cases. A successful run returns a local candidate, not a commit.
+The experimental [live Pi route](references/supervisors.md#run-a-live-pi-repair) supports one standalone JavaScript function or one Java file in a trusted single-module Maven project on macOS. The caller prepares the snapshot, known-good control and independent cases. The model sees the task and approved files, not the control or private cases. A successful run returns a local candidate, not a commit.
+
+For Java, name the failing JUnit method and the allowed change. For example:
+
+```text
+/skill:next-shift Prepare a live Pi repair for AudioTest#providerFailure.
+Only edit the test. It sometimes fails when temporary audio cleanup
+finishes late. Verify that it still fails if cleanup never happens.
+Propose offline Maven checks and draft PR delivery for approval.
+```
 
 Codex, OpenCode, Claude Code and Copilot CLI have offline tests, not assignment launchers. A skill-only installation still works for planning and attended work.
 

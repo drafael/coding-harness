@@ -1,4 +1,4 @@
-// Trusted macOS caller for one local, subscription-backed JavaScript repair.
+// Trusted macOS caller for one local, subscription-backed repair.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -7,6 +7,7 @@ import {
   rmSync, symlinkSync, writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { prepareMaven } from "./maven.ts";
 import { prepareShift, sdkWorker } from "./supervisor.ts";
 
 const hash = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -23,34 +24,40 @@ function positive(value: unknown): number {
   return value;
 }
 
-function assignment(input: unknown) {
-  const keys = ["mode", "prompt", "files", "editable", "control", "cases", "deadline", "requests", "attemptMs", "turns", "tools"];
+function assignment(input: unknown, root: string, auth: string) {
+  const keys = ["mode", "prompt", "files", "editable", "control", "cases", "deadline", "requests", "attemptMs", "turns", "tools", "maven"];
   assert(object(input) && input.mode === "pi-live" && Object.keys(input).every(key => keys.includes(key)));
   const { prompt, files, editable, control, cases } = input;
   assert(typeof prompt === "string" && prompt.trim() && !prompt.includes("\0"));
-  assert(object(files) && typeof editable === "string" && Object.hasOwn(files, editable) && editable.endsWith(".mjs"));
+  assert(object(files) && typeof editable === "string" && Object.hasOwn(files, editable));
   const snapshot: Record<string, string> = Object.create(null);
   for (const [key, text] of Object.entries(files)) {
     assert(key.trim() && typeof text === "string");
     snapshot[key] = text;
   }
   assert(typeof control === "string" && control.trim() && control !== snapshot[editable]);
+  const maven = "maven" in input ? prepareMaven(input.maven, editable, snapshot[editable], (path, capture) => {
+    assert(!auth.startsWith(path + "/") && !root.startsWith(path + "/"));
+    return treeDigest(path, capture);
+  }) : undefined;
+  assert(maven || editable.endsWith(".mjs"));
   assert(Array.isArray(cases));
   const checks = cases.map((c: unknown) => {
     assert(object(c) && typeof c.id === "string" && /^[\w.-]+$/.test(c.id) && typeof c.public === "boolean");
     assert("input" in c && "expected" in c && Object.keys(c).length === 4);
-    return { id: c.id, public: c.public, input: JSON.stringify(c.input), expected: JSON.stringify(c.expected) };
+    const run = maven ? maven.plan(c.input, c.expected) : javascript(JSON.stringify(c.input), JSON.stringify(c.expected));
+    return { id: c.id, public: c.public, run };
   });
   assert(checks.some(c => c.public) && checks.some(c => !c.public) && new Set(checks.map(c => c.id)).size === checks.length);
   const deadline = positive(input.deadline);
   assert(deadline > Date.now());
-  return { prompt, files: snapshot, editable, control, checks, deadline, requests: positive(input.requests),
+  return { prompt, files: snapshot, editable, control, checks, maven, deadline, requests: positive(input.requests),
     attemptMs: positive(input.attemptMs), turns: positive(input.turns), tools: positive(input.tools) };
 }
 
 type Task = ReturnType<typeof assignment>;
 
-function modulesDigest(directory: string) {
+function treeDigest(directory: string, capture?: Map<string, Buffer>) {
   const entries: [string, string][] = [];
   function visit(dir: string) {
     for (const file of readdirSync(join(directory, dir), { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
@@ -58,11 +65,13 @@ function modulesDigest(directory: string) {
       const path = join(directory, name);
       if (file.isDirectory()) visit(name);
       else if (file.isSymbolicLink()) {
-        assert(realpathSync(path).startsWith(directory + "/"));
+        assert(!capture && realpathSync(path).startsWith(directory + "/"));
         entries.push([name, "link:" + readlinkSync(path)]);
       } else {
         assert(file.isFile());
-        entries.push([name, hash(readFileSync(path))]);
+        const bytes = readFileSync(path);
+        capture?.set(name, bytes);
+        entries.push([name, hash(bytes)]);
       }
     }
   }
@@ -90,7 +99,11 @@ try {
   process.stdout.write(JSON.stringify(await fn(input)));
 } catch { process.exitCode = 42; }`;
 
-async function matches(root: string, source: string, check: Task["checks"][number], signal: AbortSignal) {
+function javascript(input: string, output: string) {
+  return (root: string, source: string, signal: AbortSignal) => matches(root, source, input, output, signal);
+}
+
+async function matches(root: string, source: string, input: string, output: string, signal: AbortSignal) {
   signal.throwIfAborted();
   const cwd = mkdtempSync(join(root, "probe-"));
   const path = join(cwd, "candidate.mjs");
@@ -105,8 +118,8 @@ async function matches(root: string, source: string, check: Task["checks"][numbe
     child.on("error", error => { failure = error; });
     child.stdin.on("error", error => { failure = error; });
     const closed = new Promise<void>(resolve => child.once("close", () => resolve()));
-    child.stdin.end(check.input);
-    const expected = Buffer.from(check.expected);
+    child.stdin.end(input);
+    const expected = Buffer.from(output);
     let offset = 0, equal = true;
     child.stdout.on("data", (chunk: Buffer) => {
       equal &&= expected.subarray(offset, offset + chunk.length).equals(chunk);
@@ -124,7 +137,7 @@ async function matches(root: string, source: string, check: Task["checks"][numbe
 
 async function failed(root: string, source: string, checks: Task["checks"], signal: AbortSignal) {
   const failures: string[] = [];
-  for (const check of checks) if (!await matches(root, source, check, signal)) failures.push(check.id);
+  for (const check of checks) if (!await check.run(root, source, signal)) failures.push(check.id);
   return failures;
 }
 
@@ -172,9 +185,10 @@ async function main() {
   const auth = lstatSync(PI_AUTH);
   assert(auth.isFile() && auth.nlink === 1 && auth.uid === process.getuid?.() && !(auth.mode & 0o077));
   const bytes = readFileSync(0);
-  const task = assignment(JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes)));
+  const task = assignment(JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes)), root, PI_AUTH);
   const sources = ["sdk.ts", "worker.ts"].map(name => ({ name, data: readFileSync(join(import.meta.dirname, name)) }));
-  const pins = { runtime: process.version, binary: hash(readFileSync(binary)), modules: modulesDigest(modules),
+  const pins = { runtime: process.version, binary: hash(readFileSync(binary)), modules: treeDigest(modules),
+    maven: task.maven?.pins, runner: hash(readFileSync(join(import.meta.dirname, "maven.ts"))),
     host: hash(readFileSync(import.meta.filename)), supervisor: hash(readFileSync(join(import.meta.dirname, "supervisor.ts"))),
     sdk: sources.map(file => hash(file.data)) };
   const digest = hash(JSON.stringify([root, binary, modules, PI_AUTH, hash(bytes), pins]));
@@ -211,7 +225,8 @@ async function main() {
   process.on("SIGTERM", stop);
   const start = Date.now();
   assert(start < task.deadline);
-  const timeout = setTimeout(stop, Math.min(task.deadline - start, preflight ? 90_000 : 1_200_000));
+  const phaseMs = preflight && !task.maven ? 90_000 : 1_200_000;
+  const timeout = setTimeout(stop, Math.min(task.deadline - start, phaseMs));
   const { files, editable, checks } = task;
   const publicCases = checks.filter(c => c.public);
   const sdkLaunch = sdkWorker(PI_AUTH, preflight ? "preflight" : "live", sdk);
