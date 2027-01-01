@@ -1,6 +1,8 @@
 # Next shift
 
-Hand over a bounded coding assignment and get a local change, evidence and a decision to make. Start with one repair while you're available. The skill can prepare an agreement even if your host can't supervise unattended work.
+Hand over a bounded coding assignment and get a local change, evidence and a decision to make. Start with one repair while you're available.
+
+You can plan assignments and do attended work on any harness listed below. **Unattended work requires a separately qualified supervisor.** Installing the skill alone doesn't provide automatic recovery or enforce execution limits.
 
 ## Usage
 
@@ -34,11 +36,11 @@ A shift ends at its approved deadline. The skill doesn't schedule future session
 
 ## What to expect at handover
 
-For example, **Awaiting review**: only `cap.py` changed. The original failed the range check. The local candidate passed the boundary and compatibility checks. Review the diff before accepting it.
+For example, **Awaiting review**: only `cap.py` changed. The original failed the range check. The same local candidate passed the independent checks and a fresh replay. Review the diff before accepting it.
 
 For interrupted work, ask for the last confirmed effect, what remains uncertain and whether any process is still active. Use the agreed stop channel to cancel. Closing a terminal may look like a crash to a supervisor.
 
-See the [skill instructions](SKILL.md) for the agreement and recovery rules, and [Pi host checks](references/pi.md) for the limits of the tested approach.
+See the [skill instructions](SKILL.md) for the agreement and recovery rules. For host-specific checks and limitations, see [Pi](references/pi.md) or [Claude Code](references/claude.md).
 
 ## Credits
 
