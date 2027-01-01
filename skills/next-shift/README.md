@@ -44,7 +44,18 @@ account or network, and show me the stop procedure before I approve.
 
 Use the invocation for your chat harness. The agent checks for the requested worker’s supervisor and proposes the assignment. After approval, the agent can run the [Pi offline launcher](references/supervisors.md#run-a-pi-offline-rehearsal) with a scripted proposal and an independent expected result. You don't need to write a launcher. This rehearses the handoff, not a model solving a coding task.
 
-The optional Codex, OpenCode, Claude Code and Copilot CLI examples have offline tests, not assignment launchers. None of the five provides a ready-to-use live host. A skill-only installation still works for planning and attended work.
+## Request a live Pi repair
+
+```text
+/skill:next-shift Prepare a live Pi repair for mergeWindows.mjs.
+Merge touching intervals without losing the end of a containing
+interval. Keep the result local. Propose the checks, subscription
+use, limits and stop procedure. Wait for approval.
+```
+
+The experimental [live Pi route](references/supervisors.md#run-a-live-pi-repair) supports one standalone JavaScript function on macOS. The caller prepares the snapshot, known-good control and independent cases. The model sees the task and approved files, not the control or private cases. A successful run returns a local candidate, not a commit.
+
+Codex, OpenCode, Claude Code and Copilot CLI have offline tests, not assignment launchers. A skill-only installation still works for planning and attended work.
 
 ## Example: from agreement to merge
 

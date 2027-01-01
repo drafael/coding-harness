@@ -2,7 +2,7 @@
 
 This reference implementation shows how a trusted Node.js parent supervises **one approved local task**. It controls a fixed set of text files, runs one restricted Pi SDK worker at a time and can replace a lost worker once. The portable `next-shift` skill works without it.
 
-**Offline only.** The [skill's supervisor instructions](../../skills/next-shift/references/supervisors.md) let a trusted caller launch a scripted rehearsal after approval. Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code. The examples do not qualify a live host.
+The [skill's supervisor instructions](../../skills/next-shift/references/supervisors.md) distinguish two routes: a scripted offline rehearsal and an experimental [live JavaScript repair](LIVE.md) using a subscription. Both require a trusted caller. Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code.
 
 ## Run the offline checks
 
@@ -48,7 +48,7 @@ node launch.ts run "$run" "$digest" < "$task"
 
 Exit zero means `awaiting review`. Match `input.sha256` to the checked digest and both passing verdicts (`initial.json`, `replay.json`) to the SHA-256 of `awaiting-review/files.json`. Follow [Stop and inspect](#stop-and-inspect) for closure. `SIGINT` or `SIGTERM` to the launcher also requests cancellation. Don't retry a failed launch with a new directory or deadline without reconciling the previous run.
 
-With `PI_PACKAGE` exported, `node --test tests/launch.ts` exercises the launcher separately from the supervisor suite.
+With `PI_PACKAGE` exported, run `node --test --test-concurrency=1 tests/launch.ts tests/live.ts tests/qualify.ts` for both launchers and the supervisor. Even `tests/live.ts` uses synthetic credentials, a simulated transport and disabled networking. Never supply a real credential to the tests.
 
 ## Integration boundary
 
@@ -84,7 +84,7 @@ The SDK tests stage `supervisor.ts`, `sdk.ts` and [worker.ts](worker.ts) togethe
 
 The [SDK launcher](sdk.ts) reads the selected `openai-codex` OAuth entry from the approved profile, drops read access to that file before importing the worker and keeps only the access token and expiry in memory for authentication. The token must remain valid for more than five minutes beyond the task deadline. There is no refresh or API-key fallback. The launcher checks registration of the worker and final guard. The worker checks `openai-codex/gpt-6.2-sol`, subscription OAuth, medium reasoning and the four tools before asking the supervisor to admit each request.
 
-In `preflight` mode, deny networking independently. Expect one admission, worker exit 72 before dispatch, no assistant answer or tool call, and a `hold` outcome. Exit 76 indicates a configuration, guard or SDK failure. A successful preflight does not authorize a live run. The `live` mode enables Node networking without restricting destinations. The overnight trial used a separate sandbox and a transport guard that checked the exact endpoint and refused redirects. This package does not include those live controls. Live work requires separate approval, independently enforced controls and a fresh run directory.
+In `preflight` mode, deny networking independently. Expect one admission, worker exit 72 before dispatch, no assistant answer or tool call, and a `hold` outcome. Exit 76 indicates a configuration, guard or SDK failure. A successful preflight does not authorize a live run. The SDK's fetch guard binds one POST to each admission and refuses redirects. Node's network permission does not restrict destinations. Use the [live launcher](LIVE.md) for the corresponding OS sandbox, process-group checks, assignment pins and independent verification. Calling `sdkWorker` alone does not supply them.
 
 The worker can list files, read a named file, request a unique exact replacement or run the public check. Only the parent publishes edits. If the requested text is missing or matches more than once, the worker can correct the request. The failed call counts against the tool limit and leaves the checkpoint unchanged. Malformed IPC requests and out-of-scope edits still stop the task.
 
