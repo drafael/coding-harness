@@ -30,7 +30,7 @@ Identify the attempt, confirm process and descendant closure, then compare the e
 - For Pi Subagents, match session, mission and task. Revalidate reused outputs. Check mission acceptance separately. A completed workflow may leave a mission waiting.
 - Require a clean exit, a settled `stop`, a nonblank final reply and matching request and answer counts. Return public timeout feedback only after confirmed cleanup. An independent timeout blocks retention. Verify and replay on the captured candidate.
 
-With `prepareShift`, the caller runs the independent checks and, if they pass, the fresh replay inside the single `verify` callback. A local `awaiting-review` result does not open a PR or record owner approval. Confirm shutdown and match the captured files to the verified bytes before any authorized [PR delivery](delivery.md).
+With `prepareShift`, the caller runs the independent checks and, if they pass, the fresh replay inside the single `verify` callback. A local `awaiting-review` result neither publishes the change nor records owner approval. Confirm shutdown and match the captured files to the verified bytes before any authorized [PR or MR delivery](delivery.md).
 
 ## Distinguish the stop cases
 

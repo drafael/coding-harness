@@ -1,6 +1,6 @@
 # Next shift
 
-Approve the scope, limits and permissions up front. The agent works within that agreement and returns a local change or a draft pull request (PR) for your review. You can accept it, request changes or decline. Expect an earlier question only if the agent is blocked or needs a decision the agreement doesn't cover.
+Approve the scope, limits and permissions up front. The agent works within that agreement and returns a local change, a draft pull request (PR) on GitHub or a draft merge request (MR) on GitLab for your review. You can accept it, request changes or decline. Expect an earlier question only if the agent is blocked or needs a decision the agreement doesn't cover.
 
 You can plan assignments and do attended work on any harness listed below. **Unattended work requires a separately qualified supervisor.** Installing the skill alone doesn't provide automatic recovery or enforce execution limits.
 
@@ -36,6 +36,8 @@ A shift ends at its approved deadline. The skill doesn't schedule future session
 
 ## Example: from agreement to merge
 
+On GitHub, ask for a draft PR:
+
 ```text
 /next-shift Prepare a draft PR for this repository. Reduce the five
 settings reads per Read Aloud check to at most two. Don't cache
@@ -43,12 +45,14 @@ settings. Include all permissions, CI handling and recommended
 defaults in one proposal. Wait for my approval before starting.
 ```
 
+On GitLab, replace the first sentence with “Prepare a draft MR targeting `main` and report the pipeline status.” The same two decisions apply:
+
 1. **Approve the agreement.** Review the proposed worktree, tests, resource limits and delivery permissions. For example, allow your trusted agent (the caller) to create a worktree, fix in-scope defects, commit, push the task branch and open a draft against `main`. Agree that “ship it” after review authorizes merging that revision, then synchronizing `main` and cleaning up locally once CI passes.
-2. **Decide after review.** Check the linked PR and commit, before-and-after read counts, test and replay results, CI status, costs and limitations. If you request an in-scope test for switching providers, the caller adds it, repeats verification and returns the updated PR. If you decline, the work stays available. To accept the reviewed revision, reply “ship it” on the agreed channel.
+2. **Decide after review.** Check the linked PR or MR, the commit, before-and-after read counts, test and replay results, CI status, costs and limitations. If you request an in-scope test for switching providers, the caller adds it, repeats verification and returns the revised change for review. If you decline, the work stays available. To accept the reviewed revision, reply “ship it” on the agreed channel.
 
-After acceptance, the caller checks the revision and CI, merges, verifies the merge commit and waits for its checks. On success, the caller fast-forwards the clean local default branch and removes the merged local task branch and worktree. The remote branch stays. If CI fails, cleanup waits.
+After acceptance, the caller checks the revision and CI, merges, verifies the resulting commit and waits for its checks. On success, the caller fast-forwards the clean local default branch and removes the merged local task branch and worktree. The remote branch stays. If CI fails, cleanup waits.
 
-“LGTM” and “approved, go” can mean the same thing if you agree up front. None of these phrases grants blanket permission. See [PR delivery](references/delivery.md) for the exact checks.
+“LGTM” and “approved, go” can mean the same thing if you agree up front. None of these phrases grants blanket permission. See [PR and MR delivery](references/delivery.md) for the exact checks.
 
 ## Interruptions
 
