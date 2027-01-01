@@ -1,0 +1,320 @@
+import assert from "node:assert/strict";
+import { ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { channel } from "node:diagnostics_channel";
+import {
+  existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync,
+  renameSync, rmSync, writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { setTimeout as pause } from "node:timers/promises";
+import { runShift } from "../supervisor.ts";
+
+assert.ok(process.env.CLAUDE_BIN, "Set CLAUDE_BIN to the native Claude Code 2.1.358 executable");
+const claude = realpathSync(process.env.CLAUDE_BIN);
+const files = { "one.txt": "original\n", "rules.txt": "read only" };
+const proposal = (version: number, content: string) => JSON.stringify({ version, changes: { "one.txt": content } });
+const good = proposal(0, "original\nonce\n");
+const initial = proposal(0, "incomplete\n");
+const fixed = proposal(1, "original\nonce\n");
+const success = "awaiting review";
+type Shift = Parameters<typeof runShift>[0];
+
+function setup() {
+  const root = mkdtempSync("/private/tmp/next-shift-claude-");
+  const active = join(root, "active");
+  mkdirSync(active);
+  writeFileSync(join(active, "files.json"), JSON.stringify(files));
+  const events = () => existsSync(join(root, "events"))
+    ? readFileSync(join(root, "events"), "utf8").trim().split("\n").map((line) => JSON.parse(line)) : [];
+  const pid = () => {
+    const value = events().findLast((e) => e.event === "start")?.pid;
+    assert.ok(Number.isSafeInteger(value) && value > 1);
+    return value;
+  };
+  const controller = new AbortController();
+  const inputs: string[] = [];
+  const checks: string[] = [];
+  const shift: Shift = {
+    directory: root, claude, prompt: "Add one line.", editable: ["one.txt"], files,
+    deadline: Date.now() + 20_000, attempts: 2, requests: 5,
+    async fixture() { throw new Error("Unscripted response"); },
+    async check(candidate) { return candidate["one.txt"] === "incomplete\n" ? "public-failure" : ""; },
+    async verify(candidate) {
+      const scratch = mkdtempSync(join(root, "verify-"));
+      checks.push(scratch);
+      try {
+        for (const [file, text] of Object.entries(candidate)) writeFileSync(join(scratch, file), text);
+        return readdirSync(scratch).length === 2 && readFileSync(join(scratch, "one.txt"), "utf8") === "original\nonce\n" &&
+          readFileSync(join(scratch, "rules.txt"), "utf8") === "read only";
+      } finally { rmSync(scratch, { recursive: true }); }
+    },
+  };
+  return { root, active, pid, events, inputs, controller, shift, checks };
+}
+
+type Lab = ReturnType<typeof setup>;
+type Step = number | string | ((lab: Lab, signal: AbortSignal) => Promise<number | string>);
+function scenario(name: string, steps: Step[], outcome: string,
+  configure?: (lab: Lab) => void, inspect?: (lab: Lab) => void) {
+  test(name, async (t) => {
+    const lab = setup();
+    const { root, controller, inputs, checks, shift } = lab;
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    shift.fixture = async (body, signal) => {
+      const step = steps[inputs.length];
+      inputs.push(JSON.stringify(body));
+      assert.notEqual(step, undefined);
+      return typeof step === "function" ? step(lab, signal) : step;
+    };
+    configure?.(lab);
+    const result = await runShift(shift, controller.signal);
+    const events = lab.events();
+    const receipt = JSON.parse(readFileSync(join(root, "closed.json"), "utf8"));
+    assert.equal(result, outcome, JSON.stringify({ receipt, events }));
+    assert.equal(receipt.outcome, result);
+    assert.equal(receipt.requests, steps.length);
+    assert.equal(inputs.length, steps.length);
+    assert.ok(receipt.requests <= shift.requests && receipt.attempts <= shift.attempts);
+    const starts = events.filter((e) => e.event === "start");
+    assert.equal(starts.length, receipt.attempts);
+    assert.equal(events.filter((e) => e.event === "close").length, starts.length);
+    assert.equal(events.filter((e) => e.event === "retry").length, Number(receipt.retried));
+    for (const { pid } of starts) assert.throws(() => process.kill(-pid, 0), { code: "ESRCH" });
+    assert.ok(!readdirSync(root).some((name) => name.startsWith("worker-")));
+    const kept = join(root, "awaiting-review");
+    assert.equal(existsSync(kept), result === success);
+    if (result === success) {
+      assert.equal(new Set(checks).size, 2);
+      assert.deepEqual(JSON.parse(readFileSync(join(kept, "files.json"), "utf8")), { ...files, "one.txt": "original\nonce\n" });
+      const [first, replay] = events.slice(-2);
+      assert.deepEqual([first.event, first.passed, replay.event, replay.passed], ["verify", true, "replay", true]);
+      assert.equal(first.hash, replay.hash);
+    }
+    inspect?.(lab);
+  });
+}
+
+const crash: Step = async ({ pid }, signal) => {
+  process.kill(pid(), "SIGKILL");
+  await pause(8000, undefined, { signal });
+  return good;
+};
+function afterEvent(lab: Lab, event: "start" | "retry", action: () => void) {
+  const timer = setInterval(() => {
+    if (!existsSync(lab.root) || existsSync(join(lab.root, "closed.json"))) clearInterval(timer);
+    else if (lab.events().some((e) => e.event === event)) {
+      clearInterval(timer);
+      action();
+    }
+  }, 10);
+  timer.unref();
+}
+
+scenario("real bare print worker, no native tools, two independent checks", [good], success, undefined,
+  ({ inputs }) => assert.deepEqual(JSON.parse(inputs[0]).tools, []));
+scenario("public feedback advances the checkpoint", [initial, fixed], success, undefined, ({ inputs }) => {
+  assert.match(inputs[1], /public-failure/);
+  assert.match(inputs[1], /incomplete/);
+});
+scenario("immediate loss recovers in a fresh session", [crash, good], success, undefined, ({ events, inputs }) => {
+  assert.equal(events().filter((e) => e.event === "start").length, 2);
+  assert.deepEqual(JSON.parse(inputs[1]).messages, JSON.parse(inputs[0]).messages);
+});
+scenario("recover the correction from the committed snapshot", [initial, crash, fixed], success, undefined,
+  ({ events, inputs }) => {
+    const messages = JSON.parse(inputs[2]).messages;
+    assert.equal(messages.length, 1);
+    assert.match(messages[0].content[0].text, /public-failure/);
+    assert.match(messages[0].content[0].text, /incomplete/);
+    assert.equal(events().find((e) => e.attempt === 2 && e.event === "start").hash,
+      events().find((e) => e.event === "checkpoint").hash);
+    assert.deepEqual(events().filter((e) => e.event === "checkpoint").map((e) => e.version), [1, 2]);
+  });
+scenario("loss at startup needs only one request", [good], success,
+  (lab) => afterEvent(lab, "start", () => process.kill(lab.pid(), "SIGKILL")),
+  ({ events }) => assert.deepEqual(events().filter((e) => e.event === "request").map((e) => e.attempt), [2]));
+scenario("unexpected SIGTERM during a correction starts a fresh session", [initial, async ({ pid }, signal) => {
+  process.kill(pid(), "SIGTERM");
+  await pause(5000, undefined, { signal });
+  return "late";
+}, fixed], success, undefined, ({ events }) => {
+  assert.equal(events().filter((e) => e.event === "start").length, 2);
+  assert.equal(events().find((e) => e.event === "close").exit, 143);
+});
+// SIGINT emits an extra user message before the aborted result. Reject it before considering the exit code.
+scenario("a native interruption is not a clean session loss", [initial, async ({ pid }, signal) => {
+  process.kill(pid(), "SIGINT");
+  await pause(5000, undefined, { signal });
+  return "late";
+}], "prompt mismatch", undefined, ({ events }) => {
+  assert.equal(events().filter((e) => e.event === "start").length, 1);
+  assert.equal(events().filter((e) => e.event === "checkpoint").length, 1);
+});
+scenario("second loss exhausts recovery", [crash, crash], "loss limit");
+scenario("replacement disabled", [crash], "loss limit", ({ shift }) => { shift.attempts = 1; });
+scenario("no requests remain for a replacement", [crash], "request limit", ({ shift }) => { shift.requests = 1; },
+  ({ events }) => assert.equal(events().filter((e) => e.event === "start").length, 1));
+for (const status of [429, 502, 503, 504, 529]) {
+  scenario(`retry HTTP ${status} once through Claude Code`, [status, good], success, undefined,
+    ({ events }) => assert.equal(events().filter((e) => e.event === "retry").length, 1));
+}
+scenario("persistent 503 stops before a third dispatch", [503, 503], "retry exhausted");
+scenario("a successful call does not reset the retry", [503, initial, 503], "retry exhausted");
+scenario("a replacement cannot spend a second retry", [503, crash, 503], "retry exhausted", undefined,
+  ({ events }) => assert.deepEqual(events().filter((e) => e.event === "request").map((e) => e.attempt), [1, 1, 2]));
+scenario("no capacity for the scheduled retry", [503], "retry exhausted", ({ shift }) => { shift.requests = 1; });
+scenario("authentication failure is not retried", [401], "provider failure");
+scenario("a crash during backoff spends the retry", [503, 503], "retry exhausted",
+  (lab) => afterEvent(lab, "retry", () => process.kill(lab.pid(), "SIGKILL")),
+  ({ events }) => assert.deepEqual(events().filter((e) => e.event === "request").map((e) => e.attempt), [1, 2]));
+scenario("owner aborts during backoff", [503], "owner stop", (lab) => afterEvent(lab, "retry", () => lab.controller.abort()));
+scenario("request limit across public corrections", [initial], "request limit", ({ shift }) => { shift.requests = 1; });
+scenario("stale edit after recovery", [initial, crash, good], "invalid proposal");
+scenario("duplicate insertion after recovery fails independent verification", [initial, crash, proposal(1, "original\nonce\nonce\n")],
+  "verification failed", undefined, ({ checks }) => assert.equal(checks.length, 1));
+scenario("protected file and approved file are not partially committed",
+  [JSON.stringify({ version: 0, changes: { "one.txt": "changed", "rules.txt": "changed" } })], "outside scope", undefined,
+  ({ root }) => assert.deepEqual(JSON.parse(readFileSync(join(root, "stop-requested/files.json"), "utf8")), files));
+scenario("file keys cannot name parent records", [JSON.stringify({ version: 0, changes: { "../events": "changed" } })], "outside scope");
+scenario("malformed response", ["not a proposal"], "invalid proposal");
+scenario("blank response cannot be retained", ["   "], "blank answer");
+scenario("empty changes are not proof of completion", ['{"version":0,"changes":{}}'], "verification failed");
+scenario("checkpoint changed during loss", [async (lab) => {
+  writeFileSync(join(lab.active, "files.json"), "partial");
+  process.kill(lab.pid(), "SIGKILL");
+  return good;
+}], "checkpoint changed");
+scenario("stop takes priority over crash", [async (lab) => {
+  renameSync(lab.active, join(lab.root, "stop-requested"));
+  process.kill(lab.pid(), "SIGKILL");
+  return good;
+}], "owner stop");
+scenario("late provider result cannot edit", [async ({ controller }) => {
+  controller.abort();
+  await pause(50);
+  return good;
+}], "owner stop", undefined, ({ root }) => assert.deepEqual(JSON.parse(readFileSync(join(root, "stop-requested/files.json"), "utf8")), files));
+scenario("stop during worker cleanup prevents replacement", [async (lab, signal) => {
+  try { return await crash(lab, signal); }
+  finally { renameSync(lab.active, join(lab.root, "stop-requested")); }
+}], "owner stop", undefined, ({ events }) => assert.equal(events().filter((e) => e.event === "start").length, 1));
+scenario("expired at launch", [], "expired", ({ shift }) => { shift.deadline = 1; });
+scenario("deadline stops stalled inference", [async (_, signal) => {
+  await pause(8000, undefined, { signal });
+  return good;
+}], "expired", ({ shift }) => { shift.deadline = Date.now() + 2500; });
+scenario("a second link to the checkpoint blocks publication", [async ({ active, root }) => {
+  linkSync(join(active, "files.json"), join(root, "alias"));
+  return good;
+}], "checkpoint changed");
+scenario("unexpected file at startup", [], "checkpoint changed", ({ active }) => writeFileSync(join(active, "extra"), ""));
+scenario("provider callback failure is not worker loss", [async () => { throw new Error("fixture unavailable"); }], "fixture failure");
+scenario("check infrastructure failure", [good], "check failure", ({ shift }) => {
+  shift.check = async () => { throw new Error("check unavailable"); };
+});
+scenario("replay failure blocks retention", [good], "verification failed", ({ shift }) => {
+  let calls = 0;
+  shift.verify = async () => ++calls === 1;
+});
+scenario("private verifier failure is not worker loss", [good], "control failure", ({ shift }) => {
+  shift.verify = async () => { throw new Error("runner failed"); };
+});
+scenario("owner stops before replay", [good], "owner stop", ({ shift, controller }) => {
+  shift.verify = async () => { controller.abort(); return true; };
+});
+scenario("drift during replay blocks retention", [good], "checkpoint changed", ({ shift, active, checks }) => {
+  const verify = shift.verify;
+  shift.verify = async (candidate, signal) => {
+    const passed = await verify(candidate, signal);
+    if (checks.length === 2) writeFileSync(join(active, "files.json"), "changed");
+    return passed;
+  };
+});
+
+scenario("stopping drains an active public check", [good], "owner stop", ({ controller, shift, root }) => {
+  shift.check = async (_, signal) => {
+    controller.abort();
+    try { await pause(5000, undefined, { signal }); }
+    finally { await pause(40); writeFileSync(join(root, "drained"), ""); }
+    return "late";
+  };
+}, ({ root }) => assert.ok(existsSync(join(root, "drained"))));
+scenario("replacement waits for pending provider cleanup", [async ({ pid, root }, signal) => {
+  process.kill(pid(), "SIGKILL");
+  try { await pause(5000, undefined, { signal }); }
+  finally { await pause(70); writeFileSync(join(root, "drained"), ""); }
+  return "late";
+}, async ({ root }) => {
+  assert.ok(existsSync(join(root, "drained")));
+  return good;
+}], success);
+
+test("an aborted run cannot start and an existing claim cannot be reused", async (t) => {
+  const { root, shift, controller } = setup();
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  controller.abort();
+  await assert.rejects(runShift(shift, controller.signal), { name: "AbortError" });
+  assert.ok(!existsSync(join(root, "claimed")));
+  mkdirSync(join(root, "claimed"));
+  await assert.rejects(runShift(shift, new AbortController().signal), /fresh run directory/);
+  assert.ok(!existsSync(join(root, "events")));
+});
+
+// End the real session between turns, or inject a conflicting notification on its output stream.
+for (const fault of ["clean session loss", "wrong session", "false success", "unexpected tools"] as const) {
+  test(fault, async (t) => {
+    const { root, shift, controller, events } = setup();
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    let child: ChildProcess | undefined;
+    const children = channel("child_process");
+    const capture = (message: unknown) => {
+      if (message && typeof message === "object" && "process" in message && message.process instanceof ChildProcess) {
+        const worker = message.process;
+        worker.once("spawn", () => {
+          if (worker.spawnargs.includes("--no-session-persistence")) child = worker;
+        });
+      }
+    };
+    children.subscribe(capture);
+    t.after(() => { children.unsubscribe(capture); });
+    if (fault === "clean session loss") {
+      const check = shift.check;
+      shift.check = async (candidate, signal) => {
+        const feedback = await check(candidate, signal);
+        if (feedback) {
+          assert.ok(child?.stdin);
+          const exit = once(child, "exit", { signal });
+          child.stdin.end();
+          await exit;
+        }
+        return feedback;
+      };
+      let calls = 0;
+      shift.fixture = async () => ++calls === 1 ? initial : fixed;
+      assert.equal(await runShift(shift, controller.signal), success);
+      const closures = events().filter((e) => e.event === "close");
+      assert.deepEqual(closures.map((e) => [e.exit, e.complete]), [[0, false], [0, true]]);
+      assert.equal(calls, 2);
+      return;
+    }
+    shift.fixture = async (_, signal) => {
+      assert.ok(child?.stdout);
+      const args = child.spawnargs;
+      const session = args[args.indexOf("--session-id") + 1];
+      const event = fault === "unexpected tools"
+        ? { type: "system", subtype: "init", session_id: session, claude_code_version: "2.1.358", permissionMode: "dontAsk",
+            model: "claude-sonnet-4-6", tools: ["Bash"], mcp_servers: [] }
+        : { type: "result", session_id: fault === "wrong session" ? "wrong" : session,
+            subtype: "success", stop_reason: "end_turn", result: good, is_error: false, num_turns: 1 };
+      child.stdout.push(JSON.stringify(event) + "\n");
+      await pause(5000, undefined, { signal });
+      return good;
+    };
+    const result = await runShift(shift, controller.signal);
+    const expected = { "unexpected tools": "unexpected configuration", "wrong session": "invalid session", "false success": "incomplete turn" };
+    assert.equal(result, expected[fault]);
+    assert.equal(events().filter((e) => e.event === "checkpoint").length, 0);
+  });
+}
