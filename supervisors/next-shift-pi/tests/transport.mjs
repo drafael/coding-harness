@@ -36,12 +36,17 @@ globalThis.fetch = async (url, init) => {
   if (calls === 1 || (calls === 4 && process.env.SCENARIO === "sdk-retry"))
     return new Response("503 Service Unavailable", { status: 503 });
 
+  const java = process.env.SCENARIO === "sdk-java";
+  if (java && calls === 4) assert.match(json, /Public tests passed/);
   const item = calls === 4 ? {
     type: "message", id: "msg_4", role: "assistant",
     content: [{ type: "output_text", text: process.env.SCENARIO === "sdk-empty" ? "" : "synthetic-answer" }],
   } : {
-    type: "function_call", id: `fc_${calls}`, call_id: `call_${calls}`, name: "repo_edit",
-    arguments: JSON.stringify({
+    type: "function_call", id: `fc_${calls}`, call_id: `call_${calls}`,
+    name: java && calls === 3 ? "repo_test" : "repo_edit",
+    arguments: JSON.stringify(java ? (calls === 3 ? {} : {
+      file: "src/main/java/Cap.java", oldText: "return n;", newText: "return Math.max(0, n);",
+    }) : {
       file: "cap.mjs", oldText: calls === 2 ? "=> n;" : "Math.max(0, n)",
       newText: calls === 2 ? "=> Math.max(0, n);" : "Math.min(4, Math.max(0, n))",
     }),

@@ -1,6 +1,6 @@
 # Run one live Pi repair
 
-[The launcher](live.ts) accepts a fixed text snapshot and checks one standalone `.mjs` file. Its default export takes one JSON value and returns a JSON value. Every case runs in a new Node.js process. This is not a repository-wide build runner or a sandbox for hostile projects.
+[The launcher](live.ts) accepts a fixed text snapshot and checks one editable file. Choose a standalone [JavaScript function](#javascript) or a focused [Java/Maven repair](#java-and-maven). Use only trusted projects. Neither route provides a sandbox for hostile software.
 
 **`run` sends approved input to a live model and consumes subscription quota.** For a simulation, use the [offline launcher](README.md#launch-a-scripted-assignment) instead. The caller authenticates owner approval and stays responsible for the baseline, costs, stop decision and [delivery](../../skills/next-shift/references/delivery.md). Neither a digest nor successful preflight grants permission.
 
@@ -15,7 +15,11 @@
 
 After approval, set `PI_PACKAGE` to the absolute `node_modules/@earendil-works/pi-coding-agent` package directory and `PI_AUTH` to the canonical path of the approved private Pi credential file. Export only paths, never tokens. Use an owner-only file with one link. Only the SDK reads its selected `openai-codex` OAuth entry and then drops read permission. Expiry must exceed the assignment deadline by more than five minutes.
 
-Set `root` to an unused path directly under `/private/tmp` with letters, digits, dots, underscores or hyphens. Set `task` to a protected JSON file outside the checkout and run directory. Use this shape, replacing `0` with the approved deadline in Unix milliseconds:
+Set `root` to an unused path directly under `/private/tmp` with letters, digits, dots, underscores or hyphens. Set `task` to a protected JSON file outside the checkout and run directory. Use the assignment shape below, replacing `0` with the approved deadline in Unix milliseconds. Use unique case IDs without whitespace. Keep the known-good `control` and private cases out of `files` and `prompt`. Define independent expectations before dispatch. The worker gets only failed public IDs as test feedback, not raw build output.
+
+### JavaScript
+
+The default export of one standalone `.mjs` file takes and returns one JSON value. Each case runs in a fresh Node.js process.
 
 ```json
 {
@@ -37,7 +41,37 @@ Set `root` to an unused path directly under `/private/tmp` with letters, digits,
 }
 ```
 
-`files` keys are snapshot names, not filesystem destinations. Keep the known-good `control` and hidden cases out of `files` and `prompt`. Define independent expectations before dispatch. The launcher compares exact `JSON.stringify` output, including object key order. Use unique case IDs without whitespace. Public feedback lists only failed public IDs. Each check has five seconds per case. Timeouts, unavailable checks and uncertain cleanup block delivery.
+`files` keys are snapshot names, not filesystem destinations. The launcher compares exact `JSON.stringify` output, including object key order. Each JavaScript case has five seconds.
+
+### Java and Maven
+
+Use the same `pi-live` format and commands. Add `maven` and replace the prompt, files, editable key, control and cases for the project. The [Maven checker](maven.ts) runs one ordinary, non-parameterized JUnit method in a fresh offline build for each case. It does not accept a shell command or arbitrary Maven flags.
+
+1. Prepare a private, clean export of one trusted module containing only `pom.xml`, `src/` and optional `.mvn/`. No symlinks, previous outputs or secrets. Review the build, Maven configuration, dependencies, test code and case changes before execution. A POM or plugin can run code.
+2. Use canonical absolute paths to the export, JDK 21 home, Apache Maven 3.10.3 distribution and an already populated local repository. Use separate, stable paths outside the run directory. Maven must work offline without settings or credentials. The launcher hashes all four trees, including the entire cache. Changes invalidate the digest.
+3. Set `editable` to one existing `src/main/java/…java` or `src/test/java/…java` path relative to the export. Include that key with its exact UTF-8 text in `files`. Add only approved read-only context to `files`; the rest of the export stays with the checker. `control` is the complete known-good replacement for the editable file.
+4. Define `maven` and `cases` as in this fragment. Here `CapTest.lower` checks that a negative input becomes zero. The third case deliberately gives the test a positive input to confirm that the assertion still detects a discrepancy.
+
+```json
+{
+  "maven": {
+    "project": "/private/tmp/approved/project",
+    "javaHome": "/path/to/jdk/Contents/Home",
+    "mavenHome": "/path/to/apache-maven-3.10.3",
+    "repository": "/path/to/offline/repository",
+    "test": "example.CapTest#lower"
+  },
+  "cases": [
+    { "id": "normal", "public": true, "input": null, "expected": "pass" },
+    { "id": "another-negative", "public": false, "input": { "file": "src/test/java/example/CapTest.java", "oldText": "cap(-1)", "newText": "cap(-3)" }, "expected": "pass" },
+    { "id": "contrast", "public": false, "input": { "file": "src/test/java/example/CapTest.java", "oldText": "cap(-1)", "newText": "cap(1)" }, "expected": { "assertion": "lower bound" } }
+  ]
+}
+```
+
+`null` uses the unmodified project apart from the candidate. A case can instead replace one unique text match in another Java file, only in that fresh build. `assertion` matches a nonempty substring of the XML-encoded failure message for `AssertionError` or `AssertionFailedError`. Choose a distinctive marker and confirm the failure site independently. The checker requires a successful Maven process and reads the default Surefire 3.5.6 XML report for that exact class and method. A successful build alone is insufficient: `maven.test.failure.ignore` lets the checker grade expected assertion failures. Missing, skipped, errored or unexpected tests block delivery.
+
+The macOS profile denies networking, limits executable paths, allows reads of the toolchain and cache, and confines writes to the disposable build and `/dev/null`. The test JVM shares the build directory and can affect its reports. Review the retained diff and run the project's broader checks separately before publication. Allow 120 seconds per build and up to 20 minutes for Maven preflight, subject to the absolute deadline. Compilation or infrastructure failure, timeout or uncertain shutdown stops the task.
 
 ## Check, preflight and run
 
