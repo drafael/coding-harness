@@ -66,7 +66,7 @@ Implement the agreed plan and provide human-verifiable evidence.
 Then suggest any needed ADRs or documentation updates.
 ```
 
-Invoke [`next-shift`](skills/next-shift) explicitly to agree on the scope, limits and checks for a local coding assignment before work starts.
+Invoke [`next-shift`](skills/next-shift) explicitly to agree on a bounded assignment up front, then review the local change or draft pull request before deciding whether to accept it.
 
 ### Architecture design
 
