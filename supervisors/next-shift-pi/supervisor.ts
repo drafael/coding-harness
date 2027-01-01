@@ -21,14 +21,14 @@ interface Shift {
   prompt: string;
   files: Files;
   editable: readonly string[];
-  worker: (workspace: string, attempt: number) => { args: string[]; env: NodeJS.ProcessEnv };
+  worker: (workspace: string, attempt: number) => { args: string[]; env: NodeJS.ProcessEnv; sandbox?: string };
   check: (files: Files, signal: AbortSignal) => Promise<string>;
   verify: (files: Files, signal: AbortSignal) => Promise<boolean>;
 }
 
 // Stage the trusted files beside a node_modules link to the reviewed Pi installation.
-export function sdkWorker(authPath: string, mode: "preflight" | "live"): Shift["worker"] {
-  const modules = join(import.meta.dirname, "node_modules");
+export function sdkWorker(authPath: string, mode: "preflight" | "live", sdk = import.meta.dirname): Shift["worker"] {
+  const modules = join(sdk, "node_modules");
   const profile = realpathSync(authPath);
   return (cwd) => {
     // Bound Pi's ancestor discovery to this disposable workspace.
@@ -37,9 +37,9 @@ export function sdkWorker(authPath: string, mode: "preflight" | "live"): Shift["
       args: [
         "--permission", "--allow-fs-read=" + modules, "--allow-fs-read=" + realpathSync(modules),
         "--allow-fs-read=" + profile,
-        "--allow-fs-read=" + join(import.meta.dirname, "worker.ts"),
+        "--allow-fs-read=" + join(sdk, "worker.ts"),
         "--allow-fs-read=" + cwd, "--allow-fs-write=" + cwd,
-        ...(mode === "live" ? ["--allow-net"] : []), join(import.meta.dirname, "sdk.ts"),
+        ...(mode === "live" ? ["--allow-net"] : []), join(sdk, "sdk.ts"),
       ],
       env: { PI_OFFLINE: "1", SHIFT_AUTH: profile, SHIFT_MODE: mode },
     };
@@ -250,7 +250,7 @@ export function prepareShift(input: Shift): (signal: AbortSignal) => Promise<str
       transport: "sse", cacheWarming: "off", compaction: { enabled: false },
       retry: { enabled: !retryUsed, maxRetries: 1, baseDelayMs: 1000, maxAgentDelayMs: 3500, provider: { maxRetries: 0 } },
     }));
-    const { args, env } = shift.worker(cwd, attempts);
+    const { args, env, sandbox } = shift.worker(cwd, attempts);
     const prompt = attempts === 1 ? shift.prompt :
       shift.prompt + "\nThe previous worker was interrupted. Inspect the reconciled files and finish the task.";
     admissions = calls = 0;
@@ -258,8 +258,9 @@ export function prepareShift(input: Shift): (signal: AbortSignal) => Promise<str
     if (!allowed()) return "hold";
 
     // Renaming active also invalidates the launch cwd, even before the next poll.
-    const worker = spawn(process.execPath, [...args, prompt], {
-      cwd, stdio: ["ignore", "pipe", "inherit", "ipc"],
+    const command = sandbox ? ["-p", sandbox, process.execPath, ...args, prompt] : [...args, prompt];
+    const worker = spawn(sandbox ? "/usr/bin/sandbox-exec" : process.execPath, command, {
+      cwd, detached: !!sandbox, stdio: ["ignore", "pipe", sandbox ? "ignore" : "inherit", "ipc"],
       env: {
         ...env, HOME: cwd, TMPDIR: cwd, PI_CODING_AGENT_DIR: agent, PI_SKIP_VERSION_CHECK: "1",
         SHIFT_TURNS: String(shift.turns), SHIFT_TOOLS: String(shift.tools),
@@ -269,6 +270,11 @@ export function prepareShift(input: Shift): (signal: AbortSignal) => Promise<str
     });
     child = worker;
     const result = await observe(worker);
+    // Sandboxed workers cannot fork. Do not certify closure or replace a surviving group.
+    if (sandbox && worker.pid) {
+      try { process.kill(-worker.pid, 0); throw new Error("Unconfirmed worker shutdown"); }
+      catch (error) { if (!object(error) || error.code !== "ESRCH") throw error; }
+    }
     child = undefined;
     const { terminal, settled, aborted, answers } = result;
     record("close", { attempt: attempts, exit: worker.exitCode, signal: worker.signalCode,

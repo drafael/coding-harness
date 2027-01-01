@@ -3,7 +3,8 @@ import {
   createAgentSession, DefaultResourceLoader, ModelRuntime, readStoredCredential,
   SessionManager, SettingsManager, VERSION, type AgentSessionEvent,
 } from "@earendil-works/pi-coding-agent";
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync } from "node:fs";
+import { zstdDecompressSync } from "node:zlib";
 
 const provider = "openai-codex";
 
@@ -26,11 +27,51 @@ function subscription(path: string, deadline: number) {
   };
 }
 
+function record(fields: Record<string, number>) {
+  try { appendFileSync("metrics", JSON.stringify(fields) + "\n", { mode: 0o600 }); }
+  catch { process.exit(76); }
+}
+
+// Pi 1.12.0 uses fetch for Codex SSE. One successful parent admission permits one POST.
+function guard(token: string, agent: string, cutoff: number) {
+  const send = globalThis.fetch;
+  let admitted = 0;
+  let sent = 0;
+  function active() {
+    if (!process.connected || !existsSync(agent) || Date.now() >= cutoff) process.exit(76);
+  }
+  globalThis.fetch = async (url, init) => {
+    try {
+      active();
+      if (admitted !== sent + 1 || url !== "https://chatgpt.com/backend-api/codex/responses" ||
+          init?.method !== "POST") process.exit(76);
+      const headers = new Headers(init.headers);
+      if (headers.get("authorization") !== `Bearer ${token}` || !headers.get("chatgpt-account-id")) process.exit(76);
+      const body = init.body;
+      if (typeof body !== "string" && !(body instanceof Uint8Array)) process.exit(76);
+      const payload = JSON.parse(typeof body === "string" ? body : zstdDecompressSync(body).toString());
+      if (payload.model !== "gpt-6.2-sol" || payload.reasoning?.effort !== "medium") process.exit(76);
+      record({ dispatch: ++sent });
+    } catch { process.exit(76); }
+    active();
+    const response = await send(url, { ...init, redirect: "error" });
+    record({ status: response.status });
+    return response;
+  };
+  return () => {
+    active();
+    if (admitted !== sent) process.exit(76);
+    record({ admission: ++admitted });
+  };
+}
+
 // Forward only the lifecycle fields used by the supervisor, never the transcript.
 function report(event: AgentSessionEvent) {
   const { type } = event;
   if (type === "message_end" && event.message.role === "assistant") {
-    const { role, stopReason, content } = event.message;
+    const { role, stopReason, content, usage } = event.message;
+    if (usage && [usage.input, usage.output, usage.cacheRead, usage.cost.total].every(Number.isFinite))
+      record({ input: usage.input, output: usage.output, cacheRead: usage.cacheRead, estimate: usage.cost.total });
     const hasText = content.some((part) => part.type === "text" && part.text.trim().length > 0);
     console.log(JSON.stringify({ type, message: { role, stopReason, hasText } }));
   } else if (type === "agent_settled") console.log(JSON.stringify({ type, aborted: event.aborted }));
@@ -48,6 +89,10 @@ async function main() {
       !Number.isSafeInteger(deadline) || !Number.isSafeInteger(cutoff) || cutoff > deadline ||
       Date.now() >= cutoff) process.exit(76);
   const credentials = subscription(path, deadline);
+  const selected = await credentials.read(provider);
+  if (!selected || process.permission?.has("fs.read", "../files.json") || process.permission?.has("fs.write", "../files.json"))
+    process.exit(76);
+  const admit = guard(selected.access, agentDir, cutoff);
   const { default: worker, modelId, names } = await import("./worker.ts");
   const cwd = process.cwd();
   const settingsManager = SettingsManager.create(cwd, agentDir);
@@ -60,7 +105,7 @@ async function main() {
     extensionFactories: [worker, (pi) => {
       // Last hook, after the worker obtained admission. Renaming active invalidates agentDir.
       pi.on("before_provider_request", () => {
-        if (Date.now() >= cutoff || !existsSync(agentDir)) process.exit(76);
+        admit();
         if (mode === "preflight") process.exit(72);
       });
     }],

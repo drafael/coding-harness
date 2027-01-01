@@ -8,6 +8,7 @@ const crash = process.env.SCENARIO === "sdk-recovery";
 let calls = crash && process.env.ATTEMPT === "2" ? 2 : 0;
 globalThis.fetch = async (url, init) => {
   assert.equal(url, "https://chatgpt.com/backend-api/codex/responses");
+  assert.equal(init?.redirect, "error");
   assert.equal(new Headers(init?.headers).get("chatgpt-account-id"), "synthetic-account");
   const denied = { code: "ERR_ACCESS_DENIED" };
   const path = process.env.SHIFT_AUTH;
