@@ -57,6 +57,8 @@ Budget for preparation, repair, independent verification, fresh replay, correcti
 
 **Attended:** The owner stays available. Agree how to interrupt and stop. If the session ends without an approved supervisor, leave work pending reconciliation. Don't promise recovery.
 
+**Supervised work:** Before proposing execution, [locate the supervisor and check its capabilities](references/supervisors.md) for the requested **worker**, not necessarily the current chat harness. Report what you found, the supported mode and any gap. A scripted offline rehearsal is never a substitute for live work.
+
 **Unattended:** Name the surviving host process. Require evidence on the intended configuration that it can:
 
 1. Protect the agreement, policy, stop state, counters, checks and results from workers. Restrict tools, credentials, subprocesses and shared resources. Worktrees alone don't isolate workers.
@@ -78,7 +80,7 @@ Before each consequential action, the executor rechecks authority, scope, stop s
 2. Validate each new or changed verifier before dispatch or editing. It must accept a known-good example and reject a relevant defect for the expected reason. Establish both expectations independently of the candidate. Hold if either result is wrong or unverified.
 3. Recheck the base, branch and workspace immediately before dispatch or editing. If the target branch moved, pause and compare revisions. Requalify automatically only if the agreement permits it and the changes meet its compatibility criteria. Record both revisions. Proceed only if the new baseline passes the agreed checks and the agreement also allows continuation. Otherwise show the difference and request one amended agreement. Never silently rebase or overwrite unrelated work.
 4. Give each task one writer. Start independent tasks from the approved base, not from each other. Before dispatch, confirm effective tools and model settings. Give workers the agreed behavior, constraints and relevant project instructions. Keep publishing credentials, protected cases, expected answers, independent checks and retained copies outside their reach.
-5. Establish baseline behavior, reproduce the problem where applicable, make the smallest in-scope change and run approved checks. Never change checks to obtain a pass. After two unsuccessful or unverified attempts at the same issue, stop and reassess.
+5. Establish baseline behavior, reproduce the problem where applicable, make the smallest in-scope change and run approved checks. For an approved [Pi offline rehearsal](references/supervisors.md#run-a-pi-offline-rehearsal), use the documented launcher and handover steps instead of writing a launcher. Never change checks to obtain a pass. After two unsuccessful or unverified attempts at the same issue, stop and reassess.
 6. Record each checkpoint at the approved location: task, attempt, effects, exact files, checks, outstanding work and remaining limits. Exclude secrets, private prompts and unrelated content. Report at agreed intervals. Pause between shifts only after milestone verification and confirmed shutdown.
 
 ## Decide whether to recover

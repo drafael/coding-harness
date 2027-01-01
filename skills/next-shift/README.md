@@ -34,6 +34,18 @@ Tell me which recovery controls are missing. Don't start work.
 
 A shift ends at its approved deadline. The skill doesn't schedule future sessions, keep the workstation awake or install a supervisor. If your host can't enforce the requested limits or recover interrupted work automatically, the agent must decline unattended execution. An attended alternative requires your approval.
 
+## Try supervised recovery offline
+
+```text
+/skill:next-shift Prepare an offline Pi rehearsal with synthetic text.
+Change the label “Draft” to “Ready”. Keep the result local, use no
+account or network, and show me the stop procedure before I approve.
+```
+
+Use the invocation for your chat harness. The agent checks for the requested worker’s supervisor and proposes the assignment. After approval, the agent can run the [Pi offline launcher](references/supervisors.md#run-a-pi-offline-rehearsal) with a scripted proposal and an independent expected result. You don't need to write a launcher. This rehearses the handoff, not a model solving a coding task.
+
+The optional Codex, OpenCode, Claude Code and Copilot CLI examples have offline tests, not assignment launchers. None of the five provides a ready-to-use live host. A skill-only installation still works for planning and attended work.
+
 ## Example: from agreement to merge
 
 On GitHub, ask for a draft PR:

@@ -2,7 +2,7 @@
 
 This reference implementation shows how a trusted Node.js parent supervises **one approved local task**. It controls a fixed set of text files, runs one restricted Pi SDK worker at a time and can replace a lost worker once. The portable `next-shift` skill works without it.
 
-**Only the offline tests are supported here.** Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code. The tests do not qualify a host for unattended work.
+**Offline only.** The [skill's supervisor instructions](../../skills/next-shift/references/supervisors.md) let a trusted caller launch a scripted rehearsal after approval. Do not install these files as interactive Pi extensions or run the fixture verifier on untrusted code. The examples do not qualify a live host.
 
 ## Run the offline checks
 
@@ -14,6 +14,41 @@ PI_PACKAGE=/absolute/path/to/node_modules/@earendil-works/pi-coding-agent \
 ```
 
 Expect 77 passing tests. The [driver](tests/qualify.ts) denies networking to the test parent and its children through the macOS sandbox and removes each private workspace afterward. It runs Pi with [scripted responses](tests/worker.ts) and exercises the SDK with synthetic credentials. A [test-only transport](tests/transport.mjs) replaces `fetch` for simulated repairs, retries and crash recovery. No account or API key is needed.
+
+## Launch a scripted assignment
+
+Use the same macOS and Node.js prerequisites. Export `PI_PACKAGE` with the absolute path to the trusted `node_modules/@earendil-works/pi-coding-agent` directory. Use a trusted, stable checkout and runtime. The [launcher](launch.ts) checks the package name and version, not the integrity of the installed dependency tree.
+
+The caller supplies a private JSON file, not executable callbacks. For example, to rehearse one label change, replace `0` below with the approved absolute deadline in Unix milliseconds:
+
+```json
+{
+  "mode": "pi-offline",
+  "prompt": "Change the release label to Ready.",
+  "files": { "label": "Draft", "notes": "Keep this line." },
+  "editable": ["label"],
+  "proposed": { "label": "Ready" },
+  "expected": { "label": "Ready" },
+  "deadline": 0,
+  "attempts": 2, "attemptMs": 15000, "requests": 7, "turns": 5, "tools": 4
+}
+```
+
+Each editable key must have nonempty starting text and one complete replacement in both maps. `proposed` scripts the [offline worker](offline.ts); `expected` stays with the parent. Derive it independently. Leave at least one defect in the baseline. Reserve a request and turn per changed key, one for the public check and one for the final reply. Each edit and public check costs one tool call. Allow extra requests for recovery.
+
+After approval, set `task` to the private input path and `run` to an unused path such as `/private/tmp/shift-<unique-id>` (letters, digits, dots, underscores and hyphens). From this directory:
+
+```sh
+digest=$(node launch.ts check "$run" < "$task") || exit 1
+# Confirm the checked inputs still match the approved agreement before dispatch.
+node launch.ts run "$run" "$digest" < "$task"
+```
+
+`check` creates nothing. The digest binds the exact input bytes, destination, runtime paths, Node version, Pi CLI entry and launcher sources. The trusted caller checks approval separately. `run` starts the parent under a network-denying macOS sandbox, creates the private directory exclusively and calls `prepareShift`. A replacement gets only outstanding edits. The public check tests whether the proposed text was applied. The independent check and fresh replay each read the checkpoint and compare the whole snapshot with the captured candidate and the expected bytes. No candidate code runs.
+
+Exit zero means `awaiting review`. Match `input.sha256` to the checked digest and both passing verdicts (`initial.json`, `replay.json`) to the SHA-256 of `awaiting-review/files.json`. Follow [Stop and inspect](#stop-and-inspect) for closure. `SIGINT` or `SIGTERM` to the launcher also requests cancellation. Don't retry a failed launch with a new directory or deadline without reconciling the previous run.
+
+With `PI_PACKAGE` exported, `node --test tests/launch.ts` exercises the launcher separately from the supervisor suite.
 
 ## Integration boundary
 
