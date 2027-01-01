@@ -19,7 +19,7 @@ Supported profiles:
 
 ## Design principles
 
-1. Inspect and preserve repository choices before applying defaults.
+1. Preserve repository choices. For [code style](references/code-style.md), use Google style only where the project has no applicable rule or consistent convention.
 2. Require real type checking; transpilation is not type checking.
 3. Validate runtime data at trust boundaries.
 4. Use one package manager and lockfile per package graph, and one formatter per file set.

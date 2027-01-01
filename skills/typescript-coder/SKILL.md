@@ -36,7 +36,7 @@ Never silently change the runtime, package manager, lockfile format, module syst
 ## General
 
 - Favor readable, unsurprising code over cleverness.
-- Follow established project naming, file organization, import, and formatting conventions.
+- Before writing or reviewing code, load [`references/code-style.md`](references/code-style.md). Follow the project's configured or established style. Where neither applies, use Google's style guide for the language.
 - Keep changes focused; do not combine feature work with unrelated migrations or mass formatting.
 - Comment intent, constraints, or non-obvious trade-offs—not syntax.
 - Prefer platform and existing-project capabilities before adding a dependency.
@@ -127,7 +127,7 @@ Resolve formatting in this order:
 1. Repository formatter configuration and scripts.
 2. `.editorconfig`.
 3. Established local style in representative files.
-4. Framework defaults for generated/new files.
+4. Google style for handwritten code. Leave generated files to their generator.
 
 Use one formatting authority per file set. Do not make ESLint, Prettier, and Biome compete over the same stylistic rules. Never run write-mode formatting merely to validate.
 
