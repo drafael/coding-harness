@@ -196,5 +196,7 @@ export function approvedInputs(plan: Plan, trial: Trial) {
   const host = plan.snapshot.hosts[trial.harness];
   if (!host) throw Error("Missing approved CLI");
   const client = prepareClient(trial.harness, host.identity, build.bridge ?? "");
-  return { client, prefix };
+  const question = plan.snapshot.benchmark.prompts[trial.task];
+  if (!question) throw new Error("Missing approved task prompt: " + trial.task);
+  return { client, prompt: { prefix, question, suite: plan.options.suite } };
 }

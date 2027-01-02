@@ -1,40 +1,44 @@
 import { execFileSync, spawn } from "node:child_process";
 import { hash } from "node:crypto";
-import { writeFileSync, readFileSync, existsSync, realpathSync, globSync } from "node:fs";
+import { existsSync, globSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { z } from "zod";
-import { stream } from "./client-events.js";
-import { providerFor, digest, type Telemetry, type Trial, type Harness } from "./model.js";
-import type { Workspace } from "./workspace.js";
-import { repositoryTool } from "./repository-tools.js";
 import { script } from "./assets.js";
+import { stream } from "./client-events.js";
+import { digest, type Harness, providerFor, type Telemetry, type Trial } from "./model.js";
 import { toolNames } from "./pi-tools.js";
+import { repositoryTool } from "./repository-tools.js";
+import type { Workspace } from "./workspace.js";
 
-const home = homedir();
-const piDir = join(home, ".pi/agent");
-const codexDir = join(home, ".codex");
-function executable(h: Harness) {
-  if (h === "pi") return process.execPath;
-  const cmd = realpathSync(execFileSync("/usr/bin/which", ["codex"], { encoding: "utf8" }).trim());
-  if (!cmd.endsWith(".js")) return cmd;
-  const matches = globSync(
-    join(dirname(cmd), "../node_modules/@openai/codex-darwin-*/vendor/*/bin/codex"),
+const piDir = join(homedir(), ".pi/agent");
+const codexDir = join(homedir(), ".codex");
+
+function codexExecutable() {
+  const binary = realpathSync(
+    execFileSync("/usr/bin/which", ["codex"], { encoding: "utf8" }).trim(),
   );
-  if (matches.length !== 1) throw Error("Need one native Codex executable");
-  return realpathSync(matches[0]!);
-}
-function entry(h: Harness) {
-  if (h === "codex") return [];
-  const version = readFileSync(join(piDir, "install/current-version"), "utf8").trim();
-  if (!/^\d+\.\d+\.\d+$/.test(version)) throw Error("Unknown managed Pi version");
-  return [realpathSync(join(piDir, "install/releases", version, "node_modules/.bin/pi"))];
+  if (!binary.endsWith(".js")) return binary;
+  const matches = globSync(
+    join(dirname(binary), "../node_modules/@openai/codex-darwin-*/vendor/*/bin/codex"),
+  );
+  const [native] = matches;
+  if (!native || matches.length !== 1) throw new Error("Need one native Codex executable");
+  return realpathSync(native);
 }
 
-function resolveClient(h: Harness) {
-  const exe = executable(h);
-  const cli = entry(h);
+function piEntryPoint() {
+  const version = readFileSync(join(piDir, "install/current-version"), "utf8").trim();
+  if (!/^\d+\.\d+\.\d+$/.test(version)) throw new Error("Unknown managed Pi version");
+  return realpathSync(join(piDir, "install/releases", version, "node_modules/.bin/pi"));
+}
+
+function resolveClient(harness: Harness) {
+  const { exe, cli } =
+    harness === "pi"
+      ? { exe: process.execPath, cli: [piEntryPoint()] }
+      : { exe: codexExecutable(), cli: [] };
   // Pin the managed Pi entry point or native Codex binary without storing local paths.
   const sha256 = hash("sha256", readFileSync(cli[0] ?? exe));
   return { exe, cli, identity: digest(JSON.stringify([exe, cli, sha256])) };
@@ -65,14 +69,15 @@ function codexModels() {
   if (!existsSync(path)) return models;
   const cached = catalog.parse(JSON.parse(readFileSync(path, "utf8")));
   for (const model of cached.models) {
-    if (model.slug.startsWith("gpt-6"))
+    if (model.slug.startsWith("gpt-6")) {
       models[model.slug] = model.supported_reasoning_levels.map((level) => level.effort);
+    }
   }
   return models;
 }
 
-export function inspect(h: Harness, autonomous = false) {
-  const { exe, cli, identity } = resolveClient(h);
+export function inspect(harness: Harness, autonomous = false) {
+  const { exe, cli, identity } = resolveClient(harness);
   const read = (...args: string[]) =>
     execFileSync(exe, [...cli, ...args], {
       encoding: "utf8",
@@ -81,12 +86,12 @@ export function inspect(h: Harness, autonomous = false) {
     });
   const version = read("--version").trim();
   const flags = read(
-    ...(h === "pi"
+    ...(harness === "pi"
       ? ["--offline", "--no-extensions", "--no-mcp", "--no-context-files", "--no-skills", "--help"]
       : ["exec", "--help"]),
   );
   const required =
-    h === "pi"
+    harness === "pi"
       ? [
           "--no-tools",
           ...(autonomous ? ["--tools", "--extension", "--no-builtin-tools"] : []),
@@ -97,9 +102,11 @@ export function inspect(h: Harness, autonomous = false) {
           "--offline",
         ]
       : ["--ignore-user-config", "--no-subagents", "--ephemeral", "--json", "--sandbox"];
-  if (required.some((f) => !flags.includes(f))) throw Error(h + " missing required options");
+  if (required.some((flag) => !flags.includes(flag))) {
+    throw new Error(harness + " missing required options");
+  }
   const models =
-    h === "pi"
+    harness === "pi"
       ? piModels(
           read("--offline", "--no-mcp", "--no-extensions", "--no-skills", "--list-models", "gpt-6"),
         )
@@ -108,8 +115,8 @@ export function inspect(h: Harness, autonomous = false) {
     version,
     identity,
     models,
-    provider: providerFor(h),
-    authFile: existsSync(join(h === "pi" ? piDir : codexDir, "auth.json")),
+    provider: providerFor(harness),
+    authFile: existsSync(join(harness === "pi" ? piDir : codexDir, "auth.json")),
   };
 }
 
@@ -210,7 +217,7 @@ function clientArgs({ harness, model, provider, effort, turns }: Trial, bridge: 
       "image_generation",
       "code_mode_host",
       "shell_snapshot",
-    ].flatMap((x) => ["--disable", x]),
+    ].flatMap((feature) => ["--disable", feature]),
     "--enable",
     "skip_host_skill_discovery",
     "-",
@@ -238,8 +245,9 @@ export function checkClient(harness: Harness, work: Workspace) {
 
 export function prepareClient(harness: Harness, identity: string, bridgeSource: string) {
   const command = resolveClient(harness);
-  if (command.identity !== identity)
-    throw Error("CLI changed. Stopped before sending the next prompt.");
+  if (command.identity !== identity) {
+    throw new Error("CLI changed. Stopped before sending the next prompt.");
+  }
   return runClient.bind(null, command, bridgeSource);
 }
 
@@ -263,16 +271,17 @@ async function runClient(
     detached: true,
     stdio: turns ? ["pipe", "pipe", "pipe", "ipc"] : ["pipe", "pipe", "pipe"],
   });
-  let stderr = "",
-    stop: Telemetry["status"] | undefined;
-  const kill = (why: Telemetry["status"]) => {
+  let stderr = "";
+  type StopReason = "interrupted" | "timeout" | "infrastructure-error";
+  let stop: StopReason | undefined;
+  const kill = (why: StopReason) => {
     stop = why;
-    if (child.pid)
-      try {
-        process.kill(-child.pid, "SIGKILL");
-      } catch {
-        /* already exited */
-      }
+    if (!child.pid) return;
+    try {
+      process.kill(-child.pid, "SIGKILL");
+    } catch {
+      // The process may have exited while the stop request was in flight.
+    }
   };
   const abort = () => kill("interrupted");
   const timer = setTimeout(() => kill("timeout"), seconds * 1000);
@@ -285,7 +294,7 @@ async function runClient(
     });
     if (!child.stdin || !child.stdout || !child.stderr) {
       kill("infrastructure-error");
-      throw Error("CLI pipes unavailable");
+      throw new Error("CLI pipes unavailable");
     }
     if (turns) {
       child.on("message", (raw: unknown) => {

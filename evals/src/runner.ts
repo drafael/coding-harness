@@ -1,23 +1,23 @@
-import { appendFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkClient, type prepareClient } from "./adapters.js";
 import { probe, promptFor } from "./cases.js";
+import { instructions, suites, taskFor } from "./catalog.js";
+import { grade } from "./grading.js";
 import {
-  result as resultSchema,
   empty,
-  root,
-  redact,
   type Harness,
   type Options,
+  redact,
   type Result,
+  result as resultSchema,
+  root,
   type Trial,
 } from "./model.js";
-import { workspace, isolationCheck, type Workspace } from "./workspace.js";
 import { observe } from "./observation.js";
-import { verifyHistory, repositoryTool } from "./repository-tools.js";
-import { grade } from "./grading.js";
 import { approvedInputs, type Plan } from "./planning.js";
-import { taskFor, instructions, suites } from "./catalog.js";
+import { repositoryTool, verifyHistory } from "./repository-tools.js";
+import { isolationCheck, type Workspace, workspace } from "./workspace.js";
 
 export function preflight(hosts: Harness[], suite?: Options["suite"]) {
   const fixtures = suites[suite ?? "probe"];
@@ -90,10 +90,12 @@ export async function attempt(
   using work = workspace(task);
   try {
     const before = work.capture();
-    if (!!task.autonomous !== !!trial.turns) throw Error("Trial mode does not match task");
+    if (Boolean(task.autonomous) !== Boolean(trial.turns)) {
+      throw new Error("Trial mode does not match task");
+    }
     const prefix = approved?.prefix ?? instructions(trial.profile, trial.harness);
     const question = approved?.question ?? promptFor(task, trial.turns);
-    const prompt = prefix + "\n" + question;
+    const prompt = `${prefix}\n${question}`;
     if (signal.aborted) {
       result.observed.status = "interrupted";
       return result;
@@ -101,10 +103,9 @@ export async function attempt(
     result.started = true;
     result.observed = await client(trial, work, prompt, seconds, signal);
     evaluateSubmission(work, before, folder, result, approved?.suite);
-  } catch (e) {
-    result.checks.push(
-      "Evaluation error: " + redact(e instanceof Error ? e.message : "unknown").slice(0, 250),
-    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown";
+    result.checks.push(`Evaluation error: ${redact(message).slice(0, 250)}`);
   }
   return result;
 }
@@ -128,14 +129,8 @@ export async function executePlan(
       if (signal.aborted) break;
       const key = [trial.harness, trial.model, trial.effort].join(" ");
       if (disabled.has(key)) continue;
-      const { client, prefix } = approvedInputs(plan, trial);
-      const question = plan.snapshot.benchmark.prompts[trial.task];
-      if (!question) throw Error("Missing approved task prompt: " + trial.task);
-      const result = await attempt(trial, folder, plan.options.seconds, signal, client, {
-        prefix,
-        question,
-        suite: plan.options.suite,
-      });
+      const { client, prompt } = approvedInputs(plan, trial);
+      const result = await attempt(trial, folder, plan.options.seconds, signal, client, prompt);
       appendFileSync(
         join(folder, "results.jsonl"),
         JSON.stringify(resultSchema.parse(result)) + "\n",
@@ -150,8 +145,9 @@ export async function executePlan(
         result.observed.ms,
         result.observed.detail,
       );
-      if (result.observed.status === "unsupported" || result.observed.status === "blocked")
+      if (result.observed.status === "unsupported" || result.observed.status === "blocked") {
         disabled.add(key);
+      }
     }
   } finally {
     onUpdate(folder);
