@@ -14,7 +14,7 @@ Select by **worker**, not by where the owner typed `next-shift`. For example, a 
 | Codex CLI 0.180.0 | `next-shift-codex` | Live standalone JavaScript via `live.ts` or offline App Server tests |
 | OpenCode 2.6.7 | `next-shift-opencode` | Live standalone JavaScript via `live.ts` or offline managed-service tests |
 | Claude Code 2.1.358 | `next-shift-claude` | Offline print-mode tests only |
-| GitHub Copilot CLI 1.0.129 | `next-shift-copilot` | Offline ACP tests only |
+| GitHub Copilot CLI 1.0.129 | `next-shift-copilot` | Live standalone JavaScript via `live.ts` or offline ACP tests |
 
 Report the resolved location, worker version, supported mode and whether it meets the request. For Pi, require the selected launcher and `worker.ts`. Live execution also needs `sdk.ts` and `maven.ts`; rehearsals need `offline.ts`. Don't use `tests/qualify.ts` as a launcher, forward fixture traffic, install anything or inspect credentials. If a required component is missing, offer an attended alternative without starting it.
 
@@ -34,6 +34,15 @@ Require `live.ts` and `subscription.ts` in the trusted OpenCode supervisor direc
 2. After approval, prepare private `opencode-live` JSON. Keep controls and private cases outside the snapshot. The parent runs public checks after each complete-file proposal. Don't ask for tool calls or forward offline fixture requests.
 3. Run `live.ts check`, compare pins, then run `live.ts preflight`. Require the expected defects, confirmed closure and zero external dispatches. Recheck authority before `live.ts run` with the same bytes and digest.
 4. To stop, signal the launcher or rename the current phase’s `active` directory to `stop-requested`. Confirm closure, reconcile admissions (including interruptions), and require matching independent checks and replay on the retained bytes before [delivery](delivery.md). Never restart a claimed run to reset limits.
+
+## Run a live Copilot CLI assignment
+
+Require `live.ts` and `subscription.ts` in the trusted Copilot supervisor directory. Read its `README.md` and `LIVE.md`. Copilot CLI handles the ACP session. The isolated reader uses the approved Codex ChatGPT login, not GitHub Copilot credits. This route supports one standalone JavaScript default export with JSON inputs and outputs.
+
+1. Agree on the surviving parent, native executable, GPT-6.2 Sol at medium effort, subscription, outbound access, inputs, checks, limits, stop channel and delivery. Include preflight and live execution in one approval.
+2. After approval, prepare private `copilot-live` JSON. Keep the control and hidden cases outside the snapshot. The parent runs public checks after each complete-file proposal. Don't request tool calls or forward fixture traffic.
+3. Run `live.ts check`, compare pins and run `live.ts preflight`. Require expected defects, confirmed closure and zero external dispatches. Recheck authority before `live.ts run` with the same bytes and digest.
+4. To stop, signal the launcher or rename the current phase’s `active` directory to `stop-requested`. Never signal the worker to cancel. Require confirmed shutdown, reconciled admissions and matching independent checks and replay before [delivery](delivery.md). Never reuse a claimed directory or resume from Copilot history.
 
 ## Run a live Pi repair
 

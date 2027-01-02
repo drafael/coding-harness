@@ -1,4 +1,4 @@
-// One offline assignment. Only the trusted parent can publish a proposed snapshot.
+// One bounded assignment. Only the trusted parent can publish a proposed snapshot.
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 
 type Files = Readonly<Record<string, string>>;
-interface Shift {
+type Shift = {
   directory: string;
   copilot: string;
   files: Files;
@@ -20,11 +20,12 @@ interface Shift {
   deadline: number;
   attempts: 1 | 2;
   requests: number;
-  // Synthetic assistant text or a simulated HTTP status. Never call a live provider.
-  fixture: (request: unknown, signal: AbortSignal) => Promise<string | number>;
   check: (files: Files, signal: AbortSignal) => Promise<string>;
   verify: (files: Files, signal: AbortSignal) => Promise<boolean>;
-}
+} & (
+  | { fixture: (request: unknown, signal: AbortSignal) => Promise<string | number>; subscription?: never }
+  | { subscription: (prompt: string, signal: AbortSignal) => Promise<string | number>; fixture?: never }
+);
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -34,20 +35,18 @@ function textMap(value: unknown): value is Files {
   return object(value) && Object.values(value).every((entry) => typeof entry === "string");
 }
 
-const model = "fixture";
-
 function sandbox(root: string, home: string, port: number) {
   return `(version 1)(allow default)
     (deny network*)(allow network-outbound (remote ip "localhost:${port}"))
     (deny file-read* (subpath "/Users")(subpath "/Volumes")(subpath "/private/tmp")(subpath "/private/var/folders"))
-    (allow file-read-metadata (literal "/private/tmp")(literal "${root}"))
+    (allow file-read-metadata (literal "/private/tmp")(literal "${join(root, "..")}")(literal "${root}"))
     (deny file-write*)(allow file-read* file-write* (subpath "${home}")(literal "/dev/null"))
     (deny process-fork)(deny mach-lookup (global-name "com.apple.securityd")(global-name "com.apple.securityd.xpc"))`;
 }
 
-function sendText(res: ServerResponse, text: string, sequence: number) {
+function sendText(res: ServerResponse, text: string, sequence: number, model: string) {
   const chunk = (delta: object, finish: string | null) => `data: ${JSON.stringify({
-    id: `fixture-${sequence}`, object: "chat.completion.chunk", created: 1, model,
+    id: `shift-${sequence}`, object: "chat.completion.chunk", created: 1, model,
     choices: [{ index: 0, delta, finish_reason: finish }],
   })}\n\n`;
   res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -59,7 +58,11 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const shift = { ...input };
   const root = realpathSync(shift.directory);
   const binary = realpathSync(shift.copilot);
-  if (process.platform !== "darwin" || !/^\/private\/tmp\/[\w.-]+$/.test(root) || (lstatSync(root).mode & 0o077))
+  const live = typeof shift.subscription === "function";
+  if (live === (typeof shift.fixture === "function")) throw new Error("Expected one provider");
+  const model = live ? "gpt-6.2-sol" : "fixture";
+  const rootPattern = live ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
+  if (process.platform !== "darwin" || !rootPattern.test(root) || (lstatSync(root).mode & 0o077))
     throw new Error("Expected a private macOS temporary directory");
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests].every((n) => Number.isSafeInteger(n) && n > 0))
     throw new Error("Invalid limits");
@@ -71,7 +74,8 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const snapshot = join(active, "files.json");
   const requested = join(root, "stop-requested");
   const original = lstatSync(active);
-  if (!original.isDirectory() || readdirSync(root).some((name) => name !== "active"))
+  if (!original.isDirectory() || readdirSync(root).some((name) =>
+    name !== "active" && !(live && root.endsWith("/preflight") && name === "controls.json")))
     throw new Error("Expected a fresh run directory");
   const mode = lstatSync(snapshot).mode;
   let bytes = JSON.stringify(files);
@@ -166,22 +170,27 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       record("request", { count: ++requests });
       const lost = new AbortController();
       res.once("close", () => lost.abort());
-      const result = await shift.fixture(body, AbortSignal.any([lost.signal, lifetime]));
+      const requestSignal = AbortSignal.any([lost.signal, lifetime]);
+      // Send only the matched parent prompt, never Copilot's local instructions, headers or history.
+      const result = shift.subscription ? await shift.subscription(prompt, requestSignal) :
+        await shift.fixture(body, requestSignal);
       if (!allowed() || lifetime.aborted || res.destroyed) return;
       if (typeof result === "string") {
         if (!result.trim()) return hold("blank answer");
         answer = result;
         record("answer", { count: requests });
-        sendText(res, result, requests);
+        sendText(res, result, requests, model);
         return;
       }
-      if (![429, 502, 503, 504].includes(result)) return hold("provider failure");
+      // A transient failure before headers spends the same native retry as HTTP 503.
+      const status = live && result === 0 ? 503 : result;
+      if (![429, 502, 503, 504].includes(status)) return hold("provider failure");
       if (retried || requests >= shift.requests) return hold("retry exhausted");
       retried = true;
       dispatched = false;
       record("retry", { status: result });
-      res.writeHead(result, { "content-type": "application/json" });
-      res.end('{"error":{"type":"api_error","message":"fixture unavailable"}}');
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end('{"error":{"type":"api_error","message":"provider unavailable"}}');
     }
 
     const gateway = createServer((req, res) => {
@@ -192,14 +201,14 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       if (serving || complete) return hold("unexpected request");
       serving = respond(req, res).catch((error: unknown) => {
         if (!(error instanceof Error && error.name === "AbortError" && (res.destroyed || lifetime.aborted)))
-          hold("fixture failure");
+          hold(live ? "subscription failure" : "fixture failure");
       }).finally(() => { serving = undefined; });
     });
 
     try {
       gateway.listen(0, "127.0.0.1");
       await once(gateway, "listening");
-      gateway.on("error", () => hold("fixture failure"));
+      gateway.on("error", () => hold(live ? "gateway failure" : "fixture failure"));
       const address = gateway.address();
       if (!address || typeof address === "string") throw new Error("Missing loopback address");
       if (!allowed()) return;
