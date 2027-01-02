@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import {
+  copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { test, type TestContext } from "node:test";
+import { setTimeout as pause } from "node:timers/promises";
+
+assert(process.env.CODEX_BIN);
+const source = join(import.meta.dirname, "..");
+const read = (path: string) => readFileSync(path, "utf8");
+
+function setup(t: TestContext, scenario = "repair") {
+  const host = mkdtempSync("/private/tmp/codex-host-");
+  const root = "/private/tmp/codex-run-" + randomUUID();
+  t.after(() => {
+    rmSync(host, { recursive: true });
+    rmSync(root, { recursive: true, force: true });
+  });
+  const auth = join(host, "auth.json");
+  const deadline = Date.now() + 120_000;
+  const claims = { "https://api.openai.com/auth": { chatgpt_account_id: "example" },
+    exp: Math.floor(deadline / 1000) + (scenario === "expiry" ? 300 : 600) };
+  const token = "synthetic." + Buffer.from(JSON.stringify(claims)).toString("base64url") + ".unsigned";
+  writeFileSync(auth, JSON.stringify({ auth_mode: "chatgpt", tokens: { access_token: token, account_id: "example" } }),
+    { mode: 0o600 });
+  copyFileSync(join(source, "supervisor.ts"), join(host, "supervisor.ts"));
+  writeFileSync(join(host, "subscription.ts"), read(join(source, "tests/transport.mjs")) + read(join(source, "subscription.ts")));
+  // Disable the OS network grant in the disposable host, independently of the simulated fetch.
+  const entry = join(host, "live.ts");
+  const script = read(join(source, "live.ts")).replace("reader && access.live ? '(allow network-outbound", "false ? '(allow network-outbound")
+    .replace("env: { HOME:", `env: { SCENARIO: '${scenario}', HOME:`)
+    .replace("[transport, mode, auth]", '[transport, mode, auth, admissions > 1 ? "retried" : "first"]');
+  assert.match(script, /false \? '\(allow network-outbound/);
+  writeFileSync(entry, script);
+  const env = { CODEX_AUTH: auth, CODEX_BIN: process.env.CODEX_BIN };
+  const task = { mode: "codex-live", deadline, requests: 5, tools: 3, files: { "cap.mjs": "export default n => n;" },
+    prompt: "Clamp the argument to [0, 4].", editable: "cap.mjs", control: "export default n => n < 0 ? 0 : n > 4 ? 4 : n; // known-good",
+    cases: [{ id: "public", public: true, input: -2, expected: 0 }, { id: "private-case", public: false, input: 6, expected: 4 },
+      { id: "positive", public: false, input: 1, expected: 1 }] };
+  function call(mode: string, digest?: string) {
+    const args = [entry, mode, root];
+    if (digest) args.push(digest);
+    const result = spawnSync(process.execPath, args, { env, encoding: "utf8", input: JSON.stringify(task), timeout: 30_000 });
+    assert.ifError(result.error);
+    assert.equal(result.signal, null);
+    assert.doesNotMatch(result.stdout + result.stderr, /synthetic\.|unsigned|Bearer/);
+    return result;
+  }
+  const record = (path: string) => JSON.parse(read(join(root, path)));
+  function prepare() {
+    const digest = JSON.parse(call("check").stdout).digest;
+    assert(!existsSync(root));
+    assert.equal(call("preflight", digest).status, 0);
+    const { evidence, ...summary } = record("preflight.json");
+    assert.equal(evidence.length, 5);
+    assert.deepEqual(summary, { digest, admissions: 1, dispatches: 0 });
+    assert.deepEqual(record("preflight/controls.json").defects, ["public", "private-case"]);
+    return digest;
+  }
+  return { root, task, env, entry, call, record, prepare };
+}
+
+for (const scenario of ["repair", "retry", "reset", "denied", "busy", "truncated", "mismatch", "invalid", "wrong"]) {
+  test(`native Sol request, isolated synthetic transport: ${scenario}`, t => {
+    const { root, call, prepare, record } = setup(t, scenario);
+    const digest = prepare();
+    const ok = ["repair", "retry", "reset"].includes(scenario);
+    assert.equal(call("run", digest).status, ok ? 0 : 1);
+    const result = record("run/closed.json");
+    assert(!readdirSync(join(root, "run")).some(name => /^(worker-|test-)/.test(name)));
+    assert.equal(existsSync(join(root, "run/awaiting-review")), ok);
+    const requests: Record<string, number> = { denied: 1, busy: 2, truncated: 1, mismatch: 1, invalid: 1, retry: 5, reset: 5 };
+    assert.equal(result.requests, requests[scenario] ?? 4);
+    assert.equal(result.retried, ["retry", "reset", "busy"].includes(scenario));
+    if (ok) {
+      assert.equal(result.outcome, "awaiting review");
+      assert.equal(record("run/receipt.json").answers, 4);
+      assert.deepEqual(record("run/initial.json"), record("run/replay.json"));
+      assert.equal(call("run", digest).status, 1);
+    } else if (scenario === "wrong") assert.deepEqual(record("run/initial.json").failed, ["private-case"]);
+    const failures: Record<string, string> = {
+      truncated: "missing completion", mismatch: "model mismatch", invalid: "invalid event JSON",
+    };
+    const metrics = read(join(root, "run/metrics"));
+    if (failures[scenario]) {
+      assert.deepEqual(JSON.parse(metrics.trim().split("\n").at(-1) ?? ""), { failure: failures[scenario] });
+      assert.equal(record("run/receipt.json").answers, 0);
+    }
+    assert.doesNotMatch(metrics + read(join(root, "run/events")), /synthetic\.|Bearer|cap\.mjs|Fixed|private-case/);
+  });
+}
+
+test("missing or changed closure evidence blocks dispatch", t => {
+  const { root, prepare, call } = setup(t);
+  const digest = prepare();
+  writeFileSync(join(root, "preflight/closed.json"), "{}");
+  assert.equal(call("run", digest).status, 1);
+  assert(!existsSync(join(root, "run")));
+});
+
+test("an expiring subscription cannot authorize a live phase", t => {
+  const { root, call } = setup(t, "expiry");
+  const digest = JSON.parse(call("check").stdout).digest;
+  assert.equal(call("preflight", digest).status, 1);
+  assert(!existsSync(join(root, "preflight.json")));
+  assert.equal(call("run", digest).status, 1);
+});
+
+test("preflight binds the assignment and executable sources", t => {
+  const { root, task, prepare, entry, call } = setup(t);
+  const digest = prepare();
+  task.requests++;
+  assert.equal(call("run", digest).status, 1);
+  task.requests--;
+  writeFileSync(entry, read(entry) + "\n");
+  assert.equal(call("run", digest).status, 1);
+  assert(!existsSync(join(root, "run")));
+});
+
+async function interrupt(t: TestContext, scenario: "hang" | "loss") {
+  const { task, prepare, entry, env, root, record } = setup(t, scenario);
+  const child = spawn(process.execPath, [entry, "run", root, prepare()], { env, timeout: 20_000 });
+  const closed = once(child, "close");
+  child.stdin.end(JSON.stringify(task));
+  const run = join(root, "run");
+  while (!existsSync(join(run, "metrics")) && child.exitCode === null && !child.signalCode) await pause(20);
+  const loss = scenario === "loss";
+  if (loss) {
+    const first = JSON.parse(read(join(run, "events")).split("\n")[0]);
+    assert(first.event === "start" && Number.isSafeInteger(first.pid) && first.pid > 1);
+    process.kill(first.pid, "SIGKILL");
+  } else renameSync(join(run, "active"), join(run, "stop-requested"));
+  assert.equal((await closed)[0], loss ? 0 : 1);
+  assert.equal(record("run/closed.json").outcome, loss ? "awaiting review" : "owner stop");
+  assert.equal(record("run/closed.json").attempts, loss ? 2 : 1);
+  assert.equal(record("run/receipt.json").dispatches, loss ? 5 : 1);
+  assert(!readdirSync(run).some(name => name.startsWith("worker-")));
+}
+
+test("owner stop drains a pending transport without replacement", t => interrupt(t, "hang"));
+test("worker loss drains the pending transport before replacement", t => interrupt(t, "loss"));

@@ -1,4 +1,4 @@
-// Offline reference for one approved task. The caller and fixture callbacks are trusted.
+// The caller owns the snapshot, the provider boundary and independent verification.
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -7,12 +7,13 @@ import {
   renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as pause } from "node:timers/promises";
 
 type Files = Readonly<Record<string, string>>;
-interface Shift {
+type Provider = (request: unknown, signal: AbortSignal) => Promise<string | number>;
+type Shift = {
   directory: string;
   codex: string;
   prompt: string;
@@ -22,11 +23,9 @@ interface Shift {
   attempts: 1 | 2;
   requests: number;
   tools: number;
-  // Buffered synthetic Responses SSE or an HTTP error. Never forward to a live provider.
-  fixture: (request: unknown, signal: AbortSignal) => Promise<string | number>;
   check: (files: Files, signal: AbortSignal) => Promise<string>;
   verify: (files: Files, signal: AbortSignal) => Promise<boolean>;
-}
+} & ({ fixture: Provider; subscription?: never } | { subscription: Provider; fixture?: never });
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -45,8 +44,9 @@ const tools = [
   tool("repo_test", "Run the public checks on the current snapshot.", []),
 ];
 
-function configure(cwd: string, root: string, port: number) {
-  writeFileSync(join(cwd, "config.toml"), `model = "fixture"
+function configure(cwd: string, root: string, port: number, model: string) {
+  writeFileSync(join(cwd, "config.toml"), `model = "${model}"
+${model === "fixture" ? "" : 'model_reasoning_effort = "medium"'}
 model_provider = "lab"
 approval_policy = "never"
 sandbox_mode = "read-only"
@@ -64,7 +64,7 @@ stream_max_retries = 0
   return `(version 1)(allow default)
     (deny network*)(allow network-outbound (remote ip "localhost:${port}"))
     (deny file-read* (subpath "/Users")(subpath "/Volumes")(subpath "/private/tmp")(subpath "/private/var/folders"))
-    (deny file-write*)(allow file-read-metadata (literal "/private/tmp")(literal "${root}"))
+    (deny file-write*)(allow file-read-metadata (literal "/private/tmp")(literal "${dirname(root)}")(literal "${root}"))
     (allow file-read* file-write* (subpath "${cwd}")(literal "/dev/null"))
     (deny process-fork)(deny mach-lookup (global-name "com.apple.securityd")(global-name "com.apple.securityd.xpc"))`;
 }
@@ -72,10 +72,13 @@ stream_max_retries = 0
 export async function runShift(input: Shift, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
   const shift = { ...input };
+  const model = shift.subscription ? "gpt-6.2-sol" : "fixture";
+  const provider = shift.subscription ?? shift.fixture;
   const root = realpathSync(shift.directory);
   const binary = realpathSync(shift.codex);
   // Only interpolate a private mkdtemp directory, never a repository path, in the sandbox profile.
-  if (process.platform !== "darwin" || !/^\/private\/tmp\/[\w.-]+$/.test(root) || (lstatSync(root).mode & 0o077))
+  const location = shift.subscription ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
+  if (process.platform !== "darwin" || !location.test(root) || (lstatSync(root).mode & 0o077))
     throw new Error("Expected a private macOS temporary directory");
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests, shift.tools].every(
     (n) => Number.isSafeInteger(n) && n > 0)) throw new Error("Invalid limits");
@@ -173,14 +176,28 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       const chunks: Buffer[] = [];
       for await (const chunk of req) chunks.push(chunk);
       const body: unknown = JSON.parse(Buffer.concat(chunks).toString());
-      const offered = object(body) && Array.isArray(body.tools) ? body.tools : [];
-      if (!turn || checking || !object(body) || body.model !== "fixture" || body.stream !== true ||
-          offered.length !== tools.length || !tools.every((t) => offered.some((v: unknown) => object(v) && v.name === t.name)))
+      if (!turn || checking || !object(body) || body.model !== model || body.stream !== true)
+        return hold("unexpected request");
+      let offered = body.tools;
+      if (shift.subscription) {
+        // Sol advertises functions in a developer input, not the fixture's top-level tools.
+        const groups = Array.isArray(body.input) ? body.input.filter((item: unknown) =>
+          object(item) && item.type === "additional_tools") : [];
+        const group = groups[0];
+        if ("tools" in body || groups.length !== 1 || !object(group) || group.role !== "developer" ||
+            !Array.isArray(group.tools) || group.tools.length !== 1 || !object(group.tools[0]) ||
+            group.tools[0].type !== "namespace" || group.tools[0].name !== "functions" ||
+            !object(body.reasoning) || body.reasoning.effort !== "medium" || body.store !== false ||
+            body.parallel_tool_calls !== false || body.tool_choice !== "auto") return hold("unexpected request");
+        offered = group.tools[0].tools;
+      }
+      if (!Array.isArray(offered) || offered.length !== tools.length ||
+          !tools.every(t => offered.some((v: unknown) => object(v) && v.type === "function" && v.name === t.name)))
         return hold("unexpected request");
       while (running()) {
         if (requests >= shift.requests) return hold("request limit");
         record("request", { count: ++requests });
-        const result = await shift.fixture(body, lifetime);
+        const result = await provider(body, lifetime);
         if (!running()) return;
         if (typeof result === "string") {
           answers++;
@@ -188,10 +205,11 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
           res.end(result);
           return;
         }
-        if (![429, 502, 503, 504].includes(result)) return hold("provider failure");
+        const transportLoss = shift.subscription && result === 0;
+        if (!transportLoss && ![429, 502, 503, 504].includes(result)) return hold("provider failure");
         if (retried || requests >= shift.requests) return hold("retry exhausted");
         retried = true;
-        record("retry", { status: result });
+        record("retry", transportLoss ? { transport: true } : { status: result });
         await pause(250, undefined, { signal: lifetime });
       }
     }
@@ -213,7 +231,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       server.on("error", failure);
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("Missing loopback address");
-      const sandbox = configure(cwd, root, address.port);
+      const sandbox = configure(cwd, root, address.port, model);
       if (!allowed()) return false;
       const worker = spawn("/usr/bin/sandbox-exec", ["-p", sandbox, binary, "app-server", "--stdio"], {
         cwd, detached: true, stdio: ["pipe", "pipe", "ignore"],
@@ -255,7 +273,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
             } });
           } else if (id === 2) {
             if (result.isolatedDynamicTools !== true || result.approvalPolicy !== "never" ||
-                result.model !== "fixture" || result.modelProvider !== "lab" || !object(result.sandbox) ||
+                result.model !== model || result.modelProvider !== "lab" || !object(result.sandbox) ||
                 result.sandbox.type !== "readOnly" || !object(result.thread) || result.thread.ephemeral !== true ||
                 typeof result.thread.id !== "string") return hold("unexpected configuration");
             thread = result.thread.id;
