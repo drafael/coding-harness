@@ -6,7 +6,7 @@ For an explicitly approved standalone JavaScript assignment, follow the [live la
 
 ## Run the offline checks
 
-Use macOS with `/usr/bin/sandbox-exec`, Node.js 26 and the native OpenCode 2.6.7 executable. Use a trusted binary outside `/Users`, not a shell wrapper. No sign-in, package installation or existing service is needed.
+Follow the [macOS or Linux setup](../README.md). Use Node.js 26 and the native OpenCode 2.6.7 executable. Use a trusted binary outside `/Users`, not a shell wrapper. No sign-in, package installation or existing service is needed.
 
 From this directory, run:
 
@@ -14,7 +14,7 @@ From this directory, run:
 OPENCODE_BIN=/absolute/path/to/opencode node --test --test-concurrency=1 tests/qualify.ts tests/live.ts
 ```
 
-Expect 50 [supervisor tests](tests/qualify.ts) and 27 [launcher tests](tests/live.ts). The launcher tests use disposable copies with synthetic credentials and network-disabled transport. The supervisor test driver starts disposable services under `/private/tmp`, kills real processes and uses the authenticated session API to interrupt a turn or delete a test session. It also injects API failures, a mismatched prompt and changes during restart. The provider streams scripted text. The verifier checks text files in fresh directories without executing candidate code.
+Expect 50 [supervisor tests](tests/qualify.ts) and 27 [launcher tests](tests/live.ts). The launcher tests use disposable copies with synthetic credentials and network-disabled transport. The supervisor test driver starts disposable services under `/private/tmp` (macOS) or `/tmp` (Linux), kills real processes and uses the authenticated session API to interrupt a turn or delete a test session. It also injects API failures, a mismatched prompt and changes during restart. The provider streams scripted text. The verifier checks text files in fresh directories without executing candidate code.
 
 ## How recovery works
 
@@ -26,7 +26,7 @@ OpenCode can [resume interrupted work during startup](https://github.com/anomaly
 
 ## Offline caller contract
 
-Call [runShift](supervisor.ts) only after approval. Supply `files` as a text map, `editable` as a subset of its keys, a prompt, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
+Call [runShift](supervisor.ts) only after approval. Supply `files` as a text map, `editable` as a subset of its keys, a prompt, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` (macOS) or `/tmp` (Linux) using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
 
 1. `fixture` returns synthetic assistant text or an HTTP error number. Never connect it to a live provider. A proposal such as `{"version":0,"changes":{"one.txt":"new text"}}` replaces complete file contents. Keys are not filesystem paths. The parent accepts only the current version, editable keys and a matching successful turn. It commits the entire proposal in one rename.
 2. `check` returns an empty string on success or public feedback for another turn. Throw on infrastructure failure. Once the service closes, the parent calls `verify` twice on identical frozen files. Return `true` only after independent checks pass. Use fresh state each time and never replay external effects. A current version alone cannot rule out a duplicated edit.

@@ -5,18 +5,22 @@ import { once } from "node:events";
 import { createHash, randomUUID } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { setTimeout as pause } from "node:timers/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { platformFiles, temporary } from "../../platform.ts";
 
 assert.ok(process.env.PI_PACKAGE);
 const source = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(path, "utf8");
 
 function setup(t: TestContext, scenario = "sdk-repair") {
-  const host = mkdtempSync("/private/tmp/pi-host-");
-  const root = "/private/tmp/pi-task-" + randomUUID();
+  const base = mkdtempSync(temporary + "/pi-host-");
+  const host = join(base, "host");
+  mkdirSync(host);
+  for (const file of platformFiles) copyFileSync(file, join(base, basename(file)));
+  const root = temporary + "/pi-task-" + randomUUID();
   t.after(() => {
-    rmSync(host, { recursive: true });
+    rmSync(base, { recursive: true });
     rmSync(root, { recursive: true, force: true });
   });
   const auth = join(host, "synthetic.json");
@@ -38,11 +42,12 @@ function setup(t: TestContext, scenario = "sdk-repair") {
   const original = read(join(source, "live.ts"));
   const transport = join(host, "transport.mjs");
   copyFileSync(join(source, "tests/transport.mjs"), transport);
-  const script = original.replace(", !preflight)", ", false)")
+  const script = original.replace("const online = !preflight;", "const online = false;")
+    .replace("[modules, sdk, PI_AUTH]", `[modules, sdk, PI_AUTH, "${transport}"]`)
     .replace('const reads = `', `launch.args.unshift("--allow-fs-read=${transport}", "--import", "${transport}");
         Object.assign(launch.env, { SCENARIO: "${scenario}", ATTEMPT: String(attempt) });
         const reads = \`(literal "${transport}")`);
-  assert.match(script, /sandbox\(reads, .*?, false\)/);
+  assert.match(script, /const online = false;/);
   assert.match(script, /launch.args.unshift/);
   const entry = join(host, "live.ts");
   writeFileSync(entry, script);
@@ -99,7 +104,10 @@ if (process.env.PI_MAVEN_TESTS === "1") {
     const spec = `import java.nio.file.*;
       class CapTest {
         @org.junit.jupiter.api.Test void lower() throws Exception {
-          if (Files.isReadable(Path.of("${context.auth}")) || System.getenv("PI_AUTH") != null) throw new Error();
+          if (System.getenv("PI_AUTH") != null) throw new Error();
+          // Linux access(2) can report success even when Landlock denies the actual open.
+          org.junit.jupiter.api.Assertions.assertThrows(FileSystemException.class,
+              () -> Files.readString(Path.of("${context.auth}")));
           if (Cap.cap(-1) != 0) throw new AssertionError("lower bound");
         }
       }`;

@@ -1,4 +1,4 @@
-// Trusted caller for one approved standalone JavaScript assignment on macOS.
+// Trusted caller for one approved standalone JavaScript assignment on macOS or Linux.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -6,6 +6,7 @@ import {
   appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import { isolate, platformFiles, validRoot } from "../platform.ts";
 import { runShift } from "./supervisor.ts";
 
 const node = realpathSync(process.execPath);
@@ -52,8 +53,9 @@ async function isolated(cwd: string, args: string[], input: unknown, signal: Abo
   signal.throwIfAborted();
   const reads = reader ? [access.auth, transport, join(cwd, "active")] : [join(cwd, "candidate.mjs")];
   const metrics = join(cwd, "metrics");
+  const online = reader && access.live;
   const profile = `(version 1)(allow default)(deny network*)
-    ${reader && access.live ? '(allow network-outbound (remote tcp "*:443") (remote udp "*:53") (remote tcp "*:53") (literal "/private/var/run/mDNSResponder"))' : ""}
+    ${online ? '(allow network-outbound (remote tcp "*:443") (remote udp "*:53") (remote tcp "*:53") (literal "/private/var/run/mDNSResponder"))' : ""}
     (deny process-fork)(deny signal)(allow signal (target self))
     (deny process-exec)(allow process-exec (literal "${node}"))
     (deny mach-lookup (global-name "com.apple.securityd"))
@@ -61,7 +63,8 @@ async function isolated(cwd: string, args: string[], input: unknown, signal: Abo
     (allow file-read-metadata (subpath "/Users")(subpath "/private/tmp"))
     (allow file-read* (literal "${cwd}") ${reads.map(p => `(literal "${p}")`).join(" ")} ${reader ? `(literal "${cwd}/active/files.json")` : ""})
     (deny file-write*)(allow file-write* (literal "/dev/null") ${reader ? `(literal "${metrics}")` : ""})`;
-  const child = spawn("/usr/bin/sandbox-exec", ["-p", profile, node, "--permission",
+  const [program, prefix] = isolate(profile, { read: reads, write: reader ? [metrics] : [], https: online }, node);
+  const child = spawn(program, [...prefix, "--permission",
     ...reads.map(p => "--allow-fs-read=" + p), ...(reader ? ["--allow-fs-write=" + metrics] : []),
     ...(reader && access.live ? ["--allow-net"] : []), ...args], {
     cwd, detached: true, env: { HOME: cwd, TMPDIR: cwd }, stdio: ["pipe", "pipe", "ignore"],
@@ -100,17 +103,17 @@ async function main() {
   process.umask(0o077);
   const [, , mode, root, expected] = process.argv;
   const live = mode === "run";
-  assert(process.platform === "darwin" && process.version.startsWith("v26.") && process.env.COPILOT_BIN &&
-    process.env.CODEX_AUTH && /^\/private\/tmp\/[\w.-]+$/.test(root) && !root.endsWith("/..") && !root.endsWith("/."));
+  assert(validRoot(root) && process.version.startsWith("v26.") && process.env.COPILOT_BIN &&
+    process.env.CODEX_AUTH);
   const copilot = realpathSync(process.env.COPILOT_BIN);
   const auth = realpathSync(process.env.CODEX_AUTH);
   assert(!copilot.startsWith("/Users/") && auth === process.env.CODEX_AUTH &&
-    (auth.startsWith("/Users/") || auth.startsWith("/private/tmp/")) && [node, transport, auth].every(p => /^\/[\w./-]+$/.test(p)));
+    (process.platform === "linux" || auth.startsWith("/Users/") || auth.startsWith("/private/tmp/")) && [node, transport, auth].every(p => /^\/[\w./-]+$/.test(p)));
   const raw = readFileSync(0);
   const task = assignment(JSON.parse(raw.toString()));
   const { ino, mtimeMs } = lstatSync(auth);
   const pins = { node, version: process.version, copilot, auth, ino, mtimeMs, root, task: hash(raw),
-    hashes: [node, copilot, import.meta.filename, join(import.meta.dirname, "supervisor.ts"), transport]
+    hashes: [node, copilot, import.meta.filename, join(import.meta.dirname, "supervisor.ts"), transport, ...platformFiles]
       .map(file => hash(readFileSync(file))) };
   const digest = hash(JSON.stringify(pins));
   if (mode === "check") {
@@ -198,6 +201,8 @@ async function main() {
       async subscription(prompt, signal) {
         const snapshot = hash(readFileSync(join(active, "files.json")));
         admissions++;
+        // Landlock grants writes to the metrics inode, never the containing directory.
+        if (process.platform === "linux" && !live) writeFileSync(path, "", { flag: "wx" });
         if (live) appendFileSync(path, JSON.stringify({ admission: admissions }) + "\n", { flush: true });
         const result = await isolated(work, [transport, mode, auth],
           { prompt, deadline: task.deadline, until, inode, snapshot, ino, mtimeMs }, signal, { auth, live })

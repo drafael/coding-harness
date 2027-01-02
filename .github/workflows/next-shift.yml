@@ -1,0 +1,71 @@
+name: Next Shift portability
+
+on:
+  pull_request:
+    paths: ["supervisors/**", ".github/workflows/next-shift.yml"]
+  push:
+    branches: [master]
+    paths: ["supervisors/**", ".github/workflows/next-shift.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Check OS enforcement or native Windows refusal
+        run: node --test supervisors/platform.test.ts
+      - name: Report installed WSL distributions (not a qualification)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (Get-Command wsl.exe -ErrorAction SilentlyContinue) {
+            wsl.exe --list --verbose
+            if ($LASTEXITCODE -ne 0) { Write-Host 'No available WSL distribution.' }
+          } else { Write-Host 'WSL unavailable.' }
+          exit 0
+
+  linux-workers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      IMAGE: node:26.15.1-bookworm@sha256:46b1474ea201f33d5e7e48161021d9951de265d886ec0e638ebfb430ac3e84be
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Fetch Linux x64 workers without running package scripts
+        run: |
+          mkdir "$RUNNER_TEMP/workers"
+          docker run --rm --cap-drop ALL --security-opt no-new-privileges --user "$(id -u):$(id -g)" \
+            -v "$RUNNER_TEMP/workers:/workers" -w /workers -e HOME=/tmp "$IMAGE" \
+            npm install --ignore-scripts --no-audit --no-fund --no-save --package-lock=false \
+              @earendil-works/pi-coding-agent@1.12.0 @openai/codex@0.180.0-linux-x64 \
+              @github/copilot-linux-x64@1.0.129 @opencode/cli-linux-x64@2.6.7 \
+              @anthropic-ai/claude-code-linux-x64@2.1.358
+      - name: Run native workers with loopback only, simulated providers and no accounts
+        run: |
+          docker run --rm --init --network none --cap-drop ALL --security-opt no-new-privileges --user node \
+            -v "$RUNNER_TEMP/workers/node_modules:/workers/node_modules:ro" \
+            -v "$GITHUB_WORKSPACE/supervisors:/supervisors:ro" -w /supervisors "$IMAGE" bash -eu -c '
+              mod=/workers/node_modules
+              export PI_PACKAGE=$mod/@earendil-works/pi-coding-agent
+              export CODEX_BIN=$mod/@openai/codex/vendor/x86_64-unknown-linux-musl/bin/codex
+              export COPILOT_BIN=$mod/@github/copilot-linux-x64/copilot
+              export OPENCODE_BIN=$mod/@opencode/cli-linux-x64/bin/opencode
+              export CLAUDE_BIN=$mod/@anthropic-ai/claude-code-linux-x64/claude
+              node --test --test-concurrency=1 platform.test.ts next-shift-*/tests/{launch,live,qualify}.ts
+            '

@@ -8,8 +8,8 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { isolate, temporary } from "../../platform.ts";
 
-assert.equal(process.platform, "darwin", "Requires the macOS sandbox");
 assert.ok(process.env.PI_PACKAGE, "Set PI_PACKAGE to the pi-coding-agent package directory");
 const pi = realpathSync(process.env.PI_PACKAGE);
 assert.equal(JSON.parse(readFileSync(join(pi, "package.json"), "utf8")).version, "1.12.0");
@@ -197,7 +197,7 @@ function inspect(scenario: string, root: string, diagnostics: string) {
 }
 
 async function run(scenario: string) {
-  const root = mkdtempSync("/private/tmp/shift-");
+  const root = mkdtempSync(temporary + "/shift-");
   const active = join(root, "active");
   const fixture = join(root, "test");
   try {
@@ -237,9 +237,8 @@ async function run(scenario: string) {
       (allow file-read-metadata (subpath "/Users"))
       (allow file-read* (subpath ${JSON.stringify(join(pi, "../.."))}))
       (deny file-write*)(allow file-write* (subpath "${root}") (literal "/dev/null"))`;
-    const parent = spawn("/usr/bin/sandbox-exec", [
-      "-p", profile, process.execPath, join(fixture, "parent.ts"),
-    ], {
+    const [program, prefix] = isolate(profile, { children: [], read: [join(pi, "../..")], write: [root] }, process.execPath);
+    const parent = spawn(program, [...prefix, join(fixture, "parent.ts")], {
       cwd: root, stdio: ["ignore", "pipe", "pipe"], detached: true,
       env: {
         HOME: root, TMPDIR: root, PI_CODING_AGENT_DIR: agent, PI_SKIP_VERSION_CHECK: "1",

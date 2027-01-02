@@ -3,21 +3,25 @@ import { spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
-  copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { platformFiles, temporary } from "../../platform.ts";
 
 assert(process.env.COPILOT_BIN);
 const source = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(path, "utf8");
 
 function setup(t: TestContext, scenario = "repair") {
-  const host = mkdtempSync("/private/tmp/copilot-host-");
-  const root = "/private/tmp/copilot-run-" + randomUUID();
+  const base = mkdtempSync(temporary + "/copilot-host-");
+  const host = join(base, "host");
+  mkdirSync(host);
+  for (const file of platformFiles) copyFileSync(file, join(base, basename(file)));
+  const root = temporary + "/copilot-run-" + randomUUID();
   t.after(() => {
-    rmSync(host, { recursive: true });
+    rmSync(base, { recursive: true });
     rmSync(root, { recursive: true, force: true });
   });
   const auth = join(host, "auth.json");
@@ -31,10 +35,10 @@ function setup(t: TestContext, scenario = "repair") {
   writeFileSync(join(host, "subscription.ts"), read(join(source, "tests/transport.mjs")) + read(join(source, "subscription.ts")));
   // Disable the OS network grant in the disposable host, independently of the simulated fetch.
   const entry = join(host, "live.ts");
-  const script = read(join(source, "live.ts")).replace("reader && access.live ? '(allow network-outbound", "false ? '(allow network-outbound")
+  const script = read(join(source, "live.ts")).replace("const online = reader && access.live;", "const online = false;")
     .replace("env: { HOME:", `env: { SCENARIO: '${scenario}', HOME:`)
     .replace("[transport, mode, auth]", '[transport, mode, auth, admissions > 1 ? "retried" : "first"]');
-  assert.match(script, /false \? '\(allow network-outbound/);
+  assert.match(script, /const online = false;/);
   writeFileSync(entry, script);
   const env = { CODEX_AUTH: auth, COPILOT_BIN: process.env.COPILOT_BIN };
   const task = { mode: "copilot-live", deadline, requests: 5, files: { "cap.mjs": "export default n => n;" },

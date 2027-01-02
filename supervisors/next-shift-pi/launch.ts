@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { prepareShift } from "./supervisor.ts";
+import { isolate, platformFiles, temporary, validRoot } from "../platform.ts";
 
 const usage = "Usage: PI_PACKAGE=/trusted/pi node launch.ts check DIR < task.json\n" +
   "       PI_PACKAGE=/trusted/pi node launch.ts run DIR SHA256 < task.json";
@@ -51,9 +52,9 @@ async function main() {
   if (args.length === 1 && args[0] === "--help") return console.log(usage);
   const [command, directory, approved] = args;
   if (!(command === "check" && args.length === 2 || command === "run" && args.length === 3)) throw new Error(usage);
-  if (process.platform !== "darwin" || !process.version.startsWith("v26.") || !process.execve ||
-      !existsSync("/usr/bin/sandbox-exec") || !process.env.PI_PACKAGE) throw new Error("Requires macOS, Node 26 and PI_PACKAGE");
-  if (!/^\/private\/tmp\/[\w.-]+$/.test(directory) || existsSync(directory)) throw new Error("Use a new directory under /private/tmp");
+  if (!validRoot(directory) || existsSync(directory)) throw new Error("Use a new directory under " + temporary);
+  if (!process.version.startsWith("v26.") || !process.execve || !process.env.PI_PACKAGE)
+    throw new Error("Requires Node 26 and PI_PACKAGE");
   const pi = realpathSync(process.env.PI_PACKAGE);
   const pkg: unknown = JSON.parse(readFileSync(join(pi, "package.json"), "utf8"));
   const cli = join(pi, "dist/bundle/cli.js");
@@ -62,7 +63,7 @@ async function main() {
     throw new Error("Requires the trusted Pi 1.12.0 package");
 
   // Replace this process rather than leave an unsupervised child behind. Preserve stdin, not the caller's environment.
-  if (command === "run" && process.env.SHIFT_OFFLINE_PARENT !== String(process.pid)) {
+  if (process.platform === "darwin" && command === "run" && process.env.SHIFT_OFFLINE_PARENT !== String(process.pid)) {
     const profile = `(version 1)(allow default)(deny network*)(deny file-write*)
       (allow file-write* (subpath "${directory}") (literal "/dev/null"))`;
     process.execve("/usr/bin/sandbox-exec", ["sandbox-exec", "-p", profile, process.execPath, import.meta.filename, ...args],
@@ -74,7 +75,7 @@ async function main() {
   const { files, editable } = shift;
   const extension = join(import.meta.dirname, "offline.ts");
   const worker = join(import.meta.dirname, "worker.ts");
-  const sources = [import.meta.filename, join(import.meta.dirname, "supervisor.ts"), extension, worker, cli];
+  const sources = [import.meta.filename, join(import.meta.dirname, "supervisor.ts"), extension, worker, cli, ...platformFiles];
   const digest = hash(JSON.stringify([directory, process.execPath, process.version, pi, hash(bytes),
     ...sources.map(path => hash(readFileSync(path)))]));
   if (command === "check") return console.log(digest);
@@ -104,6 +105,9 @@ async function main() {
           "--no-extensions", "--no-skills", "--no-themes", "--no-approve", "--no-session", "--no-prompt-templates",
           "--no-mcp", "--no-builtin-tools", "--tools", "repo_list,repo_read,repo_edit,repo_test", "--mode", "json", "--print"],
         env: { PATH: "/usr/bin:/bin" },
+        sandbox: process.platform === "linux"
+          ? isolate("", { read: [join(pi, "../.."), extension, worker], write: [cwd] }, process.execPath)
+          : undefined,
       };
     },
     async check(candidate) {

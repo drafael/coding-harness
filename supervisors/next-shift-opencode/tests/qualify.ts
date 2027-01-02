@@ -8,6 +8,7 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { temporary } from "../../platform.ts";
 import { runShift } from "../supervisor.ts";
 
 assert.ok(process.env.OPENCODE_BIN, "Set OPENCODE_BIN to the native OpenCode 2.6.7 executable");
@@ -21,7 +22,7 @@ const success = "awaiting review";
 type Shift = Parameters<typeof runShift>[0];
 
 function setup() {
-  const root = mkdtempSync("/private/tmp/next-shift-opencode-");
+  const root = mkdtempSync(temporary + "/next-shift-opencode-");
   const active = join(root, "active");
   mkdirSync(active);
   writeFileSync(join(active, "files.json"), JSON.stringify(files));

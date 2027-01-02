@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as pause } from "node:timers/promises";
+import { checkRoot, isolate } from "../platform.ts";
 
 type Files = Readonly<Record<string, string>>;
 type Provider = (request: unknown, signal: AbortSignal) => Promise<string | number>;
@@ -77,9 +78,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const root = realpathSync(shift.directory);
   const binary = realpathSync(shift.codex);
   // Only interpolate a private mkdtemp directory, never a repository path, in the sandbox profile.
-  const location = shift.subscription ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
-  if (process.platform !== "darwin" || !location.test(root) || (lstatSync(root).mode & 0o077))
-    throw new Error("Expected a private macOS temporary directory");
+  checkRoot(root, !!shift.subscription);
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests, shift.tools].every(
     (n) => Number.isSafeInteger(n) && n > 0)) throw new Error("Invalid limits");
   let files: Files = Object.freeze({ ...shift.files });
@@ -233,7 +232,9 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       if (!address || typeof address === "string") throw new Error("Missing loopback address");
       const sandbox = configure(cwd, root, address.port, model);
       if (!allowed()) return false;
-      const worker = spawn("/usr/bin/sandbox-exec", ["-p", sandbox, binary, "app-server", "--stdio"], {
+      const [program, prefix] = isolate(sandbox,
+        { gateway: address.port, write: [cwd] }, binary);
+      const worker = spawn(program, [...prefix, "app-server", "--stdio"], {
         cwd, detached: true, stdio: ["pipe", "pipe", "ignore"],
         env: { HOME: cwd, TMPDIR: cwd, CODEX_HOME: cwd, PATH: "/usr/bin:/bin", FIXTURE_KEY: key },
       });

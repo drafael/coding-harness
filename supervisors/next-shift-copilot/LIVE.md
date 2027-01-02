@@ -1,5 +1,7 @@
 # Run one live Copilot CLI assignment
 
+These instructions cover the qualified **macOS** route. [Linux setup and limits](../README.md) cover offline checks with synthetic credentials. Do not treat a Linux rehearsal as live-provider qualification.
+
 **Experimental.** Use [live.ts](live.ts) for one standalone `.mjs` default export that takes and returns a JSON value. GitHub Copilot CLI runs the Agent Client Protocol (ACP) session. It does not supply the model subscription.
 
 **`run` sends the approved task to GPT-6.2 Sol at medium effort and consumes ChatGPT subscription quota, not GitHub Copilot credits.** A digest or a passing preflight is not authorization. For a rehearsal without real credentials, use the [offline tests](README.md#run-the-offline-checks).
