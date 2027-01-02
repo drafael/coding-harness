@@ -11,12 +11,22 @@ Select by **worker**, not by where the owner typed `next-shift`. For example, a 
 | Worker | Directory | Bundled capability on macOS with Node.js 26 |
 |---|---|---|
 | Pi 1.12.0 | `next-shift-pi` | Live standalone JavaScript or focused Java/Maven repair via `live.ts` or scripted text rehearsal via `launch.ts` |
-| Codex CLI 0.180.0 | `next-shift-codex` | Offline App Server tests only |
+| Codex CLI 0.180.0 | `next-shift-codex` | Offline App Server tests. `live.ts` is for qualification only |
 | OpenCode 2.6.7 | `next-shift-opencode` | Offline managed-service tests only |
 | Claude Code 2.1.358 | `next-shift-claude` | Offline print-mode tests only |
 | GitHub Copilot CLI 1.0.129 | `next-shift-copilot` | Offline ACP tests only |
 
 Report the resolved location, worker version, supported mode and whether it meets the request. For Pi, require the selected launcher and `worker.ts`. Live execution also needs `sdk.ts` and `maven.ts`; rehearsals need `offline.ts`. Don't use `tests/qualify.ts` as a launcher, forward fixture traffic, install anything or inspect credentials. If a required component is missing, offer an attended alternative without starting it.
+
+## Qualify a live Codex assignment
+
+Report **Blocked** for unattended assignments. The first live trial did not establish a valid provider response. Only proceed for an explicitly authorized qualification.
+
+Require `live.ts` and `subscription.ts` in the trusted Codex supervisor directory. Read its `README.md` and `LIVE.md`. This route supports one standalone JavaScript default export with JSON inputs and outputs. Never forward offline fixture traffic.
+
+1. Agree on the surviving parent, pinned native executable, selected ChatGPT subscription, GPT-6.2 Sol at medium effort, outbound access, approved inputs, checks, limits, stop channel and delivery. Include preflight and live execution in the same approval.
+2. After approval, prepare the private `codex-live` JSON. Keep the control and hidden tests outside the worker snapshot. Use `live.ts check`, compare pins and run `live.ts preflight`. Require the expected defects, confirmed closure and zero provider dispatches. Recheck authority before `live.ts run` with the same bytes and digest.
+3. To stop, signal the launcher or rename the current phase’s `active` directory to `stop-requested`. Confirm shutdown. Require matching receipts, cumulative accounting, independent checks and fresh replay on the retained bytes before [delivery](delivery.md). Never recreate an interrupted run or switch workers to bypass a hold.
 
 ## Run a live Pi repair
 
