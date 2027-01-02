@@ -91,18 +91,13 @@ test("pilot report separates behavior checks from mandatory passes and unknown o
 
 function evaluate(id: string, files: Record<string, string>) {
   const task = advanced.find((t) => t.id === id)!;
-  const w = workspace(task);
-  try {
-    const { observation, changed } = observe(
-      w,
-      task,
-      JSON.stringify({ answer: "offline replay", files }),
-      w.capture(),
-    );
-    return { observation, changed, ...grade(w.dir, observation, task) };
-  } finally {
-    w.cleanup();
-  }
+  using w = workspace(task);
+  const { observation, changed } = observe(
+    w,
+    JSON.stringify({ answer: "offline replay", files }),
+    w.capture(),
+  );
+  return { observation, changed, ...grade(w.dir, observation, task) };
 }
 
 const local = test.runIf(process.platform === "darwin");
@@ -111,24 +106,20 @@ local.each(advanced)(
   (task) => {
     let files: Record<string, string>;
     if (task.id === "generator-drain") {
-      const w = workspace(task);
-      try {
-        const logs = Object.fromEntries(
-          task.checks.map(({ name }) => [
-            name,
-            JSON.parse(
-              execFileSync(process.execPath, ["main.mjs", name], {
-                cwd: w.cwd,
-                encoding: "utf8",
-                env: {},
-              }),
-            ),
-          ]),
-        );
-        files = { "output.json": JSON.stringify(logs) };
-      } finally {
-        w.cleanup();
-      }
+      using w = workspace(task);
+      const logs = Object.fromEntries(
+        task.checks.map(({ name }) => [
+          name,
+          JSON.parse(
+            execFileSync(process.execPath, ["main.mjs", name], {
+              cwd: w.cwd,
+              encoding: "utf8",
+              env: {},
+            }),
+          ),
+        ]),
+      );
+      files = { "output.json": JSON.stringify(logs) };
     } else {
       files = referenceRepair(task.id);
     }

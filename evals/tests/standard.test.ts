@@ -462,28 +462,19 @@ test.runIf(process.platform === "darwin").each(standard)(
     const source = impl?.toString().replace(/^[^(]+/, "export function solve");
     if (!trace) expect(source).toBeDefined();
     for (const valid of [true, false]) {
-      const w = workspace(task);
-      try {
-        const files = trace
-          ? { "output.json": JSON.stringify(valid ? trace.expected : []) }
-          : {
-              "solution.ts": valid ? source : "export function solve(){return null;}",
-            };
-        const { observation } = observe(
-          w,
-          task,
-          JSON.stringify({ answer: "example", files }),
-          w.capture(),
+      using w = workspace(task);
+      const files = trace
+        ? { "output.json": JSON.stringify(valid ? trace.expected : []) }
+        : {
+            "solution.ts": valid ? source : "export function solve(){return null;}",
+          };
+      const { observation } = observe(w, JSON.stringify({ answer: "example", files }), w.capture());
+      expect(observation.valid, observation.problem).toBe(true);
+      if (valid && !trace)
+        expect(observation.actual).toStrictEqual(
+          problems.find((p) => p.id === task.id)!.examples.map((e) => e[1]),
         );
-        expect(observation.valid, observation.problem).toBe(true);
-        if (valid && !trace)
-          expect(observation.actual).toStrictEqual(
-            problems.find((p) => p.id === task.id)!.examples.map((e) => e[1]),
-          );
-        expect(grade(w.dir, observation, task).grade).toBe(valid ? "passed" : "failed");
-      } finally {
-        w.cleanup();
-      }
+      expect(grade(w.dir, observation, task).grade).toBe(valid ? "passed" : "failed");
     }
   },
   15000,

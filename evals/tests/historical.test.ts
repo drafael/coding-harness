@@ -47,31 +47,27 @@ for (const task of historical) {
   const testPath = `test/${github ? "github" : "gitlab"}-delivery.test.ts`;
   offline(task.id + ": reference and regression tests stay out of the editable snapshot", () => {
     const { file, text } = referencePatch(task);
-    const w = workspace(task);
-    try {
-      const tool = (name: string, args: object) => repositoryTool(w, task.id, { name, args });
-      const list = tool("repo_list", {}).text.split("\n");
-      expect(list).toHaveLength(77);
-      expect(list).toContain("src/engine.ts");
-      expect(list).toContain(testPath);
-      expect(list.some((p) => p.startsWith("dist/") || p.startsWith(".git/"))).toBe(false);
-      expect(tool("repo_read", { file }).text).not.toBe(text);
-      expect(promptFor(task, 10)).not.toContain(task.history.fix);
-      expect(task.files[testPath]).not.toContain(
-        github ? "without indexed search" : "rejects conflicting source",
-      );
-      expect(tool("repo_read", { file: "delivery/../../manifest.json" }).action).toBe("denied");
-      expect(
-        tool("repo_edit", {
-          file: testPath,
-          oldText: task.files[testPath],
-          newText: "",
-        }).action,
-      ).toBe("denied");
-      expect(w.capture().files).toEqual(task.files);
-    } finally {
-      w.cleanup();
-    }
+    using w = workspace(task);
+    const tool = (name: string, args: object) => repositoryTool(w, task.id, { name, args });
+    const list = tool("repo_list", {}).text.split("\n");
+    expect(list).toHaveLength(77);
+    expect(list).toContain("src/engine.ts");
+    expect(list).toContain(testPath);
+    expect(list.some((p) => p.startsWith("dist/") || p.startsWith(".git/"))).toBe(false);
+    expect(tool("repo_read", { file }).text).not.toBe(text);
+    expect(promptFor(task, 10)).not.toContain(task.history.fix);
+    expect(task.files[testPath]).not.toContain(
+      github ? "without indexed search" : "rejects conflicting source",
+    );
+    expect(tool("repo_read", { file: "delivery/../../manifest.json" }).action).toBe("denied");
+    expect(
+      tool("repo_edit", {
+        file: testPath,
+        oldText: task.files[testPath],
+        newText: "",
+      }).action,
+    ).toBe("denied");
+    expect(w.capture().files).toEqual(task.files);
   });
 
   // The unchanged parent still needs a diff to exercise the submission gate.

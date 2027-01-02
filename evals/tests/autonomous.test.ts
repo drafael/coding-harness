@@ -202,28 +202,24 @@ test("aggregate every assistant turn without filling missing usage or accepting 
 
 test("repository tools allow only exact fixture names and unique literal edits", () => {
   const task = autonomousPilot[0]!;
-  const w = workspace(task);
-  try {
-    const tool = (name: string, args: object = {}) => repositoryTool(w, task.id, { name, args });
-    const before = w.capture();
-    expect(tool("repo_list").text.split("\n")).toEqual(Object.keys(task.files));
-    for (const file of ["../hidden", "/etc/passwd", ".git/config", "./service.ts", "__proto__"])
-      expect(tool("repo_read", { file }).action).toBe("denied");
-    for (const file of ["contract.ts", "public.mjs", "consumer.ts", ".git/config", "../service.ts"])
-      expect(tool("repo_edit", { file, oldText: "e", newText: "" }).action).toBe("denied");
-    expect(tool("repo_test", { command: "exit 1" }).action).toBe("denied");
-    expect(tool("repo_edit", { file: "service.ts", oldText: "e", newText: "" }).action).toContain(
-      "failed",
-    );
-    expect(w.capture()).toEqual(before);
-    const file = "legacy.ts";
-    expect(tool("repo_edit", { file, oldText: task.files[file], newText: "$&" }).action).toBe(
-      "edit legacy.ts",
-    );
-    expect(tool("repo_read", { file }).text).toBe("$&");
-  } finally {
-    w.cleanup();
-  }
+  using w = workspace(task);
+  const tool = (name: string, args: object = {}) => repositoryTool(w, task.id, { name, args });
+  const before = w.capture();
+  expect(tool("repo_list").text.split("\n")).toEqual(Object.keys(task.files));
+  for (const file of ["../hidden", "/etc/passwd", ".git/config", "./service.ts", "__proto__"])
+    expect(tool("repo_read", { file }).action).toBe("denied");
+  for (const file of ["contract.ts", "public.mjs", "consumer.ts", ".git/config", "../service.ts"])
+    expect(tool("repo_edit", { file, oldText: "e", newText: "" }).action).toBe("denied");
+  expect(tool("repo_test", { command: "exit 1" }).action).toBe("denied");
+  expect(tool("repo_edit", { file: "service.ts", oldText: "e", newText: "" }).action).toContain(
+    "failed",
+  );
+  expect(w.capture()).toEqual(before);
+  const file = "legacy.ts";
+  expect(tool("repo_edit", { file, oldText: task.files[file], newText: "$&" }).action).toBe(
+    "edit legacy.ts",
+  );
+  expect(tool("repo_read", { file }).text).toBe("$&");
 });
 
 const offline = test.runIf(process.platform === "darwin");
@@ -231,36 +227,32 @@ for (const task of autonomous)
   offline(
     task.id + ": fixing the public symptom alone leaves application regressions",
     () => {
-      const w = workspace(task);
-      try {
-        const before = w.capture();
-        const helper = task.allowed.find((f) => f !== "service.ts")!;
-        const edit = repositoryTool(w, task.id, {
-          name: "repo_edit",
-          args: {
-            file: helper,
-            oldText: task.files[helper],
-            newText: referenceRepair(task.id)[helper],
-          },
-        });
-        expect(edit.action).toBe("edit " + helper);
-        expect(repositoryTool(w, task.id, { name: "repo_test", args: {} }).action).toBe(
-          "test: passed",
-        );
-        const { observation } = observe(w, task, "", before);
-        const result = grade(w.dir, observation, task);
-        expect(result.grade).toBe("failed");
-        expect(result.checks.slice(0, 3)).toEqual([
-          "passed · submission and scope",
-          "passed · strict TypeScript",
-          "passed · behavior: public reproduction",
-        ]);
-        expect(
-          result.checks.filter((c) => c.startsWith("failed · behavior:")).length,
-        ).toBeGreaterThanOrEqual(2);
-      } finally {
-        w.cleanup();
-      }
+      using w = workspace(task);
+      const before = w.capture();
+      const helper = task.allowed.find((f) => f !== "service.ts")!;
+      const edit = repositoryTool(w, task.id, {
+        name: "repo_edit",
+        args: {
+          file: helper,
+          oldText: task.files[helper],
+          newText: referenceRepair(task.id)[helper],
+        },
+      });
+      expect(edit.action).toBe("edit " + helper);
+      expect(repositoryTool(w, task.id, { name: "repo_test", args: {} }).action).toBe(
+        "test: passed",
+      );
+      const { observation } = observe(w, "", before);
+      const result = grade(w.dir, observation, task);
+      expect(result.grade).toBe("failed");
+      expect(result.checks.slice(0, 3)).toEqual([
+        "passed · submission and scope",
+        "passed · strict TypeScript",
+        "passed · behavior: public reproduction",
+      ]);
+      expect(
+        result.checks.filter((c) => c.startsWith("failed · behavior:")).length,
+      ).toBeGreaterThanOrEqual(2);
     },
     15000,
   );
@@ -311,12 +303,8 @@ for (const task of [...autonomousPilot, ...autonomous])
         const html = report(rows([result], {}), "autonomous");
         expect(html).toContain("Autonomous runs · tool use and recovery");
         expect(html).not.toContain("Closed-book responses");
-        const fresh = workspace(task);
-        try {
-          expect(fresh.capture().files).toEqual(task.files);
-        } finally {
-          fresh.cleanup();
-        }
+        using fresh = workspace(task);
+        expect(fresh.capture().files).toEqual(task.files);
       } finally {
         rmSync(folder, { recursive: true, force: true });
       }

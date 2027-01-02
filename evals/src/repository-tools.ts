@@ -24,7 +24,7 @@ function applyReference(cwd: string, task: HistoryTask) {
 }
 
 function verifyRevision(work: Workspace, task: HistoryTask, revision: "baseline" | "reference") {
-  const { errors, cwd } = compile(work, task);
+  const { errors, cwd } = compile(work);
   if (errors) throw Error(task.id + " compiler preflight: " + errors);
   for (const check of task.checks) {
     const value = execute(cwd, check.driver, { nodeTest: true });
@@ -36,14 +36,10 @@ function verifyRevision(work: Workspace, task: HistoryTask, revision: "baseline"
 
 export function verifyHistory(tasks: typeof historical | typeof upstream) {
   for (const task of tasks) {
-    const work = workspace(task);
-    try {
-      verifyRevision(work, task, "baseline");
-      applyReference(work.cwd, task);
-      verifyRevision(work, task, "reference");
-    } finally {
-      work.cleanup();
-    }
+    using work = workspace(task);
+    verifyRevision(work, task, "baseline");
+    applyReference(work.cwd, task);
+    verifyRevision(work, task, "reference");
   }
 }
 
@@ -92,7 +88,7 @@ function publicHistoryFailures(cwd: string, task: RepositoryTask) {
 }
 
 function runPublicChecks(w: Workspace, task: RepositoryTask) {
-  const { errors, cwd } = compile(w, task);
+  const { errors, cwd } = compile(w);
   if (errors) return { action: "test: type error", text: errors };
   if (task.history) {
     const failures = publicHistoryFailures(cwd, task);

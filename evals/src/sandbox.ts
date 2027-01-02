@@ -69,7 +69,7 @@ function compilerArgs(task: Task, output: string | undefined) {
 }
 
 // The pinned TypeScript 7 package ships a native compiler beside its library declarations.
-export function compile({ cwd, dir }: Workspace, task: Task) {
+export function compile({ cwd, dir, task }: Workspace) {
   // Upstream packages use non-erasable TS. Only the native compiler may
   // write to this fresh sibling; candidate JS gets read-only access to it.
   const output = task.history?.repository ? mkdtempSync(join(dir, "compiled-")) : undefined;

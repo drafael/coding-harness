@@ -51,10 +51,10 @@ function submissionFiles(task: Task, reply: string, before: Snapshot, current: S
 
 function observeScenarios(
   w: Workspace,
-  task: Task,
   checks: NonNullable<Task["checks"]>,
   build: ReturnType<typeof compile> | undefined,
 ) {
+  const { task } = w;
   if (task.kind === "trace") {
     const logs = z
       .record(z.string(), z.unknown())
@@ -87,10 +87,10 @@ function observeSolution(w: Workspace, problem: (typeof problems)[number]) {
 
 function applyAndObserve(
   w: Workspace,
-  task: Task,
   submitted: Record<string, string>,
   build: ReturnType<typeof compile> | undefined,
 ): unknown {
+  const { task } = w;
   const read = (name: string) => readFileSync(join(w.cwd, name), "utf8");
   const run = (source: string) => execute(w.cwd, source);
   const testPrice = (cents: number, qty: number) =>
@@ -114,7 +114,7 @@ function applyAndObserve(
   if (!task.autonomous) {
     for (const [file, text] of Object.entries(submitted)) writeFileSync(join(w.cwd, file), text);
   }
-  if (task.checks) return observeScenarios(w, task, task.checks, build);
+  if (task.checks) return observeScenarios(w, task.checks, build);
   if (task.kind === "implementation") {
     const solution = problems.find((p) => p.id === task.id);
     if (!solution) throw Error("Missing test vectors: " + task.id);
@@ -151,13 +151,14 @@ function applyAndObserve(
   }
 }
 
-export function observe(w: Workspace, task: Task, reply: string, before: Snapshot) {
+export function observe(w: Workspace, reply: string, before: Snapshot) {
+  const { task } = w;
   let actual: unknown = null;
   let problem = "";
-  const build = task.history?.repository ? compile(w, task) : undefined;
+  const build = task.history?.repository ? compile(w) : undefined;
   try {
     const submitted = submissionFiles(task, reply, before, w.capture());
-    if (submitted) actual = applyAndObserve(w, task, submitted, build);
+    if (submitted) actual = applyAndObserve(w, submitted, build);
     else if (task.id === "probe") actual = reply.trim();
   } catch (e) {
     if (e instanceof CandidateError) problem = e.message;
@@ -178,7 +179,7 @@ export function observe(w: Workspace, task: Task, reply: string, before: Snapsho
           compiled:
             !changed.some((file) =>
               addedSuppression(before.files[file] ?? "", after.files[file] ?? ""),
-            ) && !(build ?? compile(w, task)).errors,
+            ) && !(build ?? compile(w)).errors,
         }
       : {}),
     problem,

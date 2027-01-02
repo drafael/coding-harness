@@ -26,30 +26,27 @@ export function preflight(hosts: Harness[], suite?: Options["suite"]) {
   isolationCheck(fixtures.find((task) => task.kind === "repair"));
   if (suite === "historical" || suite === "upstream") verifyHistory(suites[suite]);
   const task = fixtures.find((t) => t.autonomous) ?? probe;
-  for (const h of hosts) {
-    const w = workspace(task);
-    try {
-      checkClient(
-        {
-          harness: h,
-          provider: providerFor(h),
-          effort: "high",
-          task: task.id,
-          ...(task.autonomous ? { turns: 1 } : {}),
-          model: "gpt-6-luna",
-          profile: "controlled",
-          repeat: 1,
-          id: randomUUID(),
-        },
-        w,
-      );
-      if (
-        suite === "autonomous" &&
-        repositoryTool(w, task.id, { name: "repo_test", args: {} }).action !== "test: failed"
-      )
-        throw Error("Expected the unchanged public reproduction to fail");
-    } finally {
-      w.cleanup();
+  for (const harness of hosts) {
+    using work = workspace(task);
+    checkClient(
+      {
+        harness,
+        provider: providerFor(harness),
+        effort: "high",
+        task: task.id,
+        ...(task.autonomous ? { turns: 1 } : {}),
+        model: "gpt-6-luna",
+        profile: "controlled",
+        repeat: 1,
+        id: randomUUID(),
+      },
+      work,
+    );
+    if (
+      suite === "autonomous" &&
+      repositoryTool(work, task.id, { name: "repo_test", args: {} }).action !== "test: failed"
+    ) {
+      throw new Error("Expected the unchanged public reproduction to fail");
     }
   }
 }
@@ -68,7 +65,7 @@ function evaluateSubmission(
   if (!completed && !task.autonomous) return;
   let evaluation: ReturnType<typeof observe> | undefined;
   try {
-    if (completed) evaluation = observe(work, task, result.observed.answer, before);
+    if (completed) evaluation = observe(work, result.observed.answer, before);
   } finally {
     const after = evaluation?.after ?? work.capture();
     result.changed =
@@ -100,7 +97,7 @@ export async function attempt(
     checks: [],
     changed: [],
   };
-  const work = workspace(task);
+  using work = workspace(task);
   try {
     const before = work.capture();
     if (!!task.autonomous !== !!trial.turns) throw Error("Trial mode does not match task");
@@ -118,8 +115,6 @@ export async function attempt(
     result.checks.push(
       "Evaluation error: " + redact(e instanceof Error ? e.message : "unknown").slice(0, 250),
     );
-  } finally {
-    work.cleanup();
   }
   return result;
 }

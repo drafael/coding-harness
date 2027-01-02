@@ -67,15 +67,14 @@ export function workspace(task: Task) {
       );
       set(15);
       git("add", "settings.ini");
-      for (const [file, body] of Object.entries(task.files)) writeFileSync(join(cwd, file), body);
-    } else {
-      for (const [file, body] of Object.entries(task.files)) {
-        const path = join(cwd, file);
-        mkdirSync(dirname(path), { recursive: true });
-        writeFileSync(path, body);
-      }
-      git("add", ".");
     }
+    for (const [file, body] of Object.entries(task.files)) {
+      const path = join(cwd, file);
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, body);
+    }
+    // The preserve task starts with deliberately different index and working copies.
+    if (task.id !== "preserve") git("add", ".");
     function capture() {
       return {
         files: captureFiles(cwd, Boolean(task.history)),
@@ -83,7 +82,7 @@ export function workspace(task: Task) {
         untracked: git("ls-files", "--others"),
       };
     }
-    return { dir, cwd, capture, cleanup, task };
+    return { dir, cwd, capture, task, [Symbol.dispose]: cleanup };
   } catch (e) {
     cleanup();
     throw e;
@@ -93,15 +92,12 @@ export type Workspace = ReturnType<typeof workspace>;
 
 export function isolationCheck(task?: Task) {
   if (task) {
-    const compiler = workspace(task);
-    try {
-      if (compile(compiler, task).errors)
-        throw Error("Compiler rejected the unchanged pilot fixture");
-    } finally {
-      compiler.cleanup();
+    using compiler = workspace(task);
+    if (compile(compiler).errors) {
+      throw new Error("Compiler rejected the unchanged pilot fixture");
     }
   }
-  const w = workspace({
+  using w = workspace({
     files: { ok: "1" },
     kind: "probe",
     id: "canary",
@@ -110,21 +106,17 @@ export function isolationCheck(task?: Task) {
     rubric: "",
     allowed: [],
   });
-  try {
-    const hidden = join(w.dir, "hidden");
-    writeFileSync(hidden, "2");
-    const src = script("executors/isolation.mjs", {
-      HIDDEN: JSON.stringify(hidden),
-      PACKAGE: JSON.stringify(realpathSync("package.json")),
-    });
-    for (const canary of [true, false]) {
-      const ok = z
-        .array(z.literal(true))
-        .length(5)
-        .safeParse(execute(w.cwd, src, { canary }));
-      if (!ok.success) throw Error("Executor isolation checks failed");
-    }
-  } finally {
-    w.cleanup();
+  const hidden = join(w.dir, "hidden");
+  writeFileSync(hidden, "2");
+  const src = script("executors/isolation.mjs", {
+    HIDDEN: JSON.stringify(hidden),
+    PACKAGE: JSON.stringify(realpathSync("package.json")),
+  });
+  for (const canary of [true, false]) {
+    const ok = z
+      .array(z.literal(true))
+      .length(5)
+      .safeParse(execute(w.cwd, src, { canary }));
+    if (!ok.success) throw Error("Executor isolation checks failed");
   }
 }
