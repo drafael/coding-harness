@@ -2,7 +2,7 @@
 
 This optional supervisor runs one bounded task through the native Codex App Server. A trusted Node.js parent owns the files, request budget, stop decision and verification. If the worker disappears, the parent can start one replacement from the last confirmed file contents.
 
-**Live qualification is incomplete.** The [experimental subscription launcher](LIVE.md) is for explicitly approved qualification only. For offline tests, use synthetic data only. Passing those tests does not qualify a live account, an untrusted project or an unattended host. The [portable skill](../../skills/next-shift/SKILL.md) neither requires nor starts this supervisor.
+The [experimental subscription launcher](LIVE.md) completed one live standalone JavaScript assignment on macOS. Recheck the installation, approved subscription and task controls before each run. For offline tests, use synthetic data only. Passing those tests does not qualify a live account, an untrusted project or an unattended host. The [portable skill](../../skills/next-shift/SKILL.md) neither requires nor starts this supervisor.
 
 ## Run the offline checks
 
@@ -14,7 +14,7 @@ From this directory, run:
 CODEX_BIN=/absolute/path/to/bin/codex node --test --test-concurrency=1 tests/qualify.ts tests/live.ts
 ```
 
-Expect 42 [supervisor tests](tests/qualify.ts) and 14 [launcher tests](tests/live.ts). Both drivers create disposable directories under `/private/tmp`. Each worker has a private home and can connect only to the fixture's loopback port. The parent does not pass through your environment or use a real API key. No sign-in or package installation is required.
+Expect 42 [supervisor tests](tests/qualify.ts) and 20 [launcher tests](tests/live.ts). Both drivers create disposable directories under `/private/tmp`. Each worker has a private home and can connect only to the fixture's loopback port. The parent does not pass through your environment or use a real API key. No sign-in or package installation is required.
 
 The tests kill real workers and exercise Codex with scripted Responses events. The session-loss case injects a `thread/closed` notification into a real connection. It tests the parent's reaction, not every cause of session loss. The supervisor suite compares text files. The launcher suite also executes synthetic JavaScript candidates in fresh, network-disabled processes.
 

@@ -40,16 +40,21 @@ globalThis.fetch = async (url, init) => {
     type: "message", role: "assistant", id: "msg_final", status: "completed",
     content: [{ type: "output_text", text: "Fixed.", annotations: [] }],
   };
+  const model = scenario === "untyped-no-model" ? undefined : scenario === "mismatch" ? "other" : body.model;
   const events = [
-    { type: "response.created", response: { id, output: [], status: "in_progress" } },
+    { type: "response.created", response: { id: scenario === "untyped-crossed" ? "other" : id, output: [], status: "in_progress" } },
     { type: "response.output_item.done", item, output_index: 0 },
-    { type: "response.completed", response: { id, output: [item], status: "completed", model: scenario === "mismatch" ? "other" : body.model,
+    { type: "response.completed", response: { id, output: [item], status: "completed", model,
       usage: { input_tokens: 20, input_tokens_details: { cached_tokens: 3 }, output_tokens: 2, total_tokens: 22 } } },
   ];
   if (scenario === "truncated") events.pop();
   if (scenario === "invalid") return new Response("data: private-case\n\n", {
     headers: { "content-type": "text/event-stream" },
   });
-  return new Response(events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""),
-    { headers: { "content-type": "text/event-stream" } });
+  if (scenario === "untyped-orphan") events.shift();
+  const stream = events.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join("");
+  // Response(string) would automatically supply text/plain.
+  if (scenario === "untyped-prefix") return new Response(Buffer.from("private-case\n" + stream));
+  if (scenario?.startsWith("untyped")) return new Response(Buffer.from(stream));
+  return new Response(stream, { headers: { "content-type": scenario === "plain" ? "text/plain" : "text/event-stream" } });
 };
