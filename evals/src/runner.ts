@@ -1,10 +1,8 @@
 import { appendFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { randomUUID } from "node:crypto";
 import { checkClient, type prepareClient } from "./adapters.js";
 import { probe, promptFor } from "./cases.js";
 import {
-  providerFor,
   result as resultSchema,
   empty,
   root,
@@ -28,20 +26,7 @@ export function preflight(hosts: Harness[], suite?: Options["suite"]) {
   const task = fixtures.find((t) => t.autonomous) ?? probe;
   for (const harness of hosts) {
     using work = workspace(task);
-    checkClient(
-      {
-        harness,
-        provider: providerFor(harness),
-        effort: "high",
-        task: task.id,
-        ...(task.autonomous ? { turns: 1 } : {}),
-        model: "gpt-6-luna",
-        profile: "controlled",
-        repeat: 1,
-        id: randomUUID(),
-      },
-      work,
-    );
+    checkClient(harness, work);
     if (
       suite === "autonomous" &&
       repositoryTool(work, task.id, { name: "repo_test", args: {} }).action !== "test: failed"

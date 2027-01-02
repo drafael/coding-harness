@@ -115,126 +115,125 @@ export function inspect(h: Harness, autonomous = false) {
 
 // These trusted clients can authenticate. No candidate shell, MCP, plugins or delegated tools.
 // Only the named CLI executable can start. Generated source never runs inside this boundary.
-function invocation(
-  t: Trial,
-  w: Workspace,
-  { exe, cli }: ReturnType<typeof resolveClient>,
+function clientSandbox(
+  harness: Harness,
+  work: Workspace,
+  exe: string,
+  turns: number | undefined,
   bridgeSource: string,
 ) {
-  const pi = t.harness === "pi";
+  const pi = harness === "pi";
   const config = pi ? piDir : codexDir;
   const q = (p: string) => JSON.stringify(p);
-  const policy = `(version 1)(allow default)
- (deny process-exec)(allow process-exec (literal ${q(exe)}))
+  const policy = (executable: string) => `(version 1)(allow default)
+ (deny process-exec)(allow process-exec (literal ${q(executable)}))
  (deny file-read* (subpath "/Users") (subpath "/Volumes") (subpath "/private/var/folders") (subpath "/private/tmp"))
  (allow file-read-metadata (subpath "/private/var/folders") (subpath "/Users"))
- (allow file-read* (subpath ${q(w.dir)}) (subpath ${q(config)}) ${pi ? "" : "(subpath " + q(dirname(exe)) + ")"})
- (deny file-write*)(allow file-write* (subpath ${q(w.dir)}) (literal "/dev/null") (subpath ${q(config)}))
- (deny file-write* (subpath ${q(w.cwd)}))`;
-  const bridge = join(w.dir, "pi-tools.mjs");
-  if (t.turns) {
-    if (!pi) throw Error("Autonomous tools require Pi");
+ (allow file-read* (subpath ${q(work.dir)}) (subpath ${q(config)}) ${pi ? "" : "(subpath " + q(dirname(exe)) + ")"})
+ (deny file-write*)(allow file-write* (subpath ${q(work.dir)}) (literal "/dev/null") (subpath ${q(config)}))
+ (deny file-write* (subpath ${q(work.cwd)}))`;
+  const bridge = join(work.dir, "pi-tools.mjs");
+  if (turns) {
+    if (!pi) throw new Error("Autonomous tools require Pi");
     writeFileSync(bridge, bridgeSource, { flag: "wx" });
   }
   const env = {
-    ...(t.turns ? { HARNESS_TURNS: String(t.turns) } : {}),
-    HOME: w.dir,
-    TMPDIR: w.dir,
+    ...(turns ? { HARNESS_TURNS: String(turns) } : {}),
+    HOME: work.dir,
+    TMPDIR: work.dir,
     LANG: "en_US.UTF-8",
     PATH: "/usr/bin:/bin:/opt/homebrew/bin",
     CODEX_HOME: codexDir,
     PI_CODING_AGENT_DIR: piDir,
     NO_COLOR: "1",
   };
-  const args = pi
-    ? [
-        ...cli,
-        "--offline",
-        ...(t.turns
-          ? ["--no-builtin-tools", "--tools", toolNames.join(","), "--extension", bridge]
-          : ["--no-tools"]),
-        "--no-extensions",
-        "--no-skills",
-        "--no-context-files",
-        "--no-mcp",
-        "--no-prompt-templates",
-        "--no-themes",
-        "--no-approve",
-        "--no-session",
-        "--mode",
-        "json",
-        "--print",
-        "--provider",
-        t.provider,
-        "--model",
-        t.model,
-        "--thinking",
-        t.effort,
-      ]
-    : [
-        "exec",
-        "--json",
-        "--ephemeral",
-        "--ignore-user-config",
-        "--ignore-rules",
-        "--no-subagents",
-        "--sandbox",
-        "read-only",
-        "--model",
-        t.model,
-        "-c",
-        `model_reasoning_effort="${t.effort}"`,
-        "-c",
-        'web_search="disabled"',
-        "-c",
-        'model_provider="openai"',
-        ...[
-          "shell_tool",
-          "unified_exec",
-          "multi_agent",
-          "plugins",
-          "hooks",
-          "view_image",
-          "image_generation",
-          "code_mode_host",
-          "shell_snapshot",
-        ].flatMap((x) => ["--disable", x]),
-        "--enable",
-        "skip_host_skill_discovery",
-        "-",
-      ];
-  return { env, argv: ["-p", policy, exe, ...args] };
+  // The probe changes only the executable, not the client's file grants.
+  const command = (executable: string, ...args: string[]) => [
+    "-p",
+    policy(executable),
+    executable,
+    ...args,
+  ];
+  return { env, bridge, command };
 }
 
-export function checkClient(t: Trial, w: Workspace) {
-  const command = resolveClient(t.harness);
-  const { env, argv } = invocation(
-    t,
-    w,
-    command,
-    t.turns ? readFileSync("dist/pi-tools.js", "utf8") : "",
-  );
-  // Exercise the same file rules with a trusted probe; only substitute the probe executable.
-  const testPolicy = argv[1]!.replace(
-    "(allow process-exec (literal " + JSON.stringify(argv[2]) + "))",
-    "(allow process-exec (literal " + JSON.stringify(process.execPath) + "))",
+function clientArgs({ harness, model, provider, effort, turns }: Trial, bridge: string) {
+  if (harness === "pi") {
+    return [
+      "--offline",
+      ...(turns
+        ? ["--no-builtin-tools", "--tools", toolNames.join(","), "--extension", bridge]
+        : ["--no-tools"]),
+      "--no-extensions",
+      "--no-skills",
+      "--no-context-files",
+      "--no-mcp",
+      "--no-prompt-templates",
+      "--no-themes",
+      "--no-approve",
+      "--no-session",
+      "--mode",
+      "json",
+      "--print",
+      "--provider",
+      provider,
+      "--model",
+      model,
+      "--thinking",
+      effort,
+    ];
+  }
+  return [
+    "exec",
+    "--json",
+    "--ephemeral",
+    "--ignore-user-config",
+    "--ignore-rules",
+    "--no-subagents",
+    "--sandbox",
+    "read-only",
+    "--model",
+    model,
+    "-c",
+    `model_reasoning_effort="${effort}"`,
+    "-c",
+    'web_search="disabled"',
+    "-c",
+    'model_provider="openai"',
+    ...[
+      "shell_tool",
+      "unified_exec",
+      "multi_agent",
+      "plugins",
+      "hooks",
+      "view_image",
+      "image_generation",
+      "code_mode_host",
+      "shell_snapshot",
+    ].flatMap((x) => ["--disable", x]),
+    "--enable",
+    "skip_host_skill_discovery",
+    "-",
+  ];
+}
+
+export function checkClient(harness: Harness, work: Workspace) {
+  const { exe, cli } = resolveClient(harness);
+  const turns = work.task.autonomous ? 1 : undefined;
+  const { env, command } = clientSandbox(
+    harness,
+    work,
+    exe,
+    turns,
+    turns ? readFileSync("dist/pi-tools.js", "utf8") : "",
   );
   const code = script("executors/client.cjs", {
     GRADER: JSON.stringify(realpathSync("grader/acceptance.test.ts")),
   });
-  execFileSync("/usr/bin/sandbox-exec", ["-p", testPolicy, process.execPath, "-e", code], {
-    cwd: w.cwd,
-    env,
-    timeout: 10000,
-  });
-  const flags = [...command.cli, "--version"];
-  const v = execFileSync("/usr/bin/sandbox-exec", [...argv.slice(0, 3), ...flags], {
-    cwd: w.cwd,
-    env,
-    encoding: "utf8",
-    timeout: 10000,
-  });
-  if (!v.trim()) throw Error("Sandboxed CLI failed to start");
+  const options = { cwd: work.cwd, env, timeout: 10000, encoding: "utf8" } as const;
+  execFileSync("/usr/bin/sandbox-exec", command(process.execPath, "-e", code), options);
+  const version = execFileSync("/usr/bin/sandbox-exec", command(exe, ...cli, "--version"), options);
+  if (!version.trim()) throw new Error("Sandboxed CLI failed to start");
 }
 
 export function prepareClient(harness: Harness, identity: string, bridgeSource: string) {
@@ -245,22 +244,24 @@ export function prepareClient(harness: Harness, identity: string, bridgeSource: 
 }
 
 async function runClient(
-  command: ReturnType<typeof resolveClient>,
+  { exe, cli }: ReturnType<typeof resolveClient>,
   bridgeSource: string,
-  t: Trial,
-  w: Workspace,
+  trial: Trial,
+  work: Workspace,
   prompt: string,
   seconds: number,
   signal: AbortSignal,
 ): Promise<Telemetry> {
-  const { env, argv } = invocation(t, w, command, bridgeSource);
-  const parser = stream(t.harness, !!t.turns);
+  const { harness, turns } = trial;
+  const { env, bridge, command } = clientSandbox(harness, work, exe, turns, bridgeSource);
+  const argv = command(exe, ...cli, ...clientArgs(trial, bridge));
+  const parser = stream(harness, Boolean(turns));
   const start = performance.now();
   const child = spawn("/usr/bin/sandbox-exec", argv, {
-    cwd: w.cwd,
+    cwd: work.cwd,
     env,
     detached: true,
-    stdio: t.turns ? ["pipe", "pipe", "pipe", "ipc"] : ["pipe", "pipe", "pipe"],
+    stdio: turns ? ["pipe", "pipe", "pipe", "ipc"] : ["pipe", "pipe", "pipe"],
   });
   let stderr = "",
     stop: Telemetry["status"] | undefined;
@@ -286,12 +287,12 @@ async function runClient(
       kill("infrastructure-error");
       throw Error("CLI pipes unavailable");
     }
-    if (t.turns)
+    if (turns) {
       child.on("message", (raw: unknown) => {
         if (stop || signal.aborted || !child.connected) return;
         if (elapsed() >= seconds * 1000) return kill("timeout");
         try {
-          const reply = repositoryTool(w, t.task, raw);
+          const reply = repositoryTool(work, trial.task, raw);
           parser.actions.push(reply.action);
           if (elapsed() >= seconds * 1000) return kill("timeout");
           child.send(reply.text, (error) => {
@@ -301,6 +302,7 @@ async function runClient(
           kill("infrastructure-error");
         }
       });
+    }
     child.stderr.on("data", (chunk) => {
       stderr = (stderr + String(chunk)).slice(-1800);
     });
