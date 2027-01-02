@@ -1,16 +1,9 @@
 import type { Row } from "./analysis.js";
-import { comparable, median } from "./statistics.js";
+import { align, comparable, confirmedCompletion, median, taskSlot } from "./statistics.js";
 
 export const levels = ["medium", "high", "xhigh"] as const;
 const setup = (r: Row) => [r.harness, r.provider, r.profile].join(" · ");
-export const slot = (r: Row) => JSON.stringify([r.task, r.repeat]);
-function align(groups: Row[][]) {
-  if (!groups.length) return [];
-  const indexes = groups.map((group) => new Map(group.map((r) => [slot(r), r])));
-  if (indexes.some((m, i) => m.size !== groups[i]!.length)) return [];
-  const common = [...indexes[0]!.keys()].filter((k) => indexes.every((m) => m.has(k)));
-  return common.length ? indexes.map((m) => common.map((k) => m.get(k)!)) : [];
-}
+
 function metrics(group: Row[]) {
   const passes = group.filter((r) => r.outcome === "passed").length;
   const times = group.map((r) => r.observed.ms);
@@ -31,9 +24,7 @@ export function compareEfforts(data: Row[]) {
     .map(([key, group]) => {
       const eligible = group.filter(comparable);
       const present = levels.filter((level) => eligible.some((r) => r.effort === level));
-      const aligned = present.length
-        ? align(present.map((level) => eligible.filter((r) => r.effort === level)))
-        : [];
+      const aligned = align(present.map((level) => eligible.filter((row) => row.effort === level)));
       const n = aligned[0]?.length ?? 0;
       const values = aligned.map(metrics);
       const changes = values.slice(1).map((b, i) => {
@@ -60,15 +51,17 @@ export function compareEfforts(data: Row[]) {
       };
     });
 }
-const complete = (r: Row) =>
-  r.started && r.verified === "confirmed" && r.observed.status === "completed";
-export const graded = (r: Row) => complete(r) && (r.grade === "passed" || r.grade === "failed");
+
+// Instruction comparisons use the original automated grades, not review overrides.
+export function graded(row: Row) {
+  return confirmedCompletion(row) && (row.grade === "passed" || row.grade === "failed");
+}
 
 export function compareInstructions(a: Row[], b: Row[]) {
-  if ([a, b].some((list) => new Set(list.map(slot)).size !== list.length)) return;
-  const n = new Set([...a, ...b].map(slot)).size;
-  const beforeCompleted = a.filter(complete);
-  const afterCompleted = b.filter(complete);
+  if ([a, b].some((list) => new Set(list.map(taskSlot)).size !== list.length)) return;
+  const n = new Set([...a, ...b].map(taskSlot)).size;
+  const beforeCompleted = a.filter(confirmedCompletion);
+  const afterCompleted = b.filter(confirmedCompletion);
   const [left = [], right = []] = align([beforeCompleted, afterCompleted]);
   const matched = left.flatMap((r, i) =>
     graded(r) && graded(right[i]!) ? [[r, right[i]!] as const] : [],

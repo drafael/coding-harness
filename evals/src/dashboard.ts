@@ -3,12 +3,12 @@ import {
   compareEfforts,
   compareInstructions,
   levels,
-  slot,
   graded,
   matchStrategies,
   scoreRoutes,
 } from "./comparisons.js";
 import { esc } from "./report-format.js";
+import { taskSlot } from "./statistics.js";
 
 type InstructionChange = NonNullable<ReturnType<typeof compareInstructions>>;
 
@@ -166,7 +166,7 @@ export function instructionsPanel(data: Row[]) {
   }
 
   function taskRows(group: Row[], profiles: string[]) {
-    const slots = [...Map.groupBy(group, slot).values()].sort(
+    const slots = [...Map.groupBy(group, taskSlot).values()].sort(
       (a, b) => a[0]!.task.localeCompare(b[0]!.task) || a[0]!.repeat - b[0]!.repeat,
     );
     return slots

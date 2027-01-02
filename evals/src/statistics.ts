@@ -1,13 +1,33 @@
 import type { Row } from "./analysis.js";
 
 // Shared by the Node renderer and the offline dashboard.
-export function comparable(r: Row) {
-  return (
-    r.started &&
-    r.observed.status === "completed" &&
-    r.verified === "confirmed" &&
-    (r.outcome === "passed" || r.outcome === "failed")
-  );
+export function confirmedCompletion(row: Row) {
+  return row.started && row.observed.status === "completed" && row.verified === "confirmed";
+}
+
+export function comparable(row: Row) {
+  return confirmedCompletion(row) && (row.outcome === "passed" || row.outcome === "failed");
+}
+
+export function taskSlot(row: Row) {
+  return JSON.stringify([row.task, row.repeat]);
+}
+
+// Compare only slots shared by every group, in the first group's order.
+// A duplicate makes the match ambiguous, even if both rows have the same grade.
+export function align(groups: Row[][]) {
+  const indexes = groups.map((group) => new Map(group.map((row) => [taskSlot(row), row])));
+  const [first] = indexes;
+  if (!first || indexes.some((index, i) => index.size !== groups[i]!.length)) return [];
+  const common = [...first.keys()].filter((key) => indexes.every((index) => index.has(key)));
+  if (!common.length) return [];
+  return indexes.map((index) => common.map((key) => index.get(key)!));
+}
+
+function configurations(data: Row[]) {
+  return [...Map.groupBy(data, (row) => row.key)]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, list]) => ({ key, list }));
 }
 
 export function median(values: number[]) {
@@ -16,41 +36,39 @@ export function median(values: number[]) {
   const mid = Math.floor(sorted.length / 2);
   return (sorted[mid]! + sorted[Math.floor((sorted.length - 1) / 2)]!) / 2;
 }
+
 export function summarize(data: Row[]) {
-  const groups = Map.groupBy(data, (d) => d.key);
-  return [...groups]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([key, list]) => {
-      const done = list.filter((r) => r.observed.status === "completed");
-      const times = done.flatMap((r) => r.observed.ms ?? []);
-      const passed = list.filter((r) => r.outcome === "passed").length;
-      const graded = passed + list.filter((r) => r.outcome === "failed").length;
-      const started = list.filter((r) => r.started);
-      const total =
-        started.length && started.every((r) => r.observed.cost !== null)
-          ? started.reduce((n, r) => n + r.observed.cost!, 0)
-          : null;
-      const rated = list.filter((r) => r.rating?.scores.some((n) => n !== null));
-      const scores = rated.flatMap((r) => r.rating!.scores.filter((n) => n !== null));
-      return {
-        key,
-        list,
-        median: median(times),
-        passed,
-        graded,
-        excluded: list.length - graded,
-        started: started.length,
-        completed: done.length,
-        total,
-        estimate: passed && total !== null ? total / passed : null,
-        rated: rated.length,
-        quality: scores.length ? scores.reduce((a, b) => a + b) / scores.length : null,
-      };
-    });
+  return configurations(data).map(({ key, list }) => {
+    const done = list.filter((r) => r.observed.status === "completed");
+    const times = done.flatMap((r) => r.observed.ms ?? []);
+    const passed = list.filter((r) => r.outcome === "passed").length;
+    const graded = passed + list.filter((r) => r.outcome === "failed").length;
+    const started = list.filter((r) => r.started);
+    const total =
+      started.length && started.every((r) => r.observed.cost !== null)
+        ? started.reduce((n, r) => n + r.observed.cost!, 0)
+        : null;
+    const rated = list.filter((r) => r.rating?.scores.some((n) => n !== null));
+    const scores = rated.flatMap((r) => r.rating!.scores.filter((n) => n !== null));
+    return {
+      key,
+      list,
+      median: median(times),
+      passed,
+      graded,
+      excluded: list.length - graded,
+      started: started.length,
+      completed: done.length,
+      total,
+      estimate: passed && total !== null ? total / passed : null,
+      rated: rated.length,
+      quality: scores.length ? scores.reduce((a, b) => a + b) / scores.length : null,
+    };
+  });
 }
 // Within a run, compare the same task and repetition, varying only one setting.
 export function pairs(data: Row[]) {
-  const groups = summarize(data.filter(comparable));
+  const groups = configurations(data.filter(comparable));
   type Configuration = (typeof groups)[number];
 
   function differsByOneSetting(left: Row, right: Row) {
@@ -62,16 +80,11 @@ export function pairs(data: Row[]) {
   }
 
   function matchTrials(left: Row[], right: Row[]) {
-    const slot = (row: Row) => row.task + ":" + row.repeat;
-    const rightBySlot = new Map(right.map((row) => [slot(row), row]));
-    if (rightBySlot.size !== right.length || new Set(left.map(slot)).size !== left.length)
-      return [];
-
-    const matches = [];
-    for (const row of left) {
-      const other = rightBySlot.get(slot(row));
-      if (!other) continue;
-      matches.push({
+    const [before, after] = align([left, right]);
+    if (!before || !after) return [];
+    return before.map((row, index) => {
+      const other = after[index]!;
+      return {
         left: row,
         right: other,
         task: row.task,
@@ -81,9 +94,8 @@ export function pairs(data: Row[]) {
         rightPass: Number(other.outcome === "passed"),
         leftMs: row.observed.ms,
         rightMs: other.observed.ms,
-      });
-    }
-    return matches;
+      };
+    });
   }
 
   function average(values: number[]) {
