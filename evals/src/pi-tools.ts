@@ -22,12 +22,19 @@ type Pi = {
     execute(id: string, args: unknown): Promise<unknown>;
   }): void;
   getActiveTools(): string[];
-  on(event: "context", check: () => void): void;
+  on(event: "context" | "session_shutdown", check: () => void): void;
 };
 
 export default function register(pi: Pi) {
   const send = process.send?.bind(process);
   if (!send) process.exit(76);
+  if (!process.connected) process.exit(79);
+  // As in Next Shift, stop on parent loss but release the IPC reference on normal shutdown.
+  const parentLost = () => process.exit(79);
+  process.once("disconnect", parentLost);
+  pi.on("session_shutdown", () => {
+    process.off("disconnect", parentLost);
+  });
   const limit = Number(process.env.HARNESS_TURNS);
   let turns = 0;
   // Pi awaits context transformation before each assistant turn. Abort before

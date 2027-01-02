@@ -337,6 +337,21 @@ test("event integrity: ignore reasoning and reject malformed or incomplete strea
     expect(JSON.stringify(sample)).not.toContain("private");
   }
 });
+const codexAnswer = { type: "item.completed", item: { type: "agent_message", text: "OK" } };
+const codexStart = { type: "turn.started" };
+const codexEnd = { type: "turn.completed" };
+
+test.each([
+  { name: "answer after completion", events: [codexEnd, codexAnswer] },
+  { name: "unfinished second turn", events: [codexAnswer, codexEnd, codexStart] },
+  { name: "empty second turn", events: [codexAnswer, codexEnd, codexStart, codexEnd] },
+  { name: "duplicate completion", events: [codexAnswer, codexEnd, codexEnd] },
+])("Codex cannot borrow a terminal event: $name", ({ events }) => {
+  const parser = stream("codex");
+  for (const event of events) parser.line(JSON.stringify(event), 1);
+  expect(parser.finish(0, 2).status).toBe("infrastructure-error");
+});
+
 test("a truncated Pi response is not graded even when the text satisfies the probe", async () => {
   const t = { ...base, task: "probe" };
   const folder = mkdtempSync(join(tmpdir(), "probe-"));

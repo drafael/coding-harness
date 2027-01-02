@@ -1,6 +1,7 @@
 import { legacyRevision } from "../src/catalog.js";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -133,26 +134,24 @@ test("original reports require the exact two-task revision and its task IDs", ()
   }
 });
 
-test("Pi bridge stops before an extra turn or an unapproved tool set", async () => {
-  for (const extra of [false, true]) {
-    const child = spawn(
-      process.execPath,
-      ["test-fixtures/bridge.mjs", ...(extra ? ["--extra"] : [])],
-      {
-        stdio: ["ignore", "pipe", "ignore", "ipc"],
-        env: { HARNESS_TURNS: "1" },
-        timeout: 4000,
-      },
-    );
-    let output = "";
-    child.stdout?.on("data", (chunk) => (output += String(chunk)));
-    const code = await new Promise<number | null>((resolve, reject) => {
-      child.on("close", resolve);
-      child.on("error", reject);
-    });
-    expect(code).toBe(extra ? 76 : 75);
-    expect(output).toBe(extra ? "" : "first");
-  }
+test.each([
+  { mode: "--extra", expected: 76, output: "" },
+  { mode: "--limit", expected: 75, output: "first" },
+  { mode: "--disconnect", expected: 79, output: "first" },
+  { mode: "--shutdown", expected: 0, output: "first" },
+])("Pi bridge enforces $mode", async ({ mode, expected, output }) => {
+  const child = spawn(process.execPath, ["test-fixtures/bridge.mjs", mode], {
+    stdio: ["ignore", "pipe", "ignore", "ipc"],
+    env: { HARNESS_TURNS: "1" },
+    timeout: 4000,
+  });
+  if (!child.stdout) throw new Error("Missing bridge output pipe");
+  // Parent-initiated IPC disconnect can suppress close. Check exit and drain stdout separately.
+  const exited = once(child, "exit");
+  if (mode === "--disconnect") child.stdout.once("data", () => child.disconnect());
+  const [status, stdout] = await Promise.all([exited, child.stdout.toArray()]);
+  expect(status).toEqual([expected, null]);
+  expect(Buffer.concat(stdout).toString()).toBe(output);
 });
 
 test("aggregate every assistant turn without filling missing usage or accepting mixed settings", () => {

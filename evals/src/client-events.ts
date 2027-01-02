@@ -166,6 +166,13 @@ export function stream(harness: Harness, autonomous = false) {
   }
 
   function handleCodexEvent(kind: string, event: ClientEvent) {
+    // Each ephemeral exec represents one turn. Never pair an answer with
+    // another turn's completion or accept output after the terminal event.
+    if (ended && ["item.completed", "turn.started", "turn.completed"].includes(kind)) {
+      invalid = true;
+      return;
+    }
+    if (kind === "turn.started") data.answer = "";
     if (kind === "item.completed") recordCodexItem(obj(event.item));
     if (kind === "turn.completed") {
       const u = obj(event.usage);
