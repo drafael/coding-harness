@@ -64,17 +64,18 @@ function setup(t: TestContext, scenario = "repair") {
   return { root, task, env, entry, call, record, prepare };
 }
 
-for (const scenario of ["repair", "retry", "reset", "denied", "busy", "truncated", "mismatch", "invalid", "wrong"]) {
+for (const scenario of ["repair", "retry", "reset", "denied", "busy", "truncated", "mismatch", "invalid", "wrong",
+  "untyped", "untyped-crossed", "untyped-orphan", "untyped-no-model", "untyped-prefix", "plain"]) {
   test(`native Sol request, isolated synthetic transport: ${scenario}`, t => {
     const { root, call, prepare, record } = setup(t, scenario);
     const digest = prepare();
-    const ok = ["repair", "retry", "reset"].includes(scenario);
+    const ok = ["repair", "retry", "reset", "untyped"].includes(scenario);
     assert.equal(call("run", digest).status, ok ? 0 : 1);
     const result = record("run/closed.json");
     assert(!readdirSync(join(root, "run")).some(name => /^(worker-|test-)/.test(name)));
     assert.equal(existsSync(join(root, "run/awaiting-review")), ok);
-    const requests: Record<string, number> = { denied: 1, busy: 2, truncated: 1, mismatch: 1, invalid: 1, retry: 5, reset: 5 };
-    assert.equal(result.requests, requests[scenario] ?? 4);
+    const requests: Record<string, number> = { repair: 4, untyped: 4, wrong: 4, busy: 2, retry: 5, reset: 5 };
+    assert.equal(result.requests, requests[scenario] ?? 1);
     assert.equal(result.retried, ["retry", "reset", "busy"].includes(scenario));
     if (ok) {
       assert.equal(result.outcome, "awaiting review");
@@ -84,6 +85,8 @@ for (const scenario of ["repair", "retry", "reset", "denied", "busy", "truncated
     } else if (scenario === "wrong") assert.deepEqual(record("run/initial.json").failed, ["private-case"]);
     const failures: Record<string, string> = {
       truncated: "missing completion", mismatch: "model mismatch", invalid: "invalid event JSON",
+      "untyped-crossed": "response ID mismatch", "untyped-orphan": "missing creation",
+      "untyped-no-model": "model mismatch", "untyped-prefix": "invalid stream framing", plain: "unexpected content type",
     };
     const metrics = read(join(root, "run/metrics"));
     if (failures[scenario]) {

@@ -28,9 +28,11 @@ function record(data: object) {
   appendFileSync("metrics", JSON.stringify(data) + "\n");
 }
 
-function usage(stream: string) {
+function usage(stream: string, untyped: boolean) {
   let result;
+  let created: string | undefined;
   for (const line of stream.split(/\r?\n/)) {
+    if (untyped && line && !/^(?:data:|event:|:)/.test(line)) return "invalid stream framing";
     if (!line.startsWith("data:") || line.slice(5).trim() === "[DONE]") continue;
     if (result) return "trailing event";
     let event: unknown;
@@ -38,10 +40,17 @@ function usage(stream: string) {
     catch { return "invalid event JSON"; }
     if (!object(event) || typeof event.type !== "string") return "invalid event";
     if (["error", "response.failed", "response.incomplete"].includes(event.type)) return "provider stream failure";
-    if (event.type !== "response.completed") continue;
     const r = event.response;
+    // The subscription endpoint can omit Content-Type. Require a correlated lifecycle in that case.
+    if (untyped && event.type === "response.created") {
+      if (created || !object(r) || typeof r.id !== "string" || !r.id.trim()) return "invalid creation";
+      created = r.id;
+    }
+    if (event.type !== "response.completed") continue;
     if (!object(r) || r.status !== "completed" || r.error) return "invalid completion";
-    if (r.model !== undefined && r.model !== "gpt-6.2-sol") return "model mismatch";
+    if (untyped && !created) return "missing creation";
+    if (untyped && r.id !== created) return "response ID mismatch";
+    if ((untyped || r.model !== undefined) && r.model !== "gpt-6.2-sol") return "model mismatch";
     if (!object(r.usage)) return "missing usage";
     const { input_tokens: input, output_tokens: output, input_tokens_details: details } = r.usage;
     const cached = object(details) ? details.cached_tokens : undefined;
@@ -99,7 +108,8 @@ async function main() {
     process.stdout.write(JSON.stringify(response.status));
     return;
   }
-  if (response.headers.get("content-type")?.split(";")[0] !== "text/event-stream") {
+  const type = response.headers.get("content-type");
+  if (type !== null && type.split(";")[0] !== "text/event-stream") {
     record({ failure: "unexpected content type" });
     await response.body?.cancel();
     throw new Error();
@@ -108,7 +118,7 @@ async function main() {
     record({ failure: "body read" });
     throw new Error();
   });
-  const counts = usage(stream);
+  const counts = usage(stream, type === null);
   if (typeof counts === "string") {
     record({ failure: counts });
     throw new Error();

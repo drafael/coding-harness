@@ -1,6 +1,6 @@
-# Qualify one live Codex assignment
+# Run one live Codex assignment
 
-**Blocked for unattended use.** The first subscription trial received HTTP 200 but recorded no validated completion or usage. No answer reached the worker. The cause is unknown. The offline suite uses synthetic responses. Use this procedure only with explicit approval for qualification.
+**Experimental.** One live run produced a local JavaScript candidate that passed 23 checks twice. Recovery and cancellation were exercised with synthetic responses, not by interrupting a live request. This does not qualify other installations, projects or credentials.
 
 Use [live.ts](live.ts) for one standalone `.mjs` default export that takes and returns a JSON value. The trusted caller owns the checks. The restricted Codex CLI worker can read the approved text, propose edits to one file and request public checks. It cannot run shell commands, access the project or publish changes.
 
@@ -12,6 +12,10 @@ Use [live.ts](live.ts) for one standalone `.mjs` default export that takes and r
 - Agree on the visible files, prompt, editable file, known-good control, public and private checks, private run location, deadline, limits, stop procedure and delivery. Never put secrets, the control or private tests in model-visible text. Use trusted source only. Running a candidate in isolation does not protect against a hostile build or a dishonest test result.
 - Approve the existing Codex ChatGPT login, one preflight admission without dispatch and live DNS and HTTPS for the isolated [subscription reader](subscription.ts) only. The native worker uses an ephemeral App Server thread and an authenticated loopback connection. The reader sends a single POST per admission to `https://chatgpt.com/backend-api/codex/responses` with redirects disabled. The OS permits DNS and TCP 443, not a hostname allowlist. Destination control relies on the reviewed reader. There is no sign-in, refresh, API-key fallback or model substitution.
 - Count every admission, including retries. One replacement after confirmed loss and one cumulative retry share the same request and tool limits. Eligible errors are HTTP 429/502/503/504 or a connection reset, temporary DNS failure, timeout or socket loss reported by fetch before headers. An incomplete response, a transport process timeout or a failed private check stops the run. Limits are not a monetary cap. No recovery after parent loss.
+
+## Response checks
+
+HTTP 200 alone is not enough. The subscription endpoint can omit `Content-Type` on a valid event stream. In that case the reader also checks framing, requires a single creation event and a completion with the same response ID, and checks the reported model. A conflicting content type, missing completion or inconsistent usage stops the run. The reader records only fixed failure categories, not the response body.
 
 ## Prepare a private assignment
 
