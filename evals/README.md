@@ -79,6 +79,8 @@ The tasks cover replica conflicts, partition ownership changes, seat exchanges, 
 
 The two original pilot tasks are not part of new plans. You can still rebuild their saved reports. Do not pool those results with the new revision.
 
+Before sending any prompts, the runner compiles all eight starting repositories and checks that each public reproduction fails with a wrong result. A type error, a thrown exception or an unexpected pass stops the run.
+
 Each trial starts with an issue description, not the source tree. A temporary Pi extension exposes only `repo_list`, `repo_read`, `repo_edit` (unique exact replacement) and `repo_test` (strict compilation and a public reproduction). The runner validates requests, restricts edits to named source files and runs tests outside Pi. The CLI has no shell, built-in tools or direct repository writes. The extension is not installed in your profile.
 
 `--turns` limits assistant turns per trial, including the final answer. Several tools can run in a turn. A turn limit or timeout leaves the trial ungraded. The time limit covers the whole CLI session, including tools. Neither limit caps billing: one trial can involve multiple provider calls and transport retries. Usage sums reported turns; missing values stay unknown.
@@ -182,7 +184,9 @@ New manifests store the task prompts without private instruction prefixes. The s
 
 The hash identifies the reviewed manifest. A changed build, catalog, fixture, CLI version or selected instructions requires a new plan. Before each trial, the runner rechecks the selected instructions, evaluator build (including the browser bundles and benchmark files) and the path and contents of the managed Pi entry point or native Codex executable. It uses the checked copy of the Pi tool bridge. These checks do not cover every dependency of the CLI.
 
-If a check fails, the runner stops before sending the next prompt and keeps the recorded trials. Each plan runs once. Trials run in the shuffled order recorded in the manifest. A blocked or unsupported setting stops further trials for that setting. Interrupt with Ctrl-C to retain partial results. The runner does not resubmit failed answers.
+If an approval check fails, the runner stops before sending the next prompt and keeps the recorded trials. Each plan runs once, in the shuffled order recorded in the manifest. A blocked or unsupported setting stops further trials for that setting. Interrupt with Ctrl-C to retain partial results.
+
+Unlike Next Shift, Harness Eval measures one CLI invocation per planned trial. The runner never replaces a lost worker or resubmits a failed answer. The Pi tool bridge exits if it loses its connection to the runner. The CLI can still retry provider requests internally. A clean exit alone does not count as a completed answer.
 
 ## Read the results
 

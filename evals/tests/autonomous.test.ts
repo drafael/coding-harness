@@ -1,11 +1,11 @@
-import { legacyRevision } from "../src/catalog.js";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { legacyRevision, suites } from "../src/catalog.js";
 import { stream } from "../src/client-events.js";
 import { autonomousTasks, pilotTasks } from "../src/autonomous.js";
 import { referenceRepair } from "./fixtures.js";
@@ -13,7 +13,7 @@ import { promptFor } from "../src/cases.js";
 import { empty, options, type Trial } from "../src/model.js";
 import { rows } from "../src/analysis.js";
 import { generate, report } from "../src/report.js";
-import { attempt } from "../src/runner.js";
+import { attempt, preflight } from "../src/runner.js";
 import { grade } from "../src/grading.js";
 import { matrix } from "../src/planning.js";
 import { observe } from "../src/observation.js";
@@ -223,6 +223,15 @@ test("repository tools allow only exact fixture names and unique literal edits",
 });
 
 const offline = test.runIf(process.platform === "darwin");
+
+offline("preflight rejects a later fixture that already passes its reproduction", () => {
+  const last = autonomous.at(-1)!;
+  const repaired = { ...last, files: { ...last.files, ...referenceRepair(last.id) } };
+  using fixtures = vi.spyOn(suites, "autonomous", "get");
+  fixtures.mockReturnValue([autonomous[0]!, repaired]);
+  expect(() => preflight([], "autonomous")).toThrow(`${last.id}: expected a failing reproduction`);
+});
+
 for (const task of autonomous)
   offline(
     task.id + ": fixing the public symptom alone leaves application regressions",

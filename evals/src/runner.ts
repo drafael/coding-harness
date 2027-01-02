@@ -20,19 +20,24 @@ import { approvedInputs, type Plan } from "./planning.js";
 import { taskFor, instructions, suites } from "./catalog.js";
 
 export function preflight(hosts: Harness[], suite?: Options["suite"]) {
-  const fixtures = suite ? suites[suite] : [probe];
-  isolationCheck(fixtures.find((task) => task.kind === "repair"));
-  if (suite === "historical" || suite === "upstream") verifyHistory(suites[suite]);
-  const task = fixtures.find((t) => t.autonomous) ?? probe;
-  for (const harness of hosts) {
-    using work = workspace(task);
-    checkClient(harness, work);
-    if (
-      suite === "autonomous" &&
-      repositoryTool(work, task.id, { name: "repo_test", args: {} }).action !== "test: failed"
-    ) {
-      throw new Error("Expected the unchanged public reproduction to fail");
+  const fixtures = suites[suite ?? "probe"];
+  const repository = fixtures.find((task) => task.autonomous);
+  // Repository preflights already compile each baseline before dispatch.
+  isolationCheck(repository ? undefined : fixtures.find((task) => task.kind === "repair"));
+  if (suite === "historical" || suite === "upstream") {
+    verifyHistory(suites[suite]);
+  } else if (suite === "autonomous") {
+    for (const task of fixtures) {
+      using work = workspace(task);
+      const check = repositoryTool(work, task.id, { name: "repo_test", args: {} });
+      if (check.action !== "test: failed") {
+        throw new Error(`${task.id}: expected a failing reproduction, got ${check.action}`);
+      }
     }
+  }
+  for (const harness of hosts) {
+    using work = workspace(repository ?? probe);
+    checkClient(harness, work);
   }
 }
 
