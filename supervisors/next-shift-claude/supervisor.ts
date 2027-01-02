@@ -9,6 +9,7 @@ import {
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { checkRoot, isolate } from "../platform.ts";
 
 type Files = Readonly<Record<string, string>>;
 interface Shift {
@@ -64,9 +65,8 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const shift = { ...input };
   const root = realpathSync(shift.directory);
   const binary = realpathSync(shift.claude);
-  if (!/^\/[\w./-]+$/.test(binary)) throw new Error("Expected a simple native binary path");
-  if (process.platform !== "darwin" || !/^\/private\/tmp\/[\w.-]+$/.test(root) || (lstatSync(root).mode & 0o077))
-    throw new Error("Expected a private macOS temporary directory");
+  if (process.platform === "darwin" && !/^\/[\w./-]+$/.test(binary)) throw new Error("Expected a simple native binary path");
+  checkRoot(root);
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests].every((n) => Number.isSafeInteger(n) && n > 0))
     throw new Error("Invalid limits");
   let files: Files = Object.freeze({ ...shift.files });
@@ -207,8 +207,9 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       const address = gateway.address();
       if (!address || typeof address === "string") throw new Error("Missing loopback address");
       if (!allowed()) return;
-      const worker = spawn("/usr/bin/sandbox-exec", [
-        "-p", sandbox(binary, home, address.port), binary, "-p", "--bare", "--model", model,
+      const [program, prefix] = isolate(sandbox(binary, home, address.port),
+        { gateway: address.port, write: [home] }, binary);
+      const worker = spawn(program, [...prefix, "-p", "--bare", "--model", model,
         "--tools", "", "--permission-mode", "dontAsk", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
         "--no-session-persistence", "--session-id", session, "--system-prompt", "Return only the requested JSON.",
         "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--replay-user-messages",

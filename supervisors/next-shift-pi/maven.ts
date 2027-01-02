@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { isolate } from "../platform.ts";
 
 function directory(path: unknown) {
   assert(typeof path === "string" && /^\/[\w.@/-]+$/.test(path) && realpathSync(path) === path);
@@ -100,7 +101,12 @@ async function build(cwd: string, java: string, maven: string, cache: string, te
       (literal "/usr/bin/dirname")(literal "/usr/bin/uname")(literal "/usr/bin/tr")(literal "/usr/bin/sed")
       (literal "${java}/bin/java")(literal "${java}/lib/jspawnhelper"))`;
   // Only the specific report can satisfy a negative control. Maven itself must succeed.
-  const child = spawn("/usr/bin/sandbox-exec", ["-p", profile, executable, "-o", "-B", "-ntp",
+  const [program, prefix] = isolate(profile, {
+    read: [java, maven, cache], write: [cwd],
+    children: ["/bin/sh", "/bin/bash", "/usr/bin/dirname", "/usr/bin/uname", "/usr/bin/tr", "/usr/bin/sed",
+      join(java, "bin/java"), join(java, "lib/jspawnhelper")],
+  }, executable);
+  const child = spawn(program, [...prefix, "-o", "-B", "-ntp",
     "-Dmaven.repo.local=" + cache, "-Dmaven.test.failure.ignore=true", "-Dtest=" + test, "test"], {
     cwd, detached: true, stdio: "ignore", env: {
       JAVA_HOME: java, PATH: java + "/bin:/usr/bin:/bin", HOME: cwd, TMPDIR: cwd, LANG: "en_US.UTF-8", TZ: "UTC",

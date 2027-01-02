@@ -1,5 +1,7 @@
 # Run one live OpenCode assignment
 
+These instructions cover the qualified **macOS** route. [Linux setup and limits](../README.md) cover offline checks with synthetic credentials. Do not treat a Linux rehearsal as live-provider qualification.
+
 **Experimental.** Use [live.ts](live.ts) for one standalone `.mjs` default export that takes and returns a JSON value. One live assignment passed 23 checks twice. Recovery, retry and cancellation were tested against synthetic responses, not by interrupting the subscription.
 
 **`run` sends the approved task to GPT-6.2 Sol at medium effort and consumes ChatGPT subscription quota.** A digest or a passing preflight is not authorization. For a rehearsal without credentials, use the [offline tests](README.md#run-the-offline-checks).

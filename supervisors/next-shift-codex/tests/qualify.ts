@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { temporary } from "../../platform.ts";
 import { runShift } from "../supervisor.ts";
 
 assert.ok(process.env.CODEX_BIN, "Set CODEX_BIN to the native Codex 0.180.0 executable");
@@ -43,7 +44,7 @@ function response(step: Step, i: number) {
 }
 
 function setup() {
-  const root = mkdtempSync("/private/tmp/next-shift-codex-");
+  const root = mkdtempSync(temporary + "/next-shift-codex-");
   const active = join(root, "active");
   mkdirSync(active);
   writeFileSync(join(active, "files.json"), JSON.stringify(original));

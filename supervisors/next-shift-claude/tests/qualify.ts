@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { temporary } from "../../platform.ts";
 import { runShift } from "../supervisor.ts";
 
 assert.ok(process.env.CLAUDE_BIN, "Set CLAUDE_BIN to the native Claude Code 2.1.358 executable");
@@ -22,7 +23,7 @@ const success = "awaiting review";
 type Shift = Parameters<typeof runShift>[0];
 
 function setup() {
-  const root = mkdtempSync("/private/tmp/next-shift-claude-");
+  const root = mkdtempSync(temporary + "/next-shift-claude-");
   const active = join(root, "active");
   mkdirSync(active);
   writeFileSync(join(active, "files.json"), JSON.stringify(files));

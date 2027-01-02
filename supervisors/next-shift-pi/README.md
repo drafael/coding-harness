@@ -6,18 +6,18 @@ The [skill's supervisor instructions](../../skills/next-shift/references/supervi
 
 ## Run the offline checks
 
-Use macOS with `/usr/bin/sandbox-exec`, Node.js 26 and an existing Pi 1.12.0 installation. From this directory, set `PI_PACKAGE` to the package directory containing `dist/bundle/cli.js`:
+Follow the [macOS or Linux setup](../README.md). Use Node.js 26 and an existing Pi 1.12.0 installation. From this directory, set `PI_PACKAGE` to the package directory containing `dist/bundle/cli.js`:
 
 ```sh
 PI_PACKAGE=/absolute/path/to/node_modules/@earendil-works/pi-coding-agent \
   node --test tests/qualify.ts
 ```
 
-Expect 77 passing tests. The [driver](tests/qualify.ts) denies networking to the test parent and its children through the macOS sandbox and removes each private workspace afterward. It runs Pi with [scripted responses](tests/worker.ts) and exercises the SDK with synthetic credentials. A [test-only transport](tests/transport.mjs) replaces `fetch` for simulated repairs, retries and crash recovery. No account or API key is needed.
+Expect 77 passing tests. The [driver](tests/qualify.ts) denies networking to the test parent and its children through the OS sandbox and removes each private workspace afterward. It runs Pi with [scripted responses](tests/worker.ts) and exercises the SDK with synthetic credentials. A [test-only transport](tests/transport.mjs) replaces `fetch` for simulated repairs, retries and crash recovery. No account or API key is needed.
 
 ## Launch a scripted assignment
 
-Use the same macOS and Node.js prerequisites. Export `PI_PACKAGE` with the absolute path to the trusted `node_modules/@earendil-works/pi-coding-agent` directory. Use a trusted, stable checkout and runtime. The [launcher](launch.ts) checks the package name and version, not the integrity of the installed dependency tree.
+Use the same OS and Node.js prerequisites. Export `PI_PACKAGE` with the absolute path to the trusted `node_modules/@earendil-works/pi-coding-agent` directory. Use a trusted, stable checkout and runtime. The [launcher](launch.ts) checks the package name and version, not the integrity of the installed dependency tree.
 
 The caller supplies a private JSON file, not executable callbacks. For example, to rehearse one label change, replace `0` below with the approved absolute deadline in Unix milliseconds:
 
@@ -36,7 +36,7 @@ The caller supplies a private JSON file, not executable callbacks. For example, 
 
 Each editable key must have nonempty starting text and one complete replacement in both maps. `proposed` scripts the [offline worker](offline.ts); `expected` stays with the parent. Derive it independently. Leave at least one defect in the baseline. Reserve a request and turn per changed key, one for the public check and one for the final reply. Each edit and public check costs one tool call. Allow extra requests for recovery.
 
-After approval, set `task` to the private input path and `run` to an unused path such as `/private/tmp/shift-<unique-id>` (letters, digits, dots, underscores and hyphens). From this directory:
+After approval, set `task` to the private input path and `run` to an unused path such as `/private/tmp/shift-<unique-id>` on macOS or `/tmp/shift-<unique-id>` on Linux (letters, digits, dots, underscores and hyphens). From this directory:
 
 ```sh
 digest=$(node launch.ts check "$run" < "$task") || exit 1
@@ -44,7 +44,7 @@ digest=$(node launch.ts check "$run" < "$task") || exit 1
 node launch.ts run "$run" "$digest" < "$task"
 ```
 
-`check` creates nothing. The digest binds the exact input bytes, destination, runtime paths, Node version, Pi CLI entry and launcher sources. The trusted caller checks approval separately. `run` starts the parent under a network-denying macOS sandbox, creates the private directory exclusively and calls `prepareShift`. A replacement gets only outstanding edits. The public check tests whether the proposed text was applied. The independent check and fresh replay each read the checkpoint and compare the whole snapshot with the captured candidate and the expected bytes. No candidate code runs.
+`check` creates nothing. The digest binds the exact input bytes, destination, runtime paths, Node version, Pi CLI entry and launcher sources. The trusted caller checks approval separately. `run` creates the private directory exclusively and calls `prepareShift`. macOS denies networking to the parent and worker. Linux confines the worker directly; the trusted parent compares text without running candidate code. A replacement gets only outstanding edits. The public check tests whether the proposed text was applied. The independent check and fresh replay each read the checkpoint and compare the whole snapshot with the captured candidate and the expected bytes. No candidate code runs.
 
 Exit zero means `awaiting review`. Match `input.sha256` to the checked digest and both passing verdicts (`initial.json`, `replay.json`) to the SHA-256 of `awaiting-review/files.json`. Follow [Stop and inspect](#stop-and-inspect) for closure. `SIGINT` or `SIGTERM` to the launcher also requests cancellation. Don't retry a failed launch with a new directory or deadline without reconciling the previous run.
 

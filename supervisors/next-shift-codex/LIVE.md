@@ -1,5 +1,7 @@
 # Run one live Codex assignment
 
+These instructions cover the qualified **macOS** route. [Linux setup and limits](../README.md) cover offline checks with synthetic credentials. Do not treat a Linux rehearsal as live-provider qualification.
+
 **Experimental.** One live run produced a local JavaScript candidate that passed 23 checks twice. Recovery and cancellation were exercised with synthetic responses, not by interrupting a live request. This does not qualify other installations, projects or credentials.
 
 Use [live.ts](live.ts) for one standalone `.mjs` default export that takes and returns a JSON value. The trusted caller owns the checks. The restricted Codex CLI worker can read the approved text, propose edits to one file and request public checks. It cannot run shell commands, access the project or publish changes.

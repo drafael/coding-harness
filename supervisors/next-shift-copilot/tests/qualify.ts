@@ -9,6 +9,7 @@ import {
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as pause } from "node:timers/promises";
+import { temporary } from "../../platform.ts";
 import { runShift } from "../supervisor.ts";
 
 assert.ok(process.env.COPILOT_BIN, "Set COPILOT_BIN to the native Copilot CLI 1.0.129 executable");
@@ -22,7 +23,7 @@ const success = "awaiting review";
 type Shift = Parameters<typeof runShift>[0];
 
 function setup() {
-  const root = mkdtempSync("/private/tmp/next-shift-copilot-");
+  const root = mkdtempSync(temporary + "/next-shift-copilot-");
   const active = join(root, "active");
   mkdirSync(active);
   writeFileSync(join(active, "files.json"), JSON.stringify(files));

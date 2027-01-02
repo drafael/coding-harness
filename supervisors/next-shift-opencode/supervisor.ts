@@ -9,6 +9,7 @@ import {
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
+import { checkRoot, isolate } from "../platform.ts";
 
 type Files = Readonly<Record<string, string>>;
 type Model = { providerID: string; id: string };
@@ -82,9 +83,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const live = typeof shift.subscription === "function";
   if (live === (typeof shift.fixture === "function")) throw new Error("Expected one provider");
   const model = live ? { providerID: "shift", id: "gpt-6.2-sol" } : { providerID: "lab", id: "fixture" };
-  const rootPattern = live ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
-  if (process.platform !== "darwin" || !rootPattern.test(root) || (lstatSync(root).mode & 0o077))
-    throw new Error("Expected a private macOS temporary directory");
+  checkRoot(root, live);
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests].every((n) => Number.isSafeInteger(n) && n > 0))
     throw new Error("Invalid limits");
   let files: Files = Object.freeze({ ...shift.files });
@@ -169,7 +168,9 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   async function attempt(port: number) {
     const profile = sandbox(root, home, work, port);
     if (!allowed()) return;
-    const worker = spawn("/usr/bin/sandbox-exec", ["-p", profile, binary, "serve", "--service", "--hostname", "127.0.0.1", "--port", "0"], {
+    const [program, prefix] = isolate(profile,
+      { gateway: port, serve: true, read: [work], write: [home] }, binary);
+    const worker = spawn(program, [...prefix, "serve", "--service", "--hostname", "127.0.0.1", "--port", "0"], {
       cwd: work, detached: true, stdio: "ignore",
       env: {
         PATH: "/usr/bin:/bin", HOME: home, USERPROFILE: home, TMPDIR: home, OPENCODE_TEST_HOME: home,

@@ -21,7 +21,7 @@ interface Shift {
   prompt: string;
   files: Files;
   editable: readonly string[];
-  worker: (workspace: string, attempt: number) => { args: string[]; env: NodeJS.ProcessEnv; sandbox?: string };
+  worker: (workspace: string, attempt: number) => { args: string[]; env: NodeJS.ProcessEnv; sandbox?: string | [string, string[]] };
   check: (files: Files, signal: AbortSignal) => Promise<string>;
   verify: (files: Files, signal: AbortSignal) => Promise<boolean>;
 }
@@ -58,6 +58,8 @@ function hasReplyText(message: Record<string, unknown>): boolean {
 }
 
 export function prepareShift(input: Shift): (signal: AbortSignal) => Promise<string> {
+  if (process.platform !== "darwin" && process.platform !== "linux")
+    throw new Error("Requires macOS or Linux (including qualified WSL2)");
   const shift = Object.freeze({ ...input });
   const root = shift.directory;
   const active = join(root, "active");
@@ -258,8 +260,10 @@ export function prepareShift(input: Shift): (signal: AbortSignal) => Promise<str
     if (!allowed()) return "hold";
 
     // Renaming active also invalidates the launch cwd, even before the next poll.
-    const command = sandbox ? ["-p", sandbox, process.execPath, ...args, prompt] : [...args, prompt];
-    const worker = spawn(sandbox ? "/usr/bin/sandbox-exec" : process.execPath, command, {
+    const [program, prefix] = typeof sandbox === "string"
+      ? ["/usr/bin/sandbox-exec", ["-p", sandbox, process.execPath]] as const
+      : sandbox ?? [process.execPath, []];
+    const worker = spawn(program, [...prefix, ...args, prompt], {
       cwd, detached: !!sandbox, stdio: ["ignore", "pipe", sandbox ? "ignore" : "inherit", "ipc"],
       env: {
         ...env, HOME: cwd, TMPDIR: cwd, PI_CODING_AGENT_DIR: agent, PI_SKIP_VERSION_CHECK: "1",

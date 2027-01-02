@@ -1,4 +1,4 @@
-// Trusted macOS caller for one local, subscription-backed repair.
+// Trusted macOS or Linux caller for one local, subscription-backed repair.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { prepareMaven } from "./maven.ts";
+import { isolate, platformFiles, validRoot } from "../platform.ts";
 import { prepareShift, sdkWorker } from "./supervisor.ts";
 
 const hash = (bytes: string | Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -109,8 +110,8 @@ async function matches(root: string, source: string, input: string, output: stri
   const path = join(cwd, "candidate.mjs");
   try {
     writeFileSync(path, source, { flag: "wx" });
-    const child = spawn("/usr/bin/sandbox-exec", ["-p", sandbox(`(subpath "${cwd}")`, "", false),
-      binary, "--permission", "--allow-fs-read=" + path, "--input-type=module", "-e", evaluate], {
+    const [program, prefix] = isolate(sandbox(`(subpath "${cwd}")`, "", false), { read: [path] }, binary);
+    const child = spawn(program, [...prefix, "--permission", "--allow-fs-read=" + path, "--input-type=module", "-e", evaluate], {
       cwd, detached: true, env: { HOME: cwd, TMPDIR: cwd }, stdio: ["pipe", "pipe", "ignore"],
       signal, timeout: 5000, killSignal: "SIGKILL",
     });
@@ -174,8 +175,8 @@ async function main() {
   const [mode, root, approved, ...extra] = process.argv.slice(2);
   assert(mode === "check" || mode === "preflight" || mode === "run");
   assert(extra.length === 0 && (mode === "check") === (approved === undefined));
-  assert(process.platform === "darwin" && process.version.startsWith("v26.") && existsSync("/usr/bin/sandbox-exec"));
-  assert(/^\/private\/tmp\/[\w.-]+$/.test(root) && (mode === "run") === existsSync(root));
+  assert(process.version.startsWith("v26."));
+  assert(validRoot(root) && (mode === "run") === existsSync(root));
   const { PI_PACKAGE, PI_AUTH } = process.env;
   assert(PI_PACKAGE && PI_AUTH);
   const pi = realpathSync(PI_PACKAGE);
@@ -187,7 +188,7 @@ async function main() {
   const bytes = readFileSync(0);
   const task = assignment(JSON.parse(new TextDecoder("utf8", { fatal: true }).decode(bytes)), root, PI_AUTH);
   const sources = ["sdk.ts", "worker.ts"].map(name => ({ name, data: readFileSync(join(import.meta.dirname, name)) }));
-  const pins = { runtime: process.version, binary: hash(readFileSync(binary)), modules: treeDigest(modules),
+  const pins = { platform: platformFiles.map(file => hash(readFileSync(file))), runtime: process.version, binary: hash(readFileSync(binary)), modules: treeDigest(modules),
     maven: task.maven?.pins, runner: hash(readFileSync(join(import.meta.dirname, "maven.ts"))),
     host: hash(readFileSync(import.meta.filename)), supervisor: hash(readFileSync(join(import.meta.dirname, "supervisor.ts"))),
     sdk: sources.map(file => hash(file.data)) };
@@ -248,7 +249,11 @@ async function main() {
       worker(cwd, attempt) {
         const launch = sdkLaunch(cwd, attempt);
         const reads = `(subpath "${modules}")(subpath "${sdk}")(subpath "${cwd}")(literal "${PI_AUTH}")`;
-        return { ...launch, sandbox: sandbox(reads, `(subpath "${cwd}")`, !preflight) };
+        const online = !preflight;
+        const profile = sandbox(reads, `(subpath "${cwd}")`, online);
+        return { ...launch, sandbox: isolate(profile, {
+          read: [modules, sdk, PI_AUTH], write: [cwd], https: online,
+        }, binary) };
       },
       async check(candidate, signal) {
         const errors = await failed(directory, candidate[editable], publicCases, signal);

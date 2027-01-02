@@ -6,13 +6,13 @@ For one approved standalone JavaScript assignment, use the [live launcher](LIVE.
 
 ## Run the offline checks
 
-Use macOS with `/usr/bin/sandbox-exec`, Node.js 26 and the native Copilot CLI 1.0.129 executable. Use a trusted binary outside `/Users`, not the npm launcher. Check the executable’s version rather than relying on the package version. From this directory, run:
+Follow the [macOS or Linux setup](../README.md). Use Node.js 26 and the native Copilot CLI 1.0.129 executable. Use a trusted binary outside `/Users`, not the npm launcher. Check the executable’s version rather than relying on the package version. From this directory, run:
 
 ```sh
 COPILOT_BIN=/absolute/path/to/copilot node --test --test-concurrency=1 tests/qualify.ts tests/live.ts
 ```
 
-Expect 52 [supervisor tests](tests/qualify.ts) and 27 [launcher tests](tests/live.ts). Both suites create disposable profiles under `/private/tmp`. Copilot unpacks its runtime into each new profile, so allow a few minutes for the suite. No sign-in, package installation or persistent service is required.
+Expect 52 [supervisor tests](tests/qualify.ts) and 27 [launcher tests](tests/live.ts). Both suites create disposable profiles under `/private/tmp` (macOS) or `/tmp` (Linux). Copilot unpacks its runtime into each new profile, so allow a few minutes for the suite. No sign-in, package installation or persistent service is required.
 
 The tests kill real workers and use scripted Chat Completions responses. They inject ACP errors, conflicting messages and permission requests into a real worker’s output stream. The missing-session case tests how the parent handles that error, not how often a session disappears. The supervisor tests verify synthetic text without running it. The launcher tests use synthetic credentials, a network-disabled reader and disposable offline JavaScript checks. Neither suite uses subscription quota.
 
@@ -24,7 +24,7 @@ The parent starts a fresh ACP session instead of using Autopilot or `--resume`. 
 
 ## Offline caller contract
 
-Call [runShift](supervisor.ts) only after approval. Supply `copilot`, a prompt, a text map `files`, its editable keys, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
+Call [runShift](supervisor.ts) only after approval. Supply `copilot`, a prompt, a text map `files`, its editable keys, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` (macOS) or `/tmp` (Linux) using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
 
 - **Requests:** `fixture` returns synthetic assistant text or a simulated HTTP status. Never connect it to a live provider. The parent checks the model, prompt and absence of tools before dispatch. One HTTP 429, 502, 503 or 504 can trigger a native retry. Returning the error spends the retry, even if the worker dies during backoff. All corrections, retries and replacements share the request limit and deadline.
 - **Edits:** A proposal such as `{"version":0,"changes":{"one.txt":"new text"}}` replaces complete file contents. Keys are not paths. The parent requires matching session and request IDs, the exact assistant text and an ACP `end_turn`. It checks the version and every key before replacing the snapshot in one rename.

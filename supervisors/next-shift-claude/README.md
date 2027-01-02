@@ -6,7 +6,7 @@ This offline example runs one bounded assignment through Claude Code in print mo
 
 ## Run the offline checks
 
-Use macOS with `/usr/bin/sandbox-exec`, Node.js 26 and the trusted native Claude Code 2.1.358 executable. The resolved binary path must contain only letters, digits, slashes, dots, underscores or hyphens. Do not use a shell wrapper. From this directory, run:
+Follow the [macOS or Linux setup](../README.md). Use Node.js 26 and the trusted native Claude Code 2.1.358 executable. On macOS, the resolved binary path must contain only letters, digits, slashes, dots, underscores or hyphens. Do not use a shell wrapper. From this directory, run:
 
 ```sh
 CLAUDE_BIN=/absolute/path/to/claude node --test tests/qualify.ts
@@ -22,7 +22,7 @@ This example uses `--bare --no-session-persistence` with native tools and MCP se
 
 ## Caller contract
 
-Call [runShift](supervisor.ts) only after approval. Supply `claude`, a prompt, a text map `files`, its editable keys, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
+Call [runShift](supervisor.ts) only after approval. Supply `claude`, a prompt, a text map `files`, its editable keys, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` (macOS) or `/tmp` (Linux) using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
 
 - **Requests:** `fixture` returns synthetic assistant text or a simulated HTTP status. Never connect it to a live provider. The parent counts every dispatch, including retries and corrections. It allows one native retry for HTTP 429, 502, 503, 504 or 529. Returning the error to Claude spends the retry, even if the worker dies during backoff. The retry watchdog is off.
 - **Edits:** A proposal such as `{"version":0,"changes":{"one.txt":"new text"}}` replaces complete file contents. Keys are not paths. The parent requires a matching user message, assistant reply and successful `end_turn` result. It checks the version and every key before replacing the snapshot in one rename.

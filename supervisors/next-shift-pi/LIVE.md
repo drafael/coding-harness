@@ -1,5 +1,7 @@
 # Run one live Pi repair
 
+These instructions cover the qualified **macOS** route. [Linux setup and limits](../README.md) cover offline checks with synthetic credentials. Do not treat a Linux rehearsal as live-provider qualification.
+
 [The launcher](live.ts) accepts a fixed text snapshot and checks one editable file. Choose a standalone [JavaScript function](#javascript) or a focused [Java/Maven repair](#java-and-maven). Use only trusted projects. Neither route provides a sandbox for hostile software.
 
 **`run` sends approved input to a live model and consumes subscription quota.** For a simulation, use the [offline launcher](README.md#launch-a-scripted-assignment) instead. The caller authenticates owner approval and stays responsible for the baseline, costs, stop decision and [delivery](../../skills/next-shift/references/delivery.md). Neither a digest nor successful preflight grants permission.

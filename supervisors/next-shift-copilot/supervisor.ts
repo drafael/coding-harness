@@ -9,6 +9,7 @@ import {
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
+import { checkRoot, isolate } from "../platform.ts";
 
 type Files = Readonly<Record<string, string>>;
 type Shift = {
@@ -61,9 +62,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const live = typeof shift.subscription === "function";
   if (live === (typeof shift.fixture === "function")) throw new Error("Expected one provider");
   const model = live ? "gpt-6.2-sol" : "fixture";
-  const rootPattern = live ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
-  if (process.platform !== "darwin" || !rootPattern.test(root) || (lstatSync(root).mode & 0o077))
-    throw new Error("Expected a private macOS temporary directory");
+  checkRoot(root, live);
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests].every((n) => Number.isSafeInteger(n) && n > 0))
     throw new Error("Invalid limits");
   let files: Files = Object.freeze({ ...shift.files });
@@ -212,8 +211,9 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       const address = gateway.address();
       if (!address || typeof address === "string") throw new Error("Missing loopback address");
       if (!allowed()) return;
-      const worker = spawn("/usr/bin/sandbox-exec", [
-        "-p", sandbox(root, home, address.port), binary, "--acp", "--stdio", "--model", model,
+      const [program, prefix] = isolate(sandbox(root, home, address.port),
+        { gateway: address.port, write: [home] }, binary);
+      const worker = spawn(program, [...prefix, "--acp", "--stdio", "--model", model,
         "--no-auto-update", "--disable-client-telemetry", "--no-custom-instructions", "--no-ask-user",
         "--disable-builtin-mcps", "--available-tools=", "--output-format", "json",
       ], {

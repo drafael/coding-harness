@@ -1,15 +1,18 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
+import { setTimeout as pause } from "node:timers/promises";
 import { createHash, randomUUID } from "node:crypto";
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { platformFiles, temporary } from "../../platform.ts";
 
 assert.ok(process.env.PI_PACKAGE, "Set PI_PACKAGE to the trusted Pi 1.12.0 package");
 const source = join(import.meta.dirname, "..");
 
 function setup(t: TestContext) {
-  const root = "/private/tmp/shift-launch-" + randomUUID();
+  const root = temporary + "/shift-launch-" + randomUUID();
   const task = {
     mode: "pi-offline", prompt: "Fix the greeting", deadline: Date.now() + 30_000,
     requests: 7, attempts: 2, attemptMs: 10_000, turns: 6, tools: 5,
@@ -95,18 +98,34 @@ test("an incorrect proposal passes the public application check but fails indepe
 
 // Faults are confined to a disposable copy. Never add crash switches to the launcher.
 for (const fault of ["crash", "session", "retry", "stop"]) {
-  test(`${fault} during a real Pi assignment`, (t) => {
+  test(`${fault} during a real Pi assignment`, async (t) => {
     const { root, task, call, check, read } = setup(t);
-    const host = mkdtempSync("/private/tmp/shift-host-");
-    t.after(() => rmSync(host, { recursive: true, force: true }));
+    const base = mkdtempSync(temporary + "/shift-host-");
+    const host = join(base, "host");
+    mkdirSync(host);
+    for (const file of platformFiles) copyFileSync(file, join(base, basename(file)));
+    t.after(() => rmSync(base, { recursive: true, force: true }));
     for (const name of ["launch.ts", "worker.ts", "supervisor.ts"]) copyFileSync(join(source, name), join(host, name));
     const extension = readFileSync(join(source, "offline.ts"), "utf8");
     const inject = fault === "retry" ?
       'steps.unshift(message("", { stopReason: "error", errorMessage: "503 Service Unavailable" }));' :
       `if (edits.length) pi.on("tool_result", () => { ${fault === "session" ? "process.exit(0)" :
-        fault === "crash" ? 'process.kill(process.pid, "SIGKILL")' : 'process.kill(process.ppid, "SIGTERM")'} });`;
+        fault === "crash" ? 'process.kill(process.pid, "SIGKILL")' : 'return new Promise(() => {})'} });`;
     writeFileSync(join(host, "offline.ts"), extension.replace("  provider.setResponses", `  ${inject}\n  provider.setResponses`));
-    const result = call(task, check(task, host), host);
+    const digest = check(task, host);
+    // The owner signals the launcher. A restricted worker must not be able to signal its parent.
+    async function cancel() {
+      const child = spawn(process.execPath, [join(host, "launch.ts"), "run", root, digest], {
+        env: { PI_PACKAGE: process.env.PI_PACKAGE }, stdio: ["pipe", "ignore", "ignore"], timeout: 15_000,
+      });
+      const closed = once(child, "close");
+      child.stdin.end(JSON.stringify(task));
+      while (child.exitCode === null && !child.signalCode &&
+        !(existsSync(join(root, "events")) && read("events").includes('"edit"'))) await pause(10);
+      assert(child.kill("SIGTERM"));
+      return { code: (await closed)[0], error: "" };
+    }
+    const result = fault === "stop" ? await cancel() : call(task, digest, host);
     const receipt = JSON.parse(read("closed.json"));
     const events = read("events").trim().split("\n").map(line => JSON.parse(line));
     assert.equal(events.filter(e => e.event === "edit").length, 1);
