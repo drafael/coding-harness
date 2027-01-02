@@ -64,7 +64,7 @@ finishes late. Verify that it still fails if cleanup never happens.
 Propose offline Maven checks and draft PR delivery for approval.
 ```
 
-The experimental [live Codex CLI launcher](references/supervisors.md#run-a-live-codex-assignment) supports one standalone JavaScript function on macOS, not Maven. OpenCode, Claude Code and Copilot CLI have offline tests, not assignment launchers. A skill-only installation still works for planning and attended work.
+The experimental [Codex CLI](references/supervisors.md#run-a-live-codex-assignment) and [OpenCode](references/supervisors.md#run-a-live-opencode-assignment) launchers each support one standalone JavaScript function on macOS, not Maven. Claude Code and Copilot CLI have offline tests, not assignment launchers. A skill-only installation still works for planning and attended work.
 
 ## Example: from agreement to merge
 

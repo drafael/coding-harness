@@ -12,7 +12,7 @@ Select by **worker**, not by where the owner typed `next-shift`. For example, a 
 |---|---|---|
 | Pi 1.12.0 | `next-shift-pi` | Live standalone JavaScript or focused Java/Maven repair via `live.ts` or scripted text rehearsal via `launch.ts` |
 | Codex CLI 0.180.0 | `next-shift-codex` | Live standalone JavaScript via `live.ts` or offline App Server tests |
-| OpenCode 2.6.7 | `next-shift-opencode` | Offline managed-service tests only |
+| OpenCode 2.6.7 | `next-shift-opencode` | Live standalone JavaScript via `live.ts` or offline managed-service tests |
 | Claude Code 2.1.358 | `next-shift-claude` | Offline print-mode tests only |
 | GitHub Copilot CLI 1.0.129 | `next-shift-copilot` | Offline ACP tests only |
 
@@ -25,6 +25,15 @@ Require `live.ts` and `subscription.ts` in the trusted Codex supervisor director
 1. Agree on the surviving parent, pinned native executable, selected ChatGPT subscription, GPT-6.2 Sol at medium effort, outbound access, approved inputs, checks, limits, stop channel and delivery. Include preflight and live execution in the same approval.
 2. After approval, prepare the private `codex-live` JSON. Keep the control and hidden tests outside the worker snapshot. Use `live.ts check`, compare pins and run `live.ts preflight`. Require the expected defects, confirmed closure and zero provider dispatches. Recheck authority before `live.ts run` with the same bytes and digest.
 3. To stop, signal the launcher or rename the current phase’s `active` directory to `stop-requested`. Confirm shutdown. Require matching receipts, cumulative accounting, independent checks and fresh replay on the retained bytes before [delivery](delivery.md). Never recreate an interrupted run or switch workers to bypass a hold.
+
+## Run a live OpenCode assignment
+
+Require `live.ts` and `subscription.ts` in the trusted OpenCode supervisor directory. Read its `README.md` and `LIVE.md`. This route uses a managed OpenCode service and the approved Codex ChatGPT login, not an existing OpenCode service or profile. It supports one standalone JavaScript default export with JSON inputs and outputs.
+
+1. Agree on the surviving parent, pinned native executable, GPT-6.2 Sol at medium effort, subscription, network access, inputs, checks, limits, stop channel and delivery. Include preflight and live execution in the same approval.
+2. After approval, prepare private `opencode-live` JSON. Keep controls and private cases outside the snapshot. The parent runs public checks after each complete-file proposal. Don't ask for tool calls or forward offline fixture requests.
+3. Run `live.ts check`, compare pins, then run `live.ts preflight`. Require the expected defects, confirmed closure and zero external dispatches. Recheck authority before `live.ts run` with the same bytes and digest.
+4. To stop, signal the launcher or rename the current phase’s `active` directory to `stop-requested`. Confirm closure, reconcile admissions (including interruptions), and require matching independent checks and replay on the retained bytes before [delivery](delivery.md). Never restart a claimed run to reset limits.
 
 ## Run a live Pi repair
 
