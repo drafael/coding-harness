@@ -1,8 +1,8 @@
 # Next Shift — Experimental OpenCode supervisor
 
-This offline example runs one bounded assignment through OpenCode’s managed service. If the service dies, a surviving Node.js parent can start one replacement. OpenCode resumes the session; the parent decides whether to admit another request or accept an edit.
+This optional supervisor runs one bounded assignment through OpenCode’s managed service. If the service dies, a surviving Node.js parent can start one replacement. OpenCode resumes the session; the parent decides whether to admit another request or accept an edit.
 
-**Use synthetic data only.** This example does not qualify a live provider, an untrusted project or an unattended host. The [portable skill](../../skills/next-shift/SKILL.md) neither requires nor starts it.
+For an explicitly approved standalone JavaScript assignment, follow the [live launcher guide](LIVE.md). The launcher uses an isolated subscription reader, not credentials from an OpenCode profile. The offline tests use only synthetic responses. The [portable skill](../../skills/next-shift/SKILL.md) neither requires nor starts it.
 
 ## Run the offline checks
 
@@ -11,20 +11,20 @@ Use macOS with `/usr/bin/sandbox-exec`, Node.js 26 and the native OpenCode 2.6.7
 From this directory, run:
 
 ```sh
-OPENCODE_BIN=/absolute/path/to/opencode node --test tests/qualify.ts
+OPENCODE_BIN=/absolute/path/to/opencode node --test --test-concurrency=1 tests/qualify.ts tests/live.ts
 ```
 
-Expect 50 passing tests. The [test driver](tests/qualify.ts) starts disposable services under `/private/tmp`, kills real processes and uses the authenticated session API to interrupt a turn or delete a test session. It also injects API failures, a mismatched prompt and changes during restart. The provider streams scripted text. The verifier checks text files in fresh directories without executing candidate code.
+Expect 50 [supervisor tests](tests/qualify.ts) and 27 [launcher tests](tests/live.ts). The launcher tests use disposable copies with synthetic credentials and network-disabled transport. The supervisor test driver starts disposable services under `/private/tmp`, kills real processes and uses the authenticated session API to interrupt a turn or delete a test session. It also injects API failures, a mismatched prompt and changes during restart. The provider streams scripted text. The verifier checks text files in fresh directories without executing candidate code.
 
 ## How recovery works
 
-OpenCode can [resume interrupted work during startup](https://github.com/anomalyco/opencode/blob/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/packages/core/src/session/execution/restart.ts), before an API client reconnects. Recovery can repeat effects. This example disables native tools and keeps the checkpoint outside the service’s writable home. The sandbox permits outbound connections only to the authenticated loopback fixture. The service uses a private database and an ephemeral loopback port.
+OpenCode can [resume interrupted work during startup](https://github.com/anomalyco/opencode/blob/e78283a2217c8c7501c5b45a4687ab1781f8e8c2/packages/core/src/session/execution/restart.ts), before an API client reconnects. Recovery can repeat effects. This example disables native tools and keeps the checkpoint outside the service’s writable home. The sandbox permits outbound connections only to the authenticated loopback gateway. The service uses a private database and an ephemeral loopback port.
 
-- **Service loss:** The parent waits for the old process group to disappear and the provider callback to settle. It rechecks the checkpoint, configuration and remaining limits before starting `serve --service` again. The fixture waits for the parent to match the registered PID, version, session, model, directory and outstanding prompt. For an interrupted request, the parent lets OpenCode resume instead of submitting the prompt again.
+- **Service loss:** The parent waits for the old process group to disappear and the provider callback to settle. It rechecks the checkpoint, configuration and remaining limits before starting `serve --service` again. The gateway waits for the parent to match the registered PID, version, session, model, directory and outstanding prompt. For an interrupted request, the parent lets OpenCode resume instead of submitting the prompt again.
 - **Session loss:** If the service reports that the exact session is missing, the parent can use the same replacement allowance to start a fresh session with the last confirmed files and public feedback. An interrupted or failed turn, an API connection error alone or a failed check does not authorize replacement.
-- **Retries:** The parent counts each call to `fixture` before dispatch. It allows one native retry for a simulated HTTP 429, 502, 503 or 504. Returning that status to OpenCode spends the retry, even if the service dies during backoff. The absolute deadline and request count span all corrections, retries and recovery.
+- **Retries:** The parent counts each admission before dispatch. It allows one native retry for HTTP 429, 502, 503 or 504. The live reader also maps selected pre-header connection errors to this same retry. Returning that status to OpenCode spends the retry, even if the service dies during backoff. The absolute deadline and request count span all corrections, retries and recovery.
 
-## Caller contract
+## Offline caller contract
 
 Call [runShift](supervisor.ts) only after approval. Supply `files` as a text map, `editable` as a subset of its keys, a prompt, a deadline in Unix milliseconds, a positive request limit and `attempts` of 1 or 2. Create a fresh private directory directly under `/private/tmp` using letters, digits, dots, underscores or hyphens. Create only `active/` and write the exact bytes of `JSON.stringify(files)` to `active/files.json`.
 

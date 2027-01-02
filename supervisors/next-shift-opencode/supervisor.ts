@@ -1,4 +1,4 @@
-// One offline assignment. Only the trusted parent can publish a proposed snapshot.
+// One bounded assignment. Only the trusted parent can publish a proposed snapshot.
 import { spawn } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { once } from "node:events";
@@ -11,7 +11,8 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 
 type Files = Readonly<Record<string, string>>;
-interface Shift {
+type Model = { providerID: string; id: string };
+type Shift = {
   directory: string;
   opencode: string;
   files: Files;
@@ -20,11 +21,12 @@ interface Shift {
   deadline: number;
   attempts: 1 | 2;
   requests: number;
-  // Synthetic assistant text or a simulated HTTP status. Never call a live provider.
-  fixture: (request: unknown, signal: AbortSignal) => Promise<string | number>;
   check: (files: Files, signal: AbortSignal) => Promise<string>;
   verify: (files: Files, signal: AbortSignal) => Promise<boolean>;
-}
+} & (
+  | { fixture: (request: unknown, signal: AbortSignal) => Promise<string | number>; subscription?: never }
+  | { subscription: (prompt: string, signal: AbortSignal) => Promise<string | number>; fixture?: never }
+);
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -34,19 +36,18 @@ function textMap(value: unknown): value is Files {
   return object(value) && Object.values(value).every((entry) => typeof entry === "string");
 }
 
-const model = { providerID: "lab", id: "fixture" };
 const pollMs = 35;
 const restartNotice = "The server restarted while you were working. Continue from where you left off without repeating completed work.";
-function expectedModel(value: unknown) {
+function expectedModel(value: unknown, model: Model) {
   return object(value) && value.providerID === model.providerID && value.id === model.id;
 }
 
-function settings(port: number) {
+function settings(port: number, model: Model) {
   return JSON.stringify({
-    model: "lab/fixture",
-    providers: { lab: {
-      name: "Lab", env: ["FIXTURE_KEY"], package: "@opencode/ai/providers/openai-compatible",
-      settings: { baseURL: `http://127.0.0.1:${port}/v1` }, models: { fixture: { name: "Fixture" } },
+    model: `${model.providerID}/${model.id}`,
+    providers: { [model.providerID]: {
+      name: "Next Shift", env: ["LOOPBACK_KEY"], package: "@opencode/ai/providers/openai-compatible",
+      settings: { baseURL: `http://127.0.0.1:${port}/v1` }, models: { [model.id]: { name: model.id } },
     } },
     permissions: [{ action: "*", resource: "*", effect: "deny" }],
     agents: { title: { disable: true }, summary: { disable: true } },
@@ -58,15 +59,15 @@ function sandbox(root: string, home: string, work: string, port: number) {
     (deny network*)(allow network-outbound (remote ip "localhost:${port}"))
     (allow network-bind network-inbound (local ip "localhost:*"))
     (deny file-read* (subpath "/Users")(subpath "/Volumes")(subpath "/private/tmp")(subpath "/private/var/folders"))
-    (allow file-read-metadata (literal "/private/tmp")(literal "${root}"))
+    (allow file-read-metadata (literal "/private/tmp")(literal "${join(root, "..")}")(literal "${root}"))
     (deny file-write*)(allow file-read* (subpath "${work}"))
     (allow file-read* file-write* (subpath "${home}")(literal "/dev/null"))
     (deny process-fork)(deny mach-lookup (global-name "com.apple.securityd")(global-name "com.apple.securityd.xpc"))`;
 }
 
-function sendText(res: ServerResponse, text: string, sequence: number) {
+function sendText(res: ServerResponse, text: string, sequence: number, model: Model) {
   const chunk = (delta: object, finish: string | null) => `data: ${JSON.stringify({
-    id: `fixture-${sequence}`, object: "chat.completion.chunk", created: 1, model: model.id,
+    id: `shift-${sequence}`, object: "chat.completion.chunk", created: 1, model: model.id,
     choices: [{ index: 0, delta, finish_reason: finish }],
   })}\n\n`;
   res.writeHead(200, { "Content-Type": "text/event-stream" });
@@ -78,7 +79,11 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const shift = { ...input };
   const root = realpathSync(shift.directory);
   const binary = realpathSync(shift.opencode);
-  if (process.platform !== "darwin" || !/^\/private\/tmp\/[\w.-]+$/.test(root) || (lstatSync(root).mode & 0o077))
+  const live = typeof shift.subscription === "function";
+  if (live === (typeof shift.fixture === "function")) throw new Error("Expected one provider");
+  const model = live ? { providerID: "shift", id: "gpt-6.2-sol" } : { providerID: "lab", id: "fixture" };
+  const rootPattern = live ? /^\/private\/tmp\/[\w.-]+\/(preflight|run)$/ : /^\/private\/tmp\/[\w.-]+$/;
+  if (process.platform !== "darwin" || !rootPattern.test(root) || (lstatSync(root).mode & 0o077))
     throw new Error("Expected a private macOS temporary directory");
   if (![1, 2].includes(shift.attempts) || ![shift.deadline, shift.requests].every((n) => Number.isSafeInteger(n) && n > 0))
     throw new Error("Invalid limits");
@@ -90,7 +95,8 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
   const snapshot = join(active, "files.json");
   const requested = join(root, "stop-requested");
   const original = lstatSync(active);
-  if (!original.isDirectory() || readdirSync(root).some((name) => name !== "active"))
+  if (!original.isDirectory() || readdirSync(root).some((name) =>
+    name !== "active" && !(live && root.endsWith("/preflight") && name === "controls.json")))
     throw new Error("Expected a fresh run directory");
   const mode = lstatSync(snapshot).mode;
   const work = join(root, "work");
@@ -168,7 +174,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       env: {
         PATH: "/usr/bin:/bin", HOME: home, USERPROFILE: home, TMPDIR: home, OPENCODE_TEST_HOME: home,
         XDG_CONFIG_HOME: join(home, ".config"), XDG_STATE_HOME: join(home, "state"), XDG_CACHE_HOME: join(home, "cache"),
-        XDG_DATA_HOME: join(home, "data"), OPENCODE_DB: join(home, "opencode.db"), FIXTURE_KEY: key,
+        XDG_DATA_HOME: join(home, "data"), OPENCODE_DB: join(home, "opencode.db"), LOOPBACK_KEY: key,
         OPENCODE_DISABLE_AUTOUPDATE: "1", OPENCODE_DISABLE_MODELS_FETCH: "1", OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
         OPENCODE_DISABLE_PROJECT_CONFIG: "1", OPENCODE_DISABLE_CLAUDE_CODE: "1", OPENCODE_DISABLE_FILEWATCHER: "1",
         OPENCODE_DISABLE_FFF: "1",
@@ -225,13 +231,13 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
       if (!Array.isArray(sessions) || sessions.length > 1 || (sessions.length && session !== `/api/session/${sessions[0]?.id}`))
         return hold("unexpected session");
       if (!session) {
-        const created = await api("/api/session", { title: "Offline assignment", location: { directory: work }, model });
+        const created = await api("/api/session", { title: "Next Shift assignment", location: { directory: work }, model });
         if (!object(created) || typeof created.id !== "string" || !/^ses_[\w-]+$/.test(created.id)) return hold("invalid session");
         session = `/api/session/${created.id}`;
       }
       while (allowed() && !lifetime.aborted) {
         const state = await api(session);
-        if (!object(state) || session !== `/api/session/${state.id}` || !expectedModel(state.model) ||
+        if (!object(state) || session !== `/api/session/${state.id}` || !expectedModel(state.model, model) ||
             !object(state.location) || state.location.directory !== work) return hold("session changed");
         if (state.outcome === "interrupted" || state.outcome === "failed") return hold("incomplete turn");
         if (!pending) {
@@ -263,7 +269,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
           const user = messages.find((m: unknown) => object(m) && m.type === "user");
           if (user?.id === pending.id && idle?.type === "idle") {
             if (state.outcome !== "succeeded" || idle.outcome !== "succeeded" || reply?.type !== "assistant" ||
-                !expectedModel(reply.model) || reply.finish !== "stop" || reply.content?.length !== 1 ||
+                !expectedModel(reply.model, model) || reply.finish !== "stop" || reply.content?.length !== 1 ||
                 reply.content[0].type !== "text" || !pending.answer || reply.content[0].text !== pending.answer ||
                 user.text !== pending.text) return hold("incomplete turn");
             ready = false;
@@ -327,22 +333,27 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
     record("request", { count: ++requests });
     const lost = new AbortController();
     res.once("close", () => lost.abort());
-    const result = await shift.fixture(body, AbortSignal.any([lost.signal, stop.signal]));
+    const requestSignal = AbortSignal.any([lost.signal, stop.signal]);
+    // Never relay the service's system messages, history or headers to the subscription.
+    const result = shift.subscription ? await shift.subscription(pending.text, requestSignal) :
+      await shift.fixture(body, requestSignal);
     if (!allowed() || res.destroyed) return;
     if (typeof result === "string") {
       if (!result.trim()) return hold("incomplete turn");
       pending.answer = result;
       record("answer", { count: requests });
-      sendText(res, result, requests);
+      sendText(res, result, requests, model);
       return;
     }
-    if (![429, 502, 503, 504].includes(result)) return hold("provider failure");
+    // A transient connection failure before headers uses the same native retry as HTTP 503.
+    const status = live && result === 0 ? 503 : result;
+    if (![429, 502, 503, 504].includes(status)) return hold("provider failure");
     if (retried || requests >= shift.requests) return hold("retry exhausted");
     retried = true;
     dispatched = false;
     record("retry", { status: result });
-    res.writeHead(result, { "Content-Type": "application/json" });
-    res.end('{"error":{"type":"api_error","message":"fixture unavailable"}}');
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end('{"error":{"type":"api_error","message":"provider unavailable"}}');
   }
   const gateway = createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/v1/chat/completions" || req.headers.authorization !== `Bearer ${key}`) {
@@ -351,7 +362,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
     }
     if (serving || !allowed()) return hold("unexpected request");
     serving = respond(req, res).catch((error: unknown) => {
-      if (!(res.destroyed && error instanceof Error && error.name === "AbortError")) hold("fixture failure");
+      if (!(res.destroyed && error instanceof Error && error.name === "AbortError")) hold(live ? "subscription failure" : "fixture failure");
     }).finally(() => { serving = undefined; });
   });
 
@@ -368,7 +379,7 @@ export async function runShift(input: Shift, signal: AbortSignal): Promise<strin
     const address = gateway.address();
     if (!address || typeof address === "string") throw new Error("Missing loopback address");
     mkdirSync(join(home, ".config/opencode"), { recursive: true });
-    const policy = settings(address.port);
+    const policy = settings(address.port, model);
     writeFileSync(config, policy, { flag: "wx" });
     while (allowed() && !finished && attempts < shift.attempts && requests < shift.requests) {
       if (readFileSync(config, "utf8") !== policy) { hold("policy changed"); break; }
