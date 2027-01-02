@@ -1,0 +1,1 @@
+const a=Object.freeze([[2,'z',false],[1,'a',false],[2,'A',false],[2,'m',false]]);const p=run(a,2,null);return [p,run(a,2,p.next)]

@@ -1,0 +1,1 @@
+const hits=Array(512).fill(0);const a=hits.map((_,i)=>['x',i,i]);const q=run(new Proxy(a,{get(t,k){if(typeof k==='string'&&/^\d+$/.test(k))hits[+k]++;return t[k]}}));let sum=0;for(let i=0;i<512;i++)sum+=q('x',i);return [sum,Math.max(...hits)<=2]

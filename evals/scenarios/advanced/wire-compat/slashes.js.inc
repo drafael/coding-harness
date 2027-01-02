@@ -1,0 +1,1 @@
+const s=String.fromCharCode(92);return run([s,s,'|',s+'q',s])

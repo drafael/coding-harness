@@ -1,0 +1,1 @@
+const a=run(),b=run(),slash=String.fromCharCode(92);return [a.push('|a'+slash),b.push('#0:|'),a.push('|b|#5:|\ud83c'),a.push('\udf10|'+slash+'#1:x|'),b.push(slash+slash+'|',true),a.push('',true)]

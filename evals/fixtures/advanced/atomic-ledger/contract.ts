@@ -1,0 +1,2 @@
+export type Move=readonly [id:string,from:string,to:string,amount:number];
+export type Contract=(initial:Readonly<Record<string,number>>)=>{post(batch:readonly Move[]):boolean;snapshot():Record<string,number>};

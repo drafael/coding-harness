@@ -1,0 +1,1 @@
+const q=run(Object.freeze([['a',4,1],['a',4,2],['a',1,3],['a',8,4]]));return [0,1,4,7,8,9].map(t=>q('a',t))

@@ -1,0 +1,1 @@
+return (await import('./public.mjs')).reproduce()

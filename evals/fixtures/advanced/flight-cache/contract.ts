@@ -1,0 +1,1 @@
+export type Contract=(load:(key:string)=>Promise<number>)=>{get(key:string):Promise<number>;drop(key:string):void};

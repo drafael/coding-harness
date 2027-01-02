@@ -1,0 +1,1 @@
+let calls=0;const c=run(async()=>++calls);const a=c.get('k'),b=c.get('k');return [calls,a===b,await a,await c.get('k')]

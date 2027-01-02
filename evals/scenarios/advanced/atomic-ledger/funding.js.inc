@@ -1,0 +1,1 @@
+const l=run({a:8,b:0,c:0}),t=['a','a','b',6];return [l.post([t,t,['b','b','c',5]]),l.post([t]),l.snapshot()]

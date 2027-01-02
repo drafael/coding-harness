@@ -1,0 +1,1 @@
+const d=run();return [d.push('ok|#1:é|bad|'),d.push('ignored|',true),...['#01:a|','#2:é!','#1000000:', '#2:a','a\ud800','done|'].map(x=>d.push(x,true))]

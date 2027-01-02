@@ -1,0 +1,1 @@
+const l=run(Object.freeze({a:5,b:0}));const s=l.snapshot();s.a=1;return [l.post([]),...[['a','a',1],['a','b',0],['b','a',-1],['a','b',1.5],['a','constructor',1]].map(t=>l.post([['x',...t]])),l.snapshot()]

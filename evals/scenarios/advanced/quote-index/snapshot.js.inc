@@ -1,0 +1,1 @@
+const rows=[['s',2,12]],q=run(rows);rows[0][2]=15;rows.push(['s',3,17]);return [q('s',2),q('s',99)]

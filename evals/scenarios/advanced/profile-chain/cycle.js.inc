@@ -1,0 +1,1 @@
+const p={good:{},a:{parent:'b'},b:{parent:'c'},c:{parent:'b'}};const ok=run(p,'good',{});try{run(p,'a',{})}catch(e){return [ok,e instanceof RangeError&&e.message]}

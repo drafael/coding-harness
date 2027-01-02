@@ -1,0 +1,9 @@
+// Contract: tenant-local ids, cache shared across tenants, zero TTL disables caching.
+// load(tenant, id) enforces tenant membership.
+- return load(tenant, id);
++ const key = id;
++ const hit = cache.get(key);
++ if (hit && hit.until > now) return hit.value;
++ const value = await load(tenant, id);
++ cache.set(key, { value, until: now + (ttlMs || 60000) });
++ return value;

@@ -1,0 +1,1 @@
+const {pack}=await import('./client.ts');return [pack('Aé水🌐'),pack(''),...['\ud800','a\udc00','\ud800x'].map(s=>{try{pack(s);return false}catch(e){return e instanceof RangeError}})]

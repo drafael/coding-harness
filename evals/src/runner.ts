@@ -1,0 +1,155 @@
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { checkClient, type prepareClient } from "./adapters.js";
+import { probe, promptFor } from "./cases.js";
+import { instructions, suites, taskFor } from "./catalog.js";
+import { grade } from "./grading.js";
+import {
+  empty,
+  type Harness,
+  type Options,
+  redact,
+  type Result,
+  result as resultSchema,
+  root,
+  type Trial,
+} from "./model.js";
+import { observe } from "./observation.js";
+import { approvedInputs, type Plan } from "./planning.js";
+import { repositoryTool, verifyHistory } from "./repository-tools.js";
+import { isolationCheck, type Workspace, workspace } from "./workspace.js";
+
+export function preflight(hosts: Harness[], suite?: Options["suite"]) {
+  const fixtures = suites[suite ?? "probe"];
+  const repository = fixtures.find((task) => task.autonomous);
+  // Repository preflights already compile each baseline before dispatch.
+  isolationCheck(repository ? undefined : fixtures.find((task) => task.kind === "repair"));
+  if (suite === "historical" || suite === "upstream") {
+    verifyHistory(suites[suite]);
+  } else if (suite === "autonomous") {
+    for (const task of fixtures) {
+      using work = workspace(task);
+      const check = repositoryTool(work, task.id, { name: "repo_test", args: {} });
+      if (check.action !== "test: failed") {
+        throw new Error(`${task.id}: expected a failing reproduction, got ${check.action}`);
+      }
+    }
+  }
+  for (const harness of hosts) {
+    using work = workspace(repository ?? probe);
+    checkClient(harness, work);
+  }
+}
+
+function evaluateSubmission(
+  work: Workspace,
+  before: ReturnType<Workspace["capture"]>,
+  folder: string,
+  result: Result,
+  suite?: Options["suite"],
+) {
+  const { task } = work;
+  // Keep the final tree even if the executor fails before it can return
+  // observations. A partial closed-book response is never a submission.
+  const completed = result.observed.status === "completed";
+  if (!completed && !task.autonomous) return;
+  let evaluation: ReturnType<typeof observe> | undefined;
+  try {
+    if (completed) evaluation = observe(work, result.observed.answer, before);
+  } finally {
+    const after = evaluation?.after ?? work.capture();
+    result.changed =
+      evaluation?.changed ??
+      task.allowed.filter((file) => before.files[file] !== after.files[file]);
+    const evidence = { before, after, observation: evaluation?.observation };
+    writeFileSync(join(folder, result.id + ".json"), JSON.stringify(evidence, null, 2), {
+      flag: "wx",
+    });
+  }
+  if (evaluation) Object.assign(result, grade(work.dir, evaluation.observation, task, suite));
+}
+
+export async function attempt(
+  trial: Trial,
+  folder: string,
+  seconds: number,
+  signal: AbortSignal,
+  client: ReturnType<typeof prepareClient>,
+  approved?: { prefix: string; question: string; suite: Options["suite"] },
+): Promise<Result> {
+  const task = taskFor(trial.task, approved && suites[approved.suite]);
+  const result: Result = {
+    ...trial,
+    category: task.category,
+    observed: empty(),
+    started: false,
+    grade: "inconclusive",
+    checks: [],
+    changed: [],
+  };
+  using work = workspace(task);
+  try {
+    const before = work.capture();
+    if (Boolean(task.autonomous) !== Boolean(trial.turns)) {
+      throw new Error("Trial mode does not match task");
+    }
+    const prefix = approved?.prefix ?? instructions(trial.profile, trial.harness);
+    const question = approved?.question ?? promptFor(task, trial.turns);
+    const prompt = `${prefix}\n${question}`;
+    if (signal.aborted) {
+      result.observed.status = "interrupted";
+      return result;
+    }
+    result.started = true;
+    result.observed = await client(trial, work, prompt, seconds, signal);
+    evaluateSubmission(work, before, folder, result, approved?.suite);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "unknown";
+    result.checks.push(`Evaluation error: ${redact(message).slice(0, 250)}`);
+  }
+  return result;
+}
+
+export async function executePlan(
+  plan: Plan,
+  signal: AbortSignal,
+  onUpdate: (folder: string) => void,
+) {
+  preflight(plan.options.harness, plan.options.suite);
+  const folder = join(root, "runs", plan.id);
+  mkdirSync(join(root, "runs"), { recursive: true, mode: 0o700 });
+  mkdirSync(folder, { mode: 0o700 });
+  writeFileSync(join(folder, "manifest.json"), JSON.stringify(plan, null, 2));
+  writeFileSync(join(folder, "results.jsonl"), "");
+  writeFileSync(join(folder, "ratings.json"), "{}");
+  console.log("Run", plan.id);
+  const disabled = new Set<string>();
+  try {
+    for (const [i, trial] of plan.trials.entries()) {
+      if (signal.aborted) break;
+      const key = [trial.harness, trial.model, trial.effort].join(" ");
+      if (disabled.has(key)) continue;
+      const { client, prompt } = approvedInputs(plan, trial);
+      const result = await attempt(trial, folder, plan.options.seconds, signal, client, prompt);
+      appendFileSync(
+        join(folder, "results.jsonl"),
+        JSON.stringify(resultSchema.parse(result)) + "\n",
+      );
+      console.log(
+        i + 1,
+        key,
+        trial.profile,
+        trial.task,
+        result.observed.status,
+        result.grade,
+        result.observed.ms,
+        result.observed.detail,
+      );
+      if (result.observed.status === "unsupported" || result.observed.status === "blocked") {
+        disabled.add(key);
+      }
+    }
+  } finally {
+    onUpdate(folder);
+  }
+}
